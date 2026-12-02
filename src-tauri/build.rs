@@ -58,3 +58,5 @@ fn main() {
 
     tauri_build::build();
 }
+
+// Force rebuild: refresh monitoring DLL copy
