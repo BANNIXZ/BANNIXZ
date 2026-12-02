@@ -36,7 +36,8 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "../native/monitoring/build/bin/xeon_monitoring.dll": "xeon_monitoring.dll"
+      "../native/monitoring/build/bin/xeon_monitoring.dll": "xeon_monitoring.dll",
+      "../native/monitoring/python/nvidia_metrics.py": "nvidia_metrics.py"
     },
     "windows": {
       "bundleVCRuntime": true,
