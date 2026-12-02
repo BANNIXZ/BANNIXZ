@@ -1,5 +1,11 @@
 
 #define NOMINMAX
+#ifndef _WIN32_WINNT
+#define _WIN32_WINNT 0x0601
+#endif
+#ifndef NTDDI_VERSION
+#define NTDDI_VERSION 0x06010000
+#endif
 
 #include "monitoring.h"
 
@@ -7,6 +13,7 @@
 #include <Pdh.h>
 #include <PdhMsg.h>
 #include <iphlpapi.h>
+#include <netioapi.h>
 
 #include <algorithm>
 #include <cstdint>
