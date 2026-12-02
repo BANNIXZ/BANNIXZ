@@ -199,15 +199,12 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
               `${formatMBps(metrics.network_download_bytes_per_sec)} MB/s`;
 
             detail =
-              `${metrics.network_adapter_name || "Сетевой адаптер"} · ` +
-              `↓ ${formatMBps(metrics.network_download_bytes_per_sec)} / ` +
+              `↓ ${formatMBps(metrics.network_download_bytes_per_sec)} MB/s · ` +
               `↑ ${formatMBps(metrics.network_upload_bytes_per_sec)} MB/s`;
 
             status = "АКТИВЕН";
           } else if (isNetwork && metrics?.network_valid) {
-            detail =
-              `${metrics.network_adapter_name || "Адаптер обнаружен"} · ` +
-              "Ожидание замера скорости";
+            detail = "Подключение обнаружено · ожидание замера скорости";
 
             status = "СБОР ДАННЫХ";
           } else if (isNetwork && metrics) {
