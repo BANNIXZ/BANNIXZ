@@ -7,6 +7,7 @@ fn main() {
     println!("cargo:rerun-if-changed=../native/monitoring/CMakeLists.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/src/monitoring.cpp");
     println!("cargo:rerun-if-changed=../native/monitoring/include/monitoring.h");
+    println!("cargo:rerun-if-changed=../native/monitoring/python/nvidia_metrics.py");
 
     let dst = cmake::Config::new("../native/monitoring")
         .profile("Release")
