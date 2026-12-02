@@ -184,8 +184,7 @@ export function MonitoringPage({
               `${formatMBps(metrics!.network_download_bytes_per_sec!)} MB/s`;
 
             detail =
-              `${metrics!.network_adapter_name || "Сетевой адаптер"} · ` +
-              `↓ ${formatMBps(metrics!.network_download_bytes_per_sec!)} / ` +
+              `↓ ${formatMBps(metrics!.network_download_bytes_per_sec!)} MB/s · ` +
               `↑ ${formatMBps(metrics!.network_upload_bytes_per_sec!)} MB/s`;
 
             detail +=
@@ -194,9 +193,7 @@ export function MonitoringPage({
 
             status = "АКТИВЕН";
           } else if (isNetwork && networkAvailable) {
-            detail =
-              `${metrics!.network_adapter_name || "Адаптер обнаружен"} · ` +
-              "Ожидание первого замера скорости";
+            detail = "Подключение обнаружено · ожидание замера скорости";
 
             status = "СБОР ДАННЫХ";
           } else if (isNetwork && metrics) {
