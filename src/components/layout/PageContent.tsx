@@ -1,136 +1,115 @@
+import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core"; // Если Tauri v1, замени на @tauri-apps/api/tauri
 
-import { motion } from "framer-motion";
-import { Clock3 } from "lucide-react";
-import type { PageId, PageInfo, ThemeId, FontId } from "../../types";
-import type { LucideIcon } from "lucide-react";
-import type {
-  SystemMetrics,
-  MetricsRefreshMode,
-} from "../../hooks/useSystemMetrics";
+interface Metrics {
+  cpu_usage: number;
+  cpu_valid: boolean;
+  ram_usage_percent: number;
+  ram_used_bytes: number;
+  ram_total_bytes: number;
+  ram_valid: boolean;
+  disk_used_bytes: number;
+  disk_total_bytes: number;
+  disk_valid: boolean;
+  disk_read_bytes_sec?: number;
+  disk_write_bytes_sec?: number;
+}
 
-import { DashboardPage } from "../../pages/DashboardPage";
-import { MonitoringPage } from "../../pages/MonitoringPage";
-import { WindowsPage } from "../../pages/WindowsPage";
-import { SettingsPage } from "../../pages/SettingsPage";
-import { HelpPage } from "../../pages/HelpPage";
-import { PlaceholderPage } from "../../pages/PlaceholderPage";
+export default function MonitoringPage() {
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [metricsError, setMetricsError] = useState<string | null>(null);
 
-type Props = {
-  activePage: PageId;
-  currentPage: PageInfo;
-  activePageIcon: LucideIcon;
-  onNavigate: (page: PageId) => void;
+  useEffect(() => {
+    const fetchMetrics = async () => {
+      try {
+        const data = await invoke<Metrics>("get_metrics");
+        setMetrics(data);
+        setMetricsError(null);
+      } catch (err) {
+        console.error("Ошибка метрик:", err);
+        setMetricsError(String(err));
+      }
+    };
 
-  metrics: SystemMetrics | null;
-  metricsError: string | null;
+    fetchMetrics();
+    const interval = setInterval(fetchMetrics, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
-  appearance: {
-    theme: ThemeId;
-    setTheme: (value: ThemeId) => void;
-    accent: string;
-    setAccent: (value: string) => void;
-    font: FontId;
-    setFont: (value: FontId) => void;
-    textScale: string;
-    setTextScale: (value: string) => void;
-    rainbowAccent: boolean;
-    setRainbowAccent: (value: boolean) => void;
-
-    metricsRefreshMode: MetricsRefreshMode;
-    setMetricsRefreshMode: (value: MetricsRefreshMode) => void;
+  const formatBytes = (bytes: number) => {
+    if (!bytes) return "0 GB";
+    return (bytes / (1024 * 1024 * 1024)).toFixed(1) + " GB";
   };
-};
 
-export function PageContent({
-  activePage,
-  currentPage,
-  activePageIcon,
-  onNavigate,
-  appearance,
-  metrics,
-  metricsError,
-}: Props) {
+  const formatSpeed = (bytes: number | undefined) => {
+    if (!bytes) return "0 B/s";
+    if (bytes < 1024) return bytes + " B/s";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB/s";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB/s";
+  };
+
   return (
-    <div className="page-content">
-      <motion.div
-        key={activePage}
-        initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
-        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-        transition={{
-          duration: 0.4,
-          ease: [0.22, 1, 0.36, 1],
-        }}
-      >
-        <div className="page-heading">
-          <div>
-            <div className="eyebrow">
-              <span className="eyebrow-line" />
-              {currentPage.eyebrow}
-              <span className="eyebrow-dot">•</span>
-              V2.0
-            </div>
+    <div style={{ padding: "40px", color: "#fff" }}>
+      <h1 style={{ marginBottom: "30px" }}>Мониторинг</h1>
+      {metricsError && (
+        <p style={{ color: "#ff777f", marginBottom: "20px" }}>{metricsError}</p>
+      )}
 
-            <h1>
-              {activePage === "dashboard" ? (
-                <>
-                  Твой центр
-                  <br />
-                  <span>управления.</span>
-                </>
-              ) : (
-                currentPage.title
-              )}
-            </h1>
-
-            <p className="page-subtitle">{currentPage.subtitle}</p>
-          </div>
-
-          <div className="heading-meta">
-            <div className="meta-icon">
-              <Clock3 size={16} />
-            </div>
-            <div>
-              <span>СЕАНС</span>
-              <strong>ЛОКАЛЬНЫЙ РЕЖИМ</strong>
-            </div>
-          </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "20px" }}>
+        
+        {/* CPU */}
+        <div style={{ padding: "20px", background: "#11131a", borderRadius: "12px", border: "1px solid #222" }}>
+          <h3 style={{ margin: "0 0 10px 0", color: "#888" }}>Процессор</h3>
+          <p style={{ fontSize: "2.5rem", margin: 0, fontWeight: "bold" }}>
+            {metrics?.cpu_valid ? `${metrics.cpu_usage.toFixed(1)}%` : "—"}
+          </p>
         </div>
 
-        {activePage === "dashboard" && (
-          <DashboardPage
-            onNavigate={onNavigate}
-            metrics={metrics}
-          />
-        )}
+        {/* RAM */}
+        <div style={{ padding: "20px", background: "#11131a", borderRadius: "12px", border: "1px solid #222" }}>
+          <h3 style={{ margin: "0 0 10px 0", color: "#888" }}>Оперативная память</h3>
+          <p style={{ fontSize: "2.5rem", margin: 0, fontWeight: "bold" }}>
+            {metrics?.ram_valid ? `${metrics.ram_usage_percent.toFixed(1)}%` : "—"}
+          </p>
+          {metrics?.ram_valid && (
+            <small style={{ color: "#666" }}>
+              {formatBytes(metrics.ram_used_bytes)} / {formatBytes(metrics.ram_total_bytes)}
+            </small>
+          )}
+        </div>
 
-        {activePage === "monitoring" && (
-          <MonitoringPage
-            metrics={metrics}
-            metricsError={metricsError}
-          />
-        )}
+        {/* DISK */}
+        <div style={{ padding: "20px", background: "#11131a", borderRadius: "12px", border: "1px solid #222" }}>
+          <h3 style={{ margin: "0 0 10px 0", color: "#888" }}>Накопитель (C:)</h3>
+          <p style={{ fontSize: "2.5rem", margin: 0, fontWeight: "bold" }}>
+            {metrics?.disk_valid ? formatBytes(metrics.disk_used_bytes) : "—"}
+          </p>
+          {metrics?.disk_valid && (
+            <small style={{ color: "#666" }}>
+              из {formatBytes(metrics.disk_total_bytes)}
+            </small>
+          )}
+        </div>
 
-        {activePage === "windows" && <WindowsPage />}
+        {/* GPU */}
+        <div style={{ padding: "20px", background: "#11131a", borderRadius: "12px", border: "1px solid #222" }}>
+          <h3 style={{ margin: "0 0 10px 0", color: "#888" }}>Видеокарта</h3>
+          <p style={{ fontSize: "2.5rem", margin: 0, fontWeight: "bold", color: "#555" }}>—</p>
+          <small style={{ color: "#666" }}>В разработке</small>
+        </div>
 
-        {activePage === "settings" && <SettingsPage {...appearance} />}
+        {/* Disk I/O */}
+        <div style={{ padding: "20px", background: "#11131a", borderRadius: "12px", border: "1px solid #222" }}>
+          <h3 style={{ margin: "0 0 10px 0", color: "#888" }}>Скорость диска</h3>
+          <p style={{ fontSize: "1.5rem", margin: 0, fontWeight: "bold" }}>
+            Чтение: {formatSpeed(metrics?.disk_read_bytes_sec)}
+          </p>
+          <p style={{ fontSize: "1.5rem", margin: "5px 0 0 0", fontWeight: "bold" }}>
+            Запись: {formatSpeed(metrics?.disk_write_bytes_sec)}
+          </p>
+        </div>
 
-        {activePage === "help" && <HelpPage />}
-
-        {["gaming", "ai", "files", "network", "audio", "automation"].includes(
-          activePage
-        ) && (
-          <PlaceholderPage
-            title={currentPage.title}
-            Icon={activePageIcon}
-          />
-        )}
-
-        <footer className="page-footer">
-          <span className="footer-brand">XEON HUB V2.0</span>
-          <span className="footer-center">SYSTEM CONTROL</span>
-          <span className="footer-status">LOCAL BUILD</span>
-        </footer>
-      </motion.div>
+      </div>
     </div>
   );
 }

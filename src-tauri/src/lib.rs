@@ -199,7 +199,7 @@ fn valid_temperature(flag: u32, value: f64) -> Option<f64> {
 }
 
 // ============================================================
-// TAURI COMMAND
+// TAURI COMMAND + DIAGNOSTICS
 // ============================================================
 
 #[tauri::command]
@@ -209,10 +209,135 @@ fn get_system_metrics() -> Result<SystemMetrics, String> {
     let result = unsafe {
         xeon_get_metrics(&mut native)
     };
+let diagnostics = format!(
+    "RESULT: {result}\n\
+     CPU: valid={}, usage={}\n\
+     RAM: valid={}, total={}, used={}\n\
+     DISK: valid={}, total={}, free={}, io_valid={}, read={}, write={}\n\
+     NETWORK: valid={}, speed_valid={}, download={}, upload={}\n\
+     GPU: valid={}, usage_valid={}, memory_valid={}\n",
+    native.cpu_valid,
+    native.cpu_usage_percent,
+    native.ram_valid,
+    native.ram_total_bytes,
+    native.ram_used_bytes,
+    native.disk_valid,
+    native.disk_total_bytes,
+    native.disk_free_bytes,
+    native.disk_io_valid,
+    native.disk_read_bytes_per_sec,
+    native.disk_write_bytes_per_sec,
+    native.network_valid,
+    native.network_speed_valid,
+    native.network_download_bytes_per_sec,
+    native.network_upload_bytes_per_sec,
+    native.gpu_valid,
+    native.gpu_usage_valid,
+    native.gpu_memory_valid,
+);
+
+let _ = std::fs::write(
+    std::env::temp_dir().join("xeon-metrics-debug.txt"),
+    diagnostics,
+);
+    // --------------------------------------------------------
+    // TEMPORARY DIAGNOSTIC LOG
+    // File: %TEMP%\xeon-metrics-debug.txt
+    // --------------------------------------------------------
+
+    let diagnostics = format!(
+        "========== XEON HUB MONITORING ==========\n\
+         RESULT: {}\n\n\
+         CPU:\n\
+         valid: {}\n\
+         usage: {:.2}%\n\
+         temperature_valid: {}\n\
+         temperature: {:.2} C\n\n\
+         RAM:\n\
+         valid: {}\n\
+         total: {} bytes\n\
+         used: {} bytes\n\
+         temperature_valid: {}\n\
+         temperature: {:.2} C\n\n\
+         DISK:\n\
+         valid: {}\n\
+         total: {} bytes\n\
+         free: {} bytes\n\
+         io_valid: {}\n\
+         read: {:.2} bytes/sec\n\
+         write: {:.2} bytes/sec\n\
+         temperature_valid: {}\n\
+         temperature: {:.2} C\n\n\
+         NETWORK:\n\
+         valid: {}\n\
+         speed_valid: {}\n\
+         adapter: {:?}\n\
+         download: {:.2} bytes/sec\n\
+         upload: {:.2} bytes/sec\n\
+         received_total: {} bytes\n\
+         sent_total: {} bytes\n\n\
+         GPU:\n\
+         valid: {}\n\
+         usage_valid: {}\n\
+         memory_valid: {}\n\
+         usage: {:.2}%\n\
+         dedicated_total: {} bytes\n\
+         dedicated_used: {} bytes\n\
+         temperature_valid: {}\n\
+         temperature: {:.2} C\n\
+         ==========================================\n",
+        result,
+
+        native.cpu_valid,
+        native.cpu_usage_percent,
+        native.cpu_temperature_valid,
+        native.cpu_temperature_celsius,
+
+        native.ram_valid,
+        native.ram_total_bytes,
+        native.ram_used_bytes,
+        native.ram_temperature_valid,
+        native.ram_temperature_celsius,
+
+        native.disk_valid,
+        native.disk_total_bytes,
+        native.disk_free_bytes,
+        native.disk_io_valid,
+        native.disk_read_bytes_per_sec,
+        native.disk_write_bytes_per_sec,
+        native.disk_temperature_valid,
+        native.disk_temperature_celsius,
+
+        native.network_valid,
+        native.network_speed_valid,
+        wide_string(&native.network_adapter_name),
+        native.network_download_bytes_per_sec,
+        native.network_upload_bytes_per_sec,
+        native.network_received_total_bytes,
+        native.network_sent_total_bytes,
+
+        native.gpu_valid,
+        native.gpu_usage_valid,
+        native.gpu_memory_valid,
+        native.gpu_usage_percent,
+        native.gpu_dedicated_memory_total_bytes,
+        native.gpu_dedicated_memory_used_bytes,
+        native.gpu_temperature_valid,
+        native.gpu_temperature_celsius,
+    );
+
+    let debug_path = std::env::temp_dir()
+        .join("xeon-metrics-debug.txt");
+
+    let _ = std::fs::write(&debug_path, diagnostics);
 
     if result != 0 {
         return Err(format!("C++ monitoring error: {}", result));
     }
+
+    // --------------------------------------------------------
+    // CPU
+    // --------------------------------------------------------
 
     let cpu = valid_percentage(
         native.cpu_valid,
@@ -224,7 +349,13 @@ fn get_system_metrics() -> Result<SystemMetrics, String> {
         native.cpu_temperature_celsius,
     );
 
-    let ram_percent = if native.ram_valid != 0 && native.ram_total_bytes > 0 {
+    // --------------------------------------------------------
+    // RAM
+    // --------------------------------------------------------
+
+    let ram_percent = if native.ram_valid != 0
+        && native.ram_total_bytes > 0
+    {
         Some(
             (native.ram_used_bytes as f64
                 / native.ram_total_bytes as f64
@@ -240,8 +371,13 @@ fn get_system_metrics() -> Result<SystemMetrics, String> {
         native.ram_temperature_celsius,
     );
 
+    // --------------------------------------------------------
+    // DISK
+    // --------------------------------------------------------
+
     let disk_valid =
-        native.disk_valid != 0 && native.disk_total_bytes > 0;
+        native.disk_valid != 0
+        && native.disk_total_bytes > 0;
 
     let disk_free_bytes = if disk_valid {
         native.disk_free_bytes.min(native.disk_total_bytes)
@@ -281,6 +417,10 @@ fn get_system_metrics() -> Result<SystemMetrics, String> {
         native.disk_temperature_celsius,
     );
 
+    // --------------------------------------------------------
+    // NETWORK
+    // --------------------------------------------------------
+
     let network_valid = native.network_valid != 0;
     let network_speed_valid = native.network_speed_valid != 0;
 
@@ -299,6 +439,10 @@ fn get_system_metrics() -> Result<SystemMetrics, String> {
     } else {
         None
     };
+
+    // --------------------------------------------------------
+    // GPU
+    // --------------------------------------------------------
 
     let gpu_valid = native.gpu_valid != 0;
     let gpu_usage_valid = native.gpu_usage_valid != 0;
@@ -322,7 +466,8 @@ fn get_system_metrics() -> Result<SystemMetrics, String> {
     };
 
     let gpu_memory_used = if gpu_memory_valid {
-        native.gpu_dedicated_memory_used_bytes.min(gpu_memory_total)
+        native.gpu_dedicated_memory_used_bytes
+            .min(gpu_memory_total)
     } else {
         0
     };
@@ -349,6 +494,10 @@ fn get_system_metrics() -> Result<SystemMetrics, String> {
         native.gpu_temperature_valid,
         native.gpu_temperature_celsius,
     );
+
+    // --------------------------------------------------------
+    // RETURN METRICS TO FRONTEND
+    // --------------------------------------------------------
 
     Ok(SystemMetrics {
         cpu_usage_percent: cpu,
@@ -402,10 +551,18 @@ fn get_system_metrics() -> Result<SystemMetrics, String> {
     })
 }
 
+// ============================================================
+// GREET
+// ============================================================
+
 #[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
+
+// ============================================================
+// TAURI ENTRY POINT
+// ============================================================
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
