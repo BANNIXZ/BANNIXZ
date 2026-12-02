@@ -1,13 +1,15 @@
-
 use serde::{Deserialize, Serialize};
 use std::{
-    path::{Path, PathBuf},
+    ffi::{c_char, c_void},
+    path::PathBuf,
     process::Command,
     sync::{Mutex, OnceLock},
     time::{Duration, Instant},
 };
+use std::os::windows::{ffi::OsStrExt, process::CommandExt};
 use tauri::{AppHandle, Manager};
-use std::os::windows::process::CommandExt;
+
+const NATIVE_ABI_VERSION: u32 = 2;
 
 #[repr(C)]
 struct NativeMetrics {
@@ -58,18 +60,15 @@ impl Default for NativeMetrics {
         Self {
             cpu_usage_percent: 0.0,
             cpu_valid: 0,
-
             ram_total_bytes: 0,
             ram_used_bytes: 0,
             ram_valid: 0,
-
             disk_total_bytes: 0,
             disk_free_bytes: 0,
             disk_read_bytes_per_sec: 0.0,
             disk_write_bytes_per_sec: 0.0,
             disk_valid: 0,
             disk_io_valid: 0,
-
             network_download_bytes_per_sec: 0.0,
             network_upload_bytes_per_sec: 0.0,
             network_received_total_bytes: 0,
@@ -77,7 +76,6 @@ impl Default for NativeMetrics {
             network_valid: 0,
             network_speed_valid: 0,
             network_adapter_name: [0; 128],
-
             gpu_usage_percent: 0.0,
             gpu_dedicated_memory_total_bytes: 0,
             gpu_dedicated_memory_used_bytes: 0,
@@ -86,12 +84,10 @@ impl Default for NativeMetrics {
             gpu_usage_valid: 0,
             gpu_memory_valid: 0,
             gpu_name: [0; 128],
-
             cpu_temperature_celsius: 0.0,
             gpu_temperature_celsius: 0.0,
             ram_temperature_celsius: 0.0,
             disk_temperature_celsius: 0.0,
-
             cpu_temperature_valid: 0,
             gpu_temperature_valid: 0,
             ram_temperature_valid: 0,
@@ -100,9 +96,93 @@ impl Default for NativeMetrics {
     }
 }
 
-#[link(name = "xeon_monitoring")]
-unsafe extern "C" {
-    fn xeon_get_metrics(metrics: *mut NativeMetrics) -> i32;
+type GetMetricsFn = unsafe extern "C" fn(*mut NativeMetrics, u32, u32) -> i32;
+
+struct NativeApi {
+    // Keep the module loaded for the whole application lifetime.
+    _module: usize,
+    get_metrics: GetMetricsFn,
+}
+
+#[link(name = "kernel32")]
+unsafe extern "system" {
+    fn LoadLibraryW(file_name: *const u16) -> *mut c_void;
+    fn GetProcAddress(module: *mut c_void, name: *const c_char) -> *mut c_void;
+    fn FreeLibrary(module: *mut c_void) -> i32;
+}
+
+fn load_native_api(app: &AppHandle) -> Result<&'static NativeApi, String> {
+    static NATIVE_API: OnceLock<Result<NativeApi, String>> = OnceLock::new();
+
+    NATIVE_API
+        .get_or_init(|| unsafe {
+            let mut candidates = Vec::<PathBuf>::new();
+
+            if let Ok(executable) = std::env::current_exe() {
+                if let Some(directory) = executable.parent() {
+                    candidates.push(directory.join("xeon_monitoring.dll"));
+                }
+            }
+
+            if let Ok(resource_dir) = app.path().resource_dir() {
+                candidates.push(resource_dir.join("xeon_monitoring.dll"));
+            }
+
+            let mut errors = Vec::new();
+
+            for path in candidates {
+                if !path.is_file() {
+                    errors.push(format!("not found: {}", path.display()));
+                    continue;
+                }
+
+                let wide_path: Vec<u16> = path
+                    .as_os_str()
+                    .encode_wide()
+                    .chain(std::iter::once(0))
+                    .collect();
+
+                let module = LoadLibraryW(wide_path.as_ptr());
+                if module.is_null() {
+                    errors.push(format!("Windows could not load {}", path.display()));
+                    continue;
+                }
+
+                let symbol = GetProcAddress(
+                    module,
+                    b"xeon_get_metrics_v2\0".as_ptr().cast(),
+                );
+
+                if symbol.is_null() {
+                    FreeLibrary(module);
+                    errors.push(format!(
+                        "{} does not export xeon_get_metrics_v2 (stale/incompatible DLL)",
+                        path.display()
+                    ));
+                    continue;
+                }
+
+                let get_metrics: GetMetricsFn = std::mem::transmute(symbol);
+                eprintln!(
+                    "[XEON] Loaded native monitoring DLL: {} (Rust ABI v{}, struct {} bytes)",
+                    path.display(),
+                    NATIVE_ABI_VERSION,
+                    std::mem::size_of::<NativeMetrics>()
+                );
+
+                return Ok(NativeApi {
+                    _module: module as usize,
+                    get_metrics,
+                });
+            }
+
+            Err(format!(
+                "Could not load a compatible XEON monitoring DLL. {}",
+                errors.join("; ")
+            ))
+        })
+        .as_ref()
+        .map_err(|error| error.clone())
 }
 
 #[derive(Serialize)]
@@ -181,7 +261,6 @@ fn temperature(flag: u32, value: f64) -> Option<f64> {
     }
 }
 
-
 #[derive(Clone, Deserialize)]
 struct NvidiaMetrics {
     name: String,
@@ -194,7 +273,7 @@ struct NvidiaMetrics {
 static NVIDIA_CACHE: OnceLock<Mutex<(Option<Instant>, Option<NvidiaMetrics>)>> =
     OnceLock::new();
 
-fn run_nvidia_helper(program: &str, launcher: bool, script: &Path) -> Option<NvidiaMetrics> {
+fn run_nvidia_helper(program: &str, launcher: bool, script: &std::path::Path) -> Option<NvidiaMetrics> {
     let mut command = Command::new(program);
     if launcher {
         command.arg("-3");
@@ -276,56 +355,43 @@ fn apply_nvidia_metrics(native: &mut NativeMetrics, gpu: NvidiaMetrics) {
 
 #[tauri::command]
 fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
+    let api = load_native_api(&app)?;
     let mut native = NativeMetrics::default();
 
     let result = unsafe {
-        xeon_get_metrics(&mut native)
+        (api.get_metrics)(
+            &mut native,
+            std::mem::size_of::<NativeMetrics>() as u32,
+            NATIVE_ABI_VERSION,
+        )
     };
 
     if result != 0 {
-        return Err(format!("Monitoring engine error: {result}"));
+        return Err(format!(
+            "Monitoring engine ABI v{} rejected the request (code {result}, Rust struct {} bytes)",
+            NATIVE_ABI_VERSION,
+            std::mem::size_of::<NativeMetrics>()
+        ));
     }
-
-    eprintln!(
-        "[XEON RAW] CPU={} RAM={} ({:.2}/{:.2} GB) DISK={} ({:.2}/{:.2} GB) NET={} speed={} RX={:.2} TX={:.2}",
-        native.cpu_valid,
-        native.ram_valid,
-        native.ram_used_bytes as f64 / 1073741824.0,
-        native.ram_total_bytes as f64 / 1073741824.0,
-        native.disk_valid,
-        (native.disk_total_bytes.saturating_sub(native.disk_free_bytes)) as f64 / 1073741824.0,
-        native.disk_total_bytes as f64 / 1073741824.0,
-        native.network_valid,
-        native.network_speed_valid,
-        native.network_download_bytes_per_sec,
-        native.network_upload_bytes_per_sec,
-    );
 
     if let Some(gpu) = query_nvidia_metrics(&app) {
         apply_nvidia_metrics(&mut native, gpu);
     }
 
-    let disk_valid =
-        native.disk_valid != 0 && native.disk_total_bytes > 0;
-
+    let disk_valid = native.disk_valid != 0 && native.disk_total_bytes > 0;
     let disk_free = if disk_valid {
         native.disk_free_bytes.min(native.disk_total_bytes)
     } else {
         0
     };
-
     let disk_used = if disk_valid {
         native.disk_total_bytes - disk_free
     } else {
         0
     };
 
-    let ram_percent = if native.ram_valid != 0 &&
-        native.ram_total_bytes > 0 {
-        Some(
-            native.ram_used_bytes as f64 /
-            native.ram_total_bytes as f64 * 100.0
-        )
+    let ram_percent = if native.ram_valid != 0 && native.ram_total_bytes > 0 {
+        Some(native.ram_used_bytes as f64 / native.ram_total_bytes as f64 * 100.0)
     } else {
         None
     };
@@ -336,44 +402,24 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
     } else {
         0
     };
-
     let gpu_used = if gpu_memory_valid {
         native.gpu_dedicated_memory_used_bytes.min(gpu_total)
     } else {
         0
     };
-
     let gpu_memory_percent = if gpu_memory_valid && gpu_total > 0 {
         Some(gpu_used as f64 / gpu_total as f64 * 100.0)
     } else {
         None
     };
 
-    let cpu_temp = temperature(
-        native.cpu_temperature_valid,
-        native.cpu_temperature_celsius
-    );
-
-    let ram_temp = temperature(
-        native.ram_temperature_valid,
-        native.ram_temperature_celsius
-    );
-
-    let disk_temp = temperature(
-        native.disk_temperature_valid,
-        native.disk_temperature_celsius
-    );
-
-    let gpu_temp = temperature(
-        native.gpu_temperature_valid,
-        native.gpu_temperature_celsius
-    );
+    let cpu_temp = temperature(native.cpu_temperature_valid, native.cpu_temperature_celsius);
+    let ram_temp = temperature(native.ram_temperature_valid, native.ram_temperature_celsius);
+    let disk_temp = temperature(native.disk_temperature_valid, native.disk_temperature_celsius);
+    let gpu_temp = temperature(native.gpu_temperature_valid, native.gpu_temperature_celsius);
 
     Ok(SystemMetrics {
-        cpu_usage_percent: percentage(
-            native.cpu_valid,
-            native.cpu_usage_percent
-        ),
+        cpu_usage_percent: percentage(native.cpu_valid, native.cpu_usage_percent),
         cpu_temperature_celsius: cpu_temp,
         cpu_temperature_valid: cpu_temp.is_some(),
 
@@ -391,14 +437,8 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
         } else {
             None
         },
-        disk_read_bytes_per_sec: speed(
-            native.disk_io_valid,
-            native.disk_read_bytes_per_sec
-        ),
-        disk_write_bytes_per_sec: speed(
-            native.disk_io_valid,
-            native.disk_write_bytes_per_sec
-        ),
+        disk_read_bytes_per_sec: speed(native.disk_io_valid, native.disk_read_bytes_per_sec),
+        disk_write_bytes_per_sec: speed(native.disk_io_valid, native.disk_write_bytes_per_sec),
         disk_valid,
         disk_io_valid: native.disk_io_valid != 0,
         disk_temperature_celsius: disk_temp,
@@ -406,11 +446,11 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
 
         network_download_bytes_per_sec: speed(
             native.network_speed_valid,
-            native.network_download_bytes_per_sec
+            native.network_download_bytes_per_sec,
         ),
         network_upload_bytes_per_sec: speed(
             native.network_speed_valid,
-            native.network_upload_bytes_per_sec
+            native.network_upload_bytes_per_sec,
         ),
         network_received_total_bytes: native.network_received_total_bytes,
         network_sent_total_bytes: native.network_sent_total_bytes,
@@ -427,10 +467,7 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
         } else {
             None
         },
-        gpu_usage_percent: percentage(
-            native.gpu_usage_valid,
-            native.gpu_usage_percent
-        ),
+        gpu_usage_percent: percentage(native.gpu_usage_valid, native.gpu_usage_percent),
         gpu_dedicated_memory_total_bytes: gpu_total,
         gpu_dedicated_memory_used_bytes: gpu_used,
         gpu_shared_memory_used_bytes: if gpu_memory_valid {
@@ -449,17 +486,14 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
 
 #[tauri::command]
 fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
+    format!("Hello, {}! You've been greeted from the Rust backend!", name)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![
-            greet,
-            get_system_metrics
-        ])
+        .invoke_handler(tauri::generate_handler![greet, get_system_metrics])
         .run(tauri::generate_context!())
         .expect("error while running XEON HUB");
 }
