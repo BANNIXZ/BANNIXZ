@@ -96,6 +96,8 @@ impl Default for NativeMetrics {
     }
 }
 
+const _: [(); 728] = [(); std::mem::size_of::<NativeMetrics>()];
+
 type GetMetricsFn = unsafe extern "C" fn(*mut NativeMetrics, u32, u32) -> i32;
 
 struct NativeApi {
