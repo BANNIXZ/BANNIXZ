@@ -11,12 +11,20 @@ static double gb(std::uint64_t bytes) {
 int main() {
     XeonMetrics metrics{};
 
+    std::cout << "XEON monitoring ABI v" << XEON_MONITORING_ABI_VERSION
+              << " | structure size: " << sizeof(XeonMetrics) << " bytes\n";
     std::cout << std::fixed << std::setprecision(2);
 
     for (int i = 0; i < 4; ++i) {
-        if (xeon_get_metrics(&metrics) != 0) {
-            std::cerr << "Monitoring API error\n";
-            return 1;
+        const int result = xeon_get_metrics_v2(
+            &metrics,
+            static_cast<std::uint32_t>(sizeof(metrics)),
+            XEON_MONITORING_ABI_VERSION
+        );
+
+        if (result != 0) {
+            std::cerr << "Monitoring ABI error: " << result << "\n";
+            return result;
         }
 
         std::cout << "\n========== SAMPLE " << (i + 1) << " ==========\n";
@@ -42,7 +50,7 @@ int main() {
         std::wcout << L"NETWORK valid: " << metrics.network_valid
                    << L" | speed valid: " << metrics.network_speed_valid
                    << L" | adapter: "
-                   << (metrics.network_adapter_name[0] != L'\0'
+                   << (metrics.network_adapter_name[0] != L'\\0'
                        ? metrics.network_adapter_name : L"(none)")
                    << L"\n";
 
