@@ -1,5 +1,13 @@
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+    sync::{Mutex, OnceLock},
+    time::{Duration, Instant},
+};
+use tauri::{AppHandle, Manager};
+use std::os::windows::process::CommandExt;
 
 #[repr(C)]
 struct NativeMetrics {
@@ -173,8 +181,101 @@ fn temperature(flag: u32, value: f64) -> Option<f64> {
     }
 }
 
+
+#[derive(Clone, Deserialize)]
+struct NvidiaMetrics {
+    name: String,
+    usage_percent: Option<f64>,
+    memory_total_bytes: Option<u64>,
+    memory_used_bytes: Option<u64>,
+    temperature_celsius: Option<f64>,
+}
+
+static NVIDIA_CACHE: OnceLock<Mutex<(Option<Instant>, Option<NvidiaMetrics>)>> =
+    OnceLock::new();
+
+fn run_nvidia_helper(program: &str, launcher: bool, script: &Path) -> Option<NvidiaMetrics> {
+    let mut command = Command::new(program);
+    if launcher {
+        command.arg("-3");
+    }
+    let output = command
+        .arg(script)
+        .creation_flags(0x08000000)
+        .output()
+        .ok()?;
+
+    if !output.status.success() {
+        return None;
+    }
+
+    serde_json::from_slice::<NvidiaMetrics>(&output.stdout).ok()
+}
+
+fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
+    let cache = NVIDIA_CACHE.get_or_init(|| Mutex::new((None, None)));
+    let mut state = cache.lock().ok()?;
+
+    if let Some(last_update) = state.0 {
+        if last_update.elapsed() < Duration::from_millis(900) {
+            return state.1.clone();
+        }
+    }
+
+    let dev_script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../native/monitoring/python/nvidia_metrics.py");
+    let bundled_script = app.path().resource_dir()
+        .ok()
+        .map(|directory| directory.join("nvidia_metrics.py"));
+
+    let script = bundled_script
+        .filter(|path| path.is_file())
+        .unwrap_or(dev_script);
+
+    let result = if script.is_file() {
+        run_nvidia_helper("python", false, &script)
+            .or_else(|| run_nvidia_helper("py", true, &script))
+    } else {
+        None
+    };
+
+    state.0 = Some(Instant::now());
+    state.1 = result.clone();
+    result
+}
+
+fn apply_nvidia_metrics(native: &mut NativeMetrics, gpu: NvidiaMetrics) {
+    native.gpu_valid = 1;
+
+    for (destination, source) in native.gpu_name.iter_mut().zip(gpu.name.encode_utf16()) {
+        *destination = source;
+    }
+
+    if let Some(usage) = gpu.usage_percent {
+        if usage.is_finite() {
+            native.gpu_usage_percent = usage.clamp(0.0, 100.0);
+            native.gpu_usage_valid = 1;
+        }
+    }
+
+    if let (Some(total), Some(used)) = (gpu.memory_total_bytes, gpu.memory_used_bytes) {
+        if total > 0 {
+            native.gpu_dedicated_memory_total_bytes = total;
+            native.gpu_dedicated_memory_used_bytes = used.min(total);
+            native.gpu_memory_valid = 1;
+        }
+    }
+
+    if let Some(temperature) = gpu.temperature_celsius {
+        if temperature.is_finite() {
+            native.gpu_temperature_celsius = temperature;
+            native.gpu_temperature_valid = 1;
+        }
+    }
+}
+
 #[tauri::command]
-fn get_system_metrics() -> Result<SystemMetrics, String> {
+fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
     let mut native = NativeMetrics::default();
 
     let result = unsafe {
@@ -183,6 +284,10 @@ fn get_system_metrics() -> Result<SystemMetrics, String> {
 
     if result != 0 {
         return Err(format!("Monitoring engine error: {result}"));
+    }
+
+    if let Some(gpu) = query_nvidia_metrics(&app) {
+        apply_nvidia_metrics(&mut native, gpu);
     }
 
     let disk_valid =
