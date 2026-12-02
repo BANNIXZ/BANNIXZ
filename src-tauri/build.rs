@@ -43,12 +43,11 @@ fn main() {
         panic!("Monitoring DLL was not found: {}", dll.display());
     }
 
-    // OUT_DIR = target/debug/build/<package>/out.
-    // OUT_DIR -> .../target/debug/build/<package>/out.
-    // Три родителя вверх дают target/debug — папку исполняемого файла Tauri.
+    // OUT_DIR = target/debug/build/<package>/<hash>/out.
+    // Четыре родителя вверх дают target/debug — папку исполняемого файла Tauri.
     let target_profile_dir = out_dir
         .ancestors()
-        .nth(3)
+        .nth(4)
         .expect("Could not locate Cargo target profile directory");
     let destination = target_profile_dir.join("xeon_monitoring.dll");
 
