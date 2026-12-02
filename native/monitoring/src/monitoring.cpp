@@ -1,4 +1,3 @@
-
 #define NOMINMAX
 #ifndef _WIN32_WINNT
 #define _WIN32_WINNT 0x0601
@@ -26,10 +25,6 @@
 
 namespace {
 
-// ============================================================
-// СИНХРОНИЗАЦИЯ И СОСТОЯНИЕ ДАТЧИКОВ
-// ============================================================
-
 std::mutex g_mutex;
 
 // CPU
@@ -47,18 +42,10 @@ bool g_diskInitialized = false;
 std::uint64_t g_lastNetworkIn = 0;
 std::uint64_t g_lastNetworkOut = 0;
 DWORD g_lastNetworkIndex = 0;
-
 ULONGLONG g_lastNetworkTime = 0;
-
 std::uint64_t g_totalNetworkIn = 0;
 std::uint64_t g_totalNetworkOut = 0;
-
 bool g_networkInitialized = false;
-
-
-// ============================================================
-// CPU
-// ============================================================
 
 void collect_cpu(XeonMetrics* metrics) {
     FILETIME idleTime{};
@@ -74,32 +61,21 @@ void collect_cpu(XeonMetrics* metrics) {
 
     idle.LowPart = idleTime.dwLowDateTime;
     idle.HighPart = idleTime.dwHighDateTime;
-
     kernel.LowPart = kernelTime.dwLowDateTime;
     kernel.HighPart = kernelTime.dwHighDateTime;
-
     user.LowPart = userTime.dwLowDateTime;
     user.HighPart = userTime.dwHighDateTime;
 
     if (g_lastKernel != 0) {
-        const ULONGLONG idleDiff =
-            idle.QuadPart - g_lastIdle;
-
-        const ULONGLONG kernelDiff =
-            kernel.QuadPart - g_lastKernel;
-
-        const ULONGLONG userDiff =
-            user.QuadPart - g_lastUser;
-
-        const ULONGLONG total =
-            kernelDiff + userDiff;
+        const ULONGLONG idleDiff = idle.QuadPart - g_lastIdle;
+        const ULONGLONG kernelDiff = kernel.QuadPart - g_lastKernel;
+        const ULONGLONG userDiff = user.QuadPart - g_lastUser;
+        const ULONGLONG total = kernelDiff + userDiff;
 
         if (total > 0 && idleDiff <= total) {
             metrics->cpu_usage_percent =
-                100.0 *
-                static_cast<double>(total - idleDiff) /
+                100.0 * static_cast<double>(total - idleDiff) /
                 static_cast<double>(total);
-
             metrics->cpu_valid = 1;
         }
     }
@@ -109,11 +85,6 @@ void collect_cpu(XeonMetrics* metrics) {
     g_lastUser = user.QuadPart;
 }
 
-
-// ============================================================
-// RAM
-// ============================================================
-
 void collect_ram(XeonMetrics* metrics) {
     MEMORYSTATUSEX memoryInfo{};
     memoryInfo.dwLength = sizeof(MEMORYSTATUSEX);
@@ -121,116 +92,56 @@ void collect_ram(XeonMetrics* metrics) {
     if (!GlobalMemoryStatusEx(&memoryInfo))
         return;
 
-    metrics->ram_total_bytes =
-        memoryInfo.ullTotalPhys;
-
-    metrics->ram_used_bytes =
-        memoryInfo.ullTotalPhys -
-        memoryInfo.ullAvailPhys;
-
-    metrics->ram_valid =
-        memoryInfo.ullTotalPhys > 0 ? 1u : 0u;
+    metrics->ram_total_bytes = memoryInfo.ullTotalPhys;
+    metrics->ram_used_bytes = memoryInfo.ullTotalPhys - memoryInfo.ullAvailPhys;
+    metrics->ram_valid = memoryInfo.ullTotalPhys > 0 ? 1u : 0u;
 }
-
-
-// ============================================================
-// DISK CAPACITY
-// ============================================================
 
 void collect_disk_capacity(XeonMetrics* metrics) {
     wchar_t systemDrive[16]{};
-
     const DWORD driveLength = GetEnvironmentVariableW(
-        L"SystemDrive",
-        systemDrive,
-        ARRAYSIZE(systemDrive)
-    );
+        L"SystemDrive", systemDrive, ARRAYSIZE(systemDrive));
 
     std::wstring rootPath = L"C:\\";
-
-    if (driveLength > 0 &&
-        driveLength < ARRAYSIZE(systemDrive)) {
-
+    if (driveLength > 0 && driveLength < ARRAYSIZE(systemDrive)) {
         rootPath.assign(systemDrive);
-
-        if (!rootPath.empty() &&
-            rootPath.back() != L'\\') {
+        if (!rootPath.empty() && rootPath.back() != L'\\')
             rootPath.push_back(L'\\');
-        }
     }
 
     ULARGE_INTEGER availableBytes{};
     ULARGE_INTEGER totalBytes{};
     ULARGE_INTEGER freeBytes{};
 
-    if (!GetDiskFreeSpaceExW(
-        rootPath.c_str(),
-        &availableBytes,
-        &totalBytes,
-        &freeBytes
-    )) {
+    if (!GetDiskFreeSpaceExW(rootPath.c_str(), &availableBytes, &totalBytes, &freeBytes))
         return;
-    }
 
-    metrics->disk_total_bytes =
-        totalBytes.QuadPart;
-
-    metrics->disk_free_bytes =
-        freeBytes.QuadPart;
-
-    metrics->disk_valid =
-        totalBytes.QuadPart > 0 ? 1u : 0u;
+    metrics->disk_total_bytes = totalBytes.QuadPart;
+    metrics->disk_free_bytes = freeBytes.QuadPart;
+    metrics->disk_valid = totalBytes.QuadPart > 0 ? 1u : 0u;
 }
 
-
-// ============================================================
-// DISK READ / WRITE SPEED
-// ============================================================
-
 void collect_disk_io(XeonMetrics* metrics) {
-
-    // Инициализируем PDH только один раз.
     if (!g_diskInitialized) {
-
-        if (PdhOpenQueryW(
-            nullptr,
-            0,
-            &g_diskQuery
-        ) != ERROR_SUCCESS) {
+        if (PdhOpenQueryW(nullptr, 0, &g_diskQuery) != ERROR_SUCCESS)
             return;
-        }
 
-        const PDH_STATUS readStatus =
-            PdhAddEnglishCounterW(
-                g_diskQuery,
-                L"\\PhysicalDisk(_Total)\\Disk Read Bytes/sec",
-                0,
-                &g_diskReadCounter
-            );
+        const PDH_STATUS readStatus = PdhAddEnglishCounterW(
+            g_diskQuery, L"\\PhysicalDisk(_Total)\\Disk Read Bytes/sec",
+            0, &g_diskReadCounter);
+        const PDH_STATUS writeStatus = PdhAddEnglishCounterW(
+            g_diskQuery, L"\\PhysicalDisk(_Total)\\Disk Write Bytes/sec",
+            0, &g_diskWriteCounter);
 
-        const PDH_STATUS writeStatus =
-            PdhAddEnglishCounterW(
-                g_diskQuery,
-                L"\\PhysicalDisk(_Total)\\Disk Write Bytes/sec",
-                0,
-                &g_diskWriteCounter
-            );
-
-        if (readStatus != ERROR_SUCCESS ||
-            writeStatus != ERROR_SUCCESS) {
-
+        if (readStatus != ERROR_SUCCESS || writeStatus != ERROR_SUCCESS) {
             PdhCloseQuery(g_diskQuery);
-
             g_diskQuery = nullptr;
             g_diskReadCounter = nullptr;
             g_diskWriteCounter = nullptr;
-
             return;
         }
 
-        // Первый сбор нужен для инициализации счётчиков.
         PdhCollectQueryData(g_diskQuery);
-
         g_diskInitialized = true;
         return;
     }
@@ -241,31 +152,17 @@ void collect_disk_io(XeonMetrics* metrics) {
     PDH_FMT_COUNTERVALUE readValue{};
     PDH_FMT_COUNTERVALUE writeValue{};
 
-    const PDH_STATUS readStatus =
-        PdhGetFormattedCounterValue(
-            g_diskReadCounter,
-            PDH_FMT_DOUBLE,
-            nullptr,
-            &readValue
-        );
+    const PDH_STATUS readStatus = PdhGetFormattedCounterValue(
+        g_diskReadCounter, PDH_FMT_DOUBLE, nullptr, &readValue);
+    const PDH_STATUS writeStatus = PdhGetFormattedCounterValue(
+        g_diskWriteCounter, PDH_FMT_DOUBLE, nullptr, &writeValue);
 
-    const PDH_STATUS writeStatus =
-        PdhGetFormattedCounterValue(
-            g_diskWriteCounter,
-            PDH_FMT_DOUBLE,
-            nullptr,
-            &writeValue
-        );
-
-    if (readStatus != ERROR_SUCCESS ||
-        writeStatus != ERROR_SUCCESS) {
+    if (readStatus != ERROR_SUCCESS || writeStatus != ERROR_SUCCESS)
         return;
-    }
 
     const bool readValid =
         readValue.CStatus == PDH_CSTATUS_VALID_DATA ||
         readValue.CStatus == PDH_CSTATUS_NEW_DATA;
-
     const bool writeValid =
         writeValue.CStatus == PDH_CSTATUS_VALID_DATA ||
         writeValue.CStatus == PDH_CSTATUS_NEW_DATA;
@@ -273,24 +170,12 @@ void collect_disk_io(XeonMetrics* metrics) {
     if (!readValid || !writeValid)
         return;
 
-    metrics->disk_read_bytes_per_sec =
-        std::max(0.0, readValue.doubleValue);
-
-    metrics->disk_write_bytes_per_sec =
-        std::max(0.0, writeValue.doubleValue);
-
+    metrics->disk_read_bytes_per_sec = std::max(0.0, readValue.doubleValue);
+    metrics->disk_write_bytes_per_sec = std::max(0.0, writeValue.doubleValue);
     metrics->disk_io_valid = 1;
 }
 
-
-// ============================================================
-// NETWORK
-// Используется совместимый GetIfTable вместо GetIfTable2.
-// ============================================================
-
 void collect_network(XeonMetrics* metrics) {
-    // Используем классический GetIfTable из iphlpapi.h.
-    // Он поддерживается старыми и новыми версиями Windows SDK.
     ULONG tableSize = 0;
     const DWORD sizeResult = GetIfTable(nullptr, &tableSize, FALSE);
     if (sizeResult != ERROR_INSUFFICIENT_BUFFER || tableSize == 0)
@@ -298,24 +183,16 @@ void collect_network(XeonMetrics* metrics) {
 
     std::vector<unsigned char> buffer(tableSize);
     auto* table = reinterpret_cast<MIB_IFTABLE*>(buffer.data());
-
     if (GetIfTable(table, &tableSize, FALSE) != NO_ERROR)
         return;
 
     const MIB_IFROW* selected = nullptr;
     std::uint64_t highestTraffic = 0;
 
-    // Выбираем активный физический Ethernet-интерфейс.
-    // VPN, Wi-Fi tunnel и виртуальные интерфейсы не суммируются.
     for (DWORD i = 0; i < table->dwNumEntries; ++i) {
         const MIB_IFROW& row = table->table[i];
-
-        // RJ-45 Ethernet. Некоторые драйверы/Windows возвращают
-        // неполный dwOperStatus даже при реально работающем соединении,
-        // поэтому не фильтруем интерфейс по этому полю.
-        if (row.dwType != MIB_IF_TYPE_ETHERNET)
-            continue;
-        if (row.dwAdminStatus != MIB_IF_ADMIN_STATUS_UP)
+        if (row.dwType != MIB_IF_TYPE_ETHERNET ||
+            row.dwAdminStatus != MIB_IF_ADMIN_STATUS_UP)
             continue;
 
         const std::uint64_t traffic =
@@ -339,20 +216,17 @@ void collect_network(XeonMetrics* metrics) {
     if (selected->dwDescrLen > 0) {
         const int chars = MultiByteToWideChar(
             CP_ACP, 0, reinterpret_cast<const char*>(selected->bDescr),
-            static_cast<int>(selected->dwDescrLen), nullptr, 0
-        );
+            static_cast<int>(selected->dwDescrLen), nullptr, 0);
+
         if (chars > 0) {
-            std::vector<wchar_t> description(static_cast<std::size_t>(chars) + 1, L'\0');
+            std::vector<wchar_t> description(static_cast<std::size_t>(chars) + 1, L'\\0');
             MultiByteToWideChar(
                 CP_ACP, 0, reinterpret_cast<const char*>(selected->bDescr),
-                static_cast<int>(selected->dwDescrLen), description.data(), chars
-            );
-            wcsncpy_s(
-                metrics->network_adapter_name,
-                _countof(metrics->network_adapter_name),
-                description.data(),
-                _TRUNCATE
-            );
+                static_cast<int>(selected->dwDescrLen), description.data(), chars);
+
+            wcsncpy_s(metrics->network_adapter_name,
+                      _countof(metrics->network_adapter_name),
+                      description.data(), _TRUNCATE);
         }
     }
 
@@ -362,24 +236,22 @@ void collect_network(XeonMetrics* metrics) {
         g_networkInitialized = true;
         metrics->network_speed_valid = 0;
     } else {
-        // Беззнаковое вычитание корректно обрабатывает переполнение
-        // 32-битных счётчиков интерфейса.
-        const std::uint32_t deltaIn32 = currentIn - static_cast<std::uint32_t>(g_lastNetworkIn);
-        const std::uint32_t deltaOut32 = currentOut - static_cast<std::uint32_t>(g_lastNetworkOut);
-        const std::uint64_t deltaIn = deltaIn32;
-        const std::uint64_t deltaOut = deltaOut32;
+        const std::uint32_t deltaIn32 =
+            currentIn - static_cast<std::uint32_t>(g_lastNetworkIn);
+        const std::uint32_t deltaOut32 =
+            currentOut - static_cast<std::uint32_t>(g_lastNetworkOut);
 
-        g_totalNetworkIn += deltaIn;
-        g_totalNetworkOut += deltaOut;
+        g_totalNetworkIn += deltaIn32;
+        g_totalNetworkOut += deltaOut32;
 
         if (g_lastNetworkTime != 0 && now > g_lastNetworkTime) {
             const double seconds =
                 static_cast<double>(now - g_lastNetworkTime) / 1000.0;
             if (seconds > 0.0) {
                 metrics->network_download_bytes_per_sec =
-                    static_cast<double>(deltaIn) / seconds;
+                    static_cast<double>(deltaIn32) / seconds;
                 metrics->network_upload_bytes_per_sec =
-                    static_cast<double>(deltaOut) / seconds;
+                    static_cast<double>(deltaOut32) / seconds;
                 metrics->network_speed_valid = 1;
             }
         }
@@ -395,20 +267,9 @@ void collect_network(XeonMetrics* metrics) {
     g_lastNetworkTime = now;
 }
 
-// ============================================================
-// GPU
-// Пока источник GPU-счётчиков не подключён.
-// ============================================================
-
 void collect_gpu(XeonMetrics* metrics) {
     (void)metrics;
 }
-
-
-// ============================================================
-// TEMPERATURES
-// Пока источник температурных датчиков не подключён.
-// ============================================================
 
 void collect_temperatures(XeonMetrics* metrics) {
     (void)metrics;
@@ -416,36 +277,35 @@ void collect_temperatures(XeonMetrics* metrics) {
 
 } // namespace
 
-
-// ============================================================
-// EXPORTED C ABI FUNCTION
-// ============================================================
-
-extern "C" XEON_API int xeon_get_metrics(
-    XeonMetrics* metrics
-) {
-
+extern "C" XEON_API int xeon_get_metrics(XeonMetrics* metrics) {
     if (metrics == nullptr)
         return 1;
 
     std::lock_guard<std::mutex> lock(g_mutex);
-
-    std::memset(
-        metrics,
-        0,
-        sizeof(XeonMetrics)
-    );
+    std::memset(metrics, 0, sizeof(XeonMetrics));
 
     collect_cpu(metrics);
     collect_ram(metrics);
-
     collect_disk_capacity(metrics);
     collect_disk_io(metrics);
-
     collect_network(metrics);
-
     collect_gpu(metrics);
     collect_temperatures(metrics);
 
     return 0;
+}
+
+extern "C" XEON_API int xeon_get_metrics_v2(
+    XeonMetrics* metrics,
+    std::uint32_t metrics_size,
+    std::uint32_t abi_version
+) {
+    if (metrics == nullptr)
+        return 1;
+    if (abi_version != XEON_MONITORING_ABI_VERSION)
+        return 2;
+    if (metrics_size != sizeof(XeonMetrics))
+        return 3;
+
+    return xeon_get_metrics(metrics);
 }
