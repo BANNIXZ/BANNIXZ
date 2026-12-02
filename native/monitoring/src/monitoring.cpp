@@ -310,11 +310,12 @@ void collect_network(XeonMetrics* metrics) {
     for (DWORD i = 0; i < table->dwNumEntries; ++i) {
         const MIB_IFROW& row = table->table[i];
 
+        // RJ-45 Ethernet. Некоторые драйверы/Windows возвращают
+        // неполный dwOperStatus даже при реально работающем соединении,
+        // поэтому не фильтруем интерфейс по этому полю.
         if (row.dwType != MIB_IF_TYPE_ETHERNET)
             continue;
         if (row.dwAdminStatus != MIB_IF_ADMIN_STATUS_UP)
-            continue;
-        if (row.dwOperStatus != MIB_IF_OPER_STATUS_OPERATIONAL)
             continue;
 
         const std::uint64_t traffic =
