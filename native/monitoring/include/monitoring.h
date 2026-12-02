@@ -1,6 +1,6 @@
-
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 #ifdef XEON_MONITORING_EXPORTS
@@ -8,6 +8,8 @@
 #else
 #define XEON_API __declspec(dllimport)
 #endif
+
+#define XEON_MONITORING_ABI_VERSION 2u
 
 extern "C" {
 
@@ -60,6 +62,18 @@ struct XeonMetrics {
     std::uint32_t disk_temperature_valid;
 };
 
+static_assert(sizeof(wchar_t) == 2, "XEON ABI requires 16-bit wchar_t");
+static_assert(offsetof(XeonMetrics, ram_total_bytes) == 16,
+              "Unexpected XEON ABI layout");
+
 XEON_API int xeon_get_metrics(XeonMetrics* metrics);
+
+// Versioned entry point: Rust supplies its structure size and ABI version.
+// An outdated or incompatible DLL fails explicitly instead of corrupting data.
+XEON_API int xeon_get_metrics_v2(
+    XeonMetrics* metrics,
+    std::uint32_t metrics_size,
+    std::uint32_t abi_version
+);
 
 }
