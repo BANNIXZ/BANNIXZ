@@ -62,10 +62,23 @@ struct XeonMetrics {
     std::uint32_t disk_temperature_valid;
 };
 
+}
+
 static_assert(sizeof(wchar_t) == 2, "XEON ABI requires 16-bit wchar_t");
 static_assert(offsetof(XeonMetrics, ram_total_bytes) == 16,
-              "Unexpected XEON ABI layout");
+              "Unexpected XEON RAM offset");
+static_assert(offsetof(XeonMetrics, network_adapter_name) == 120,
+              "Unexpected XEON network name offset");
+static_assert(offsetof(XeonMetrics, gpu_name) == 420,
+              "Unexpected XEON GPU name offset");
+static_assert(offsetof(XeonMetrics, cpu_temperature_celsius) == 680,
+              "Unexpected XEON temperature offset");
+static_assert(sizeof(XeonMetrics) == 728,
+              "Unexpected XEON metrics structure size");
 
+extern "C" {
+
+// Legacy entry point retained for native diagnostics.
 XEON_API int xeon_get_metrics(XeonMetrics* metrics);
 
 // Versioned entry point: Rust supplies its structure size and ABI version.
