@@ -13,7 +13,6 @@
 #include <Pdh.h>
 #include <PdhMsg.h>
 #include <iphlpapi.h>
-#include <netioapi.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -47,7 +46,7 @@ bool g_diskInitialized = false;
 // NETWORK
 std::uint64_t g_lastNetworkIn = 0;
 std::uint64_t g_lastNetworkOut = 0;
-NET_IFINDEX g_lastNetworkIndex = 0;
+DWORD g_lastNetworkIndex = 0;
 
 ULONGLONG g_lastNetworkTime = 0;
 
@@ -290,55 +289,70 @@ void collect_disk_io(XeonMetrics* metrics) {
 // ============================================================
 
 void collect_network(XeonMetrics* metrics) {
-    PMIB_IF_TABLE2 table = nullptr;
-    if (GetIfTable2(&table) != NO_ERROR || table == nullptr)
+    // Используем классический GetIfTable из iphlpapi.h.
+    // Он поддерживается старыми и новыми версиями Windows SDK.
+    ULONG tableSize = 0;
+    const DWORD sizeResult = GetIfTable(nullptr, &tableSize, FALSE);
+    if (sizeResult != ERROR_INSUFFICIENT_BUFFER || tableSize == 0)
         return;
 
-    const MIB_IF_ROW2* selected = nullptr;
+    std::vector<unsigned char> buffer(tableSize);
+    auto* table = reinterpret_cast<MIB_IFTABLE*>(buffer.data());
+
+    if (GetIfTable(table, &tableSize, FALSE) != NO_ERROR)
+        return;
+
+    const MIB_IFROW* selected = nullptr;
     std::uint64_t highestTraffic = 0;
 
-    // Только физические Ethernet/Wi-Fi интерфейсы.
-    // VPN и виртуальные адаптеры не суммируются с физическим трафиком.
-    for (ULONG i = 0; i < table->NumEntries; ++i) {
-        const MIB_IF_ROW2& row = table->Table[i];
+    // Выбираем активный физический Ethernet-интерфейс.
+    // VPN, Wi-Fi tunnel и виртуальные интерфейсы не суммируются.
+    for (DWORD i = 0; i < table->dwNumEntries; ++i) {
+        const MIB_IFROW& row = table->table[i];
 
-        if (row.OperStatus != IfOperStatusUp)
+        if (row.dwType != MIB_IF_TYPE_ETHERNET)
             continue;
-        if (!row.InterfaceAndOperStatusFlags.HardwareInterface)
+        if (row.dwAdminStatus != MIB_IF_ADMIN_STATUS_UP)
             continue;
-        if (row.Type != IF_TYPE_ETHERNET_CSMACD &&
-            row.Type != IF_TYPE_IEEE80211)
-            continue;
-        if (row.MediaConnectState != MediaConnectStateConnected)
+        if (row.dwOperStatus != MIB_IF_OPER_STATUS_OPERATIONAL)
             continue;
 
-        const std::uint64_t traffic = row.InOctets + row.OutOctets;
+        const std::uint64_t traffic =
+            static_cast<std::uint64_t>(row.dwInOctets) +
+            static_cast<std::uint64_t>(row.dwOutOctets);
+
         if (!selected || traffic > highestTraffic) {
             selected = &row;
             highestTraffic = traffic;
         }
     }
 
-    if (!selected) {
-        FreeMibTable(table);
+    if (!selected)
         return;
-    }
 
     const ULONGLONG now = GetTickCount64();
-    const std::uint64_t currentIn = selected->InOctets;
-    const std::uint64_t currentOut = selected->OutOctets;
-    const NET_IFINDEX currentIndex = selected->InterfaceIndex;
+    const std::uint32_t currentIn = selected->dwInOctets;
+    const std::uint32_t currentOut = selected->dwOutOctets;
+    const DWORD currentIndex = selected->dwIndex;
 
-    const wchar_t* adapterName =
-        selected->Alias[0] != L'\0' ? selected->Alias : selected->Description;
-
-    if (adapterName[0] != L'\0') {
-        wcsncpy_s(
-            metrics->network_adapter_name,
-            _countof(metrics->network_adapter_name),
-            adapterName,
-            _TRUNCATE
+    if (selected->dwDescrLen > 0) {
+        const int chars = MultiByteToWideChar(
+            CP_ACP, 0, reinterpret_cast<const char*>(selected->bDescr),
+            static_cast<int>(selected->dwDescrLen), nullptr, 0
         );
+        if (chars > 0) {
+            std::vector<wchar_t> description(static_cast<std::size_t>(chars) + 1, L'\0');
+            MultiByteToWideChar(
+                CP_ACP, 0, reinterpret_cast<const char*>(selected->bDescr),
+                static_cast<int>(selected->dwDescrLen), description.data(), chars
+            );
+            wcsncpy_s(
+                metrics->network_adapter_name,
+                _countof(metrics->network_adapter_name),
+                description.data(),
+                _TRUNCATE
+            );
+        }
     }
 
     if (!g_networkInitialized || currentIndex != g_lastNetworkIndex) {
@@ -347,10 +361,12 @@ void collect_network(XeonMetrics* metrics) {
         g_networkInitialized = true;
         metrics->network_speed_valid = 0;
     } else {
-        const std::uint64_t deltaIn =
-            currentIn >= g_lastNetworkIn ? currentIn - g_lastNetworkIn : currentIn;
-        const std::uint64_t deltaOut =
-            currentOut >= g_lastNetworkOut ? currentOut - g_lastNetworkOut : currentOut;
+        // Беззнаковое вычитание корректно обрабатывает переполнение
+        // 32-битных счётчиков интерфейса.
+        const std::uint32_t deltaIn32 = currentIn - static_cast<std::uint32_t>(g_lastNetworkIn);
+        const std::uint32_t deltaOut32 = currentOut - static_cast<std::uint32_t>(g_lastNetworkOut);
+        const std::uint64_t deltaIn = deltaIn32;
+        const std::uint64_t deltaOut = deltaOut32;
 
         g_totalNetworkIn += deltaIn;
         g_totalNetworkOut += deltaOut;
@@ -376,10 +392,7 @@ void collect_network(XeonMetrics* metrics) {
     g_lastNetworkOut = currentOut;
     g_lastNetworkIndex = currentIndex;
     g_lastNetworkTime = now;
-
-    FreeMibTable(table);
 }
-
 
 // ============================================================
 // GPU
