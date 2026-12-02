@@ -38,9 +38,9 @@ PDH_HCOUNTER g_diskWriteCounter = nullptr;
 bool g_diskInitialized = false;
 
 // NETWORK
-DWORD g_lastNetworkIn = 0;
-DWORD g_lastNetworkOut = 0;
-DWORD g_lastNetworkIndex = 0;
+std::uint64_t g_lastNetworkIn = 0;
+std::uint64_t g_lastNetworkOut = 0;
+NET_IFINDEX g_lastNetworkIndex = 0;
 
 ULONGLONG g_lastNetworkTime = 0;
 
@@ -283,152 +283,94 @@ void collect_disk_io(XeonMetrics* metrics) {
 // ============================================================
 
 void collect_network(XeonMetrics* metrics) {
-
-    DWORD tableSize = 0;
-
-    DWORD status = GetIfTable(
-        nullptr,
-        &tableSize,
-        FALSE
-    );
-
-    if (status != ERROR_INSUFFICIENT_BUFFER ||
-        tableSize == 0) {
-        return;
-    }
-
-    std::vector<BYTE> buffer(tableSize);
-
-    auto* table =
-        reinterpret_cast<PMIB_IFTABLE>(buffer.data());
-
-    status = GetIfTable(
-        table,
-        &tableSize,
-        FALSE
-    );
-
-    if (status != NO_ERROR)
+    PMIB_IF_TABLE2 table = nullptr;
+    if (GetIfTable2(&table) != NO_ERROR || table == nullptr)
         return;
 
-    const MIB_IFROW* selected = nullptr;
+    const MIB_IF_ROW2* selected = nullptr;
     std::uint64_t highestTraffic = 0;
 
-    for (DWORD i = 0; i < table->dwNumEntries; ++i) {
+    // Только физические Ethernet/Wi-Fi интерфейсы.
+    // VPN и виртуальные адаптеры не суммируются с физическим трафиком.
+    for (ULONG i = 0; i < table->NumEntries; ++i) {
+        const MIB_IF_ROW2& row = table->Table[i];
 
-        const MIB_IFROW& row = table->table[i];
-
-        // 5 = operational.
-        if (row.dwOperStatus != 5)
+        if (row.OperStatus != IfOperStatusUp)
+            continue;
+        if (!row.InterfaceAndOperStatusFlags.HardwareInterface)
+            continue;
+        if (row.Type != IF_TYPE_ETHERNET_CSMACD &&
+            row.Type != IF_TYPE_IEEE80211)
+            continue;
+        if (row.MediaConnectState != MediaConnectStateConnected)
             continue;
 
-        // 6 = Ethernet.
-        // 71 = IEEE 802.11 Wi-Fi.
-        if (row.dwType != 6 && row.dwType != 71)
-            continue;
-
-        const std::uint64_t traffic =
-            static_cast<std::uint64_t>(row.dwInOctets) +
-            static_cast<std::uint64_t>(row.dwOutOctets);
-
+        const std::uint64_t traffic = row.InOctets + row.OutOctets;
         if (!selected || traffic > highestTraffic) {
             selected = &row;
             highestTraffic = traffic;
         }
     }
 
-    if (!selected)
+    if (!selected) {
+        FreeMibTable(table);
         return;
+    }
 
     const ULONGLONG now = GetTickCount64();
+    const std::uint64_t currentIn = selected->InOctets;
+    const std::uint64_t currentOut = selected->OutOctets;
+    const NET_IFINDEX currentIndex = selected->InterfaceIndex;
 
-    const DWORD currentIn =
-        selected->dwInOctets;
+    const wchar_t* adapterName =
+        selected->Alias[0] != L'\0' ? selected->Alias : selected->Description;
 
-    const DWORD currentOut =
-        selected->dwOutOctets;
-
-    const DWORD currentIndex =
-        selected->dwIndex;
-
-    // Имя сетевого адаптера.
-    if (selected->dwDescrLen > 0) {
-
-        const DWORD descriptionLength =
-            std::min<DWORD>(
-                selected->dwDescrLen,
-                sizeof(selected->bDescr)
-            );
-
-        const int converted = MultiByteToWideChar(
-            CP_ACP,
-            0,
-            reinterpret_cast<const char*>(selected->bDescr),
-            static_cast<int>(descriptionLength),
+    if (adapterName[0] != L'\0') {
+        wcsncpy_s(
             metrics->network_adapter_name,
-            127
+            _countof(metrics->network_adapter_name),
+            adapterName,
+            _TRUNCATE
         );
-
-        if (converted > 0) {
-            metrics->network_adapter_name[converted] = L'\0';
-        }
     }
 
-    // Первый запуск или смена адаптера.
-    if (!g_networkInitialized ||
-        currentIndex != g_lastNetworkIndex) {
-
+    if (!g_networkInitialized || currentIndex != g_lastNetworkIndex) {
         g_totalNetworkIn = currentIn;
         g_totalNetworkOut = currentOut;
-
         g_networkInitialized = true;
-    }
-    else {
-
-        // DWORD — беззнаковый 32-битный счётчик.
-        // Вычитание корректно обрабатывает его переполнение.
-        const DWORD deltaIn =
-            currentIn - g_lastNetworkIn;
-
-        const DWORD deltaOut =
-            currentOut - g_lastNetworkOut;
+        metrics->network_speed_valid = 0;
+    } else {
+        const std::uint64_t deltaIn =
+            currentIn >= g_lastNetworkIn ? currentIn - g_lastNetworkIn : currentIn;
+        const std::uint64_t deltaOut =
+            currentOut >= g_lastNetworkOut ? currentOut - g_lastNetworkOut : currentOut;
 
         g_totalNetworkIn += deltaIn;
         g_totalNetworkOut += deltaOut;
 
-        if (g_lastNetworkTime != 0 &&
-            now > g_lastNetworkTime) {
-
+        if (g_lastNetworkTime != 0 && now > g_lastNetworkTime) {
             const double seconds =
-                static_cast<double>(
-                    now - g_lastNetworkTime
-                ) / 1000.0;
-
+                static_cast<double>(now - g_lastNetworkTime) / 1000.0;
             if (seconds > 0.0) {
-
                 metrics->network_download_bytes_per_sec =
                     static_cast<double>(deltaIn) / seconds;
-
                 metrics->network_upload_bytes_per_sec =
                     static_cast<double>(deltaOut) / seconds;
-
                 metrics->network_speed_valid = 1;
             }
         }
     }
 
-    metrics->network_received_total_bytes =
-        g_totalNetworkIn;
-
-    metrics->network_sent_total_bytes =
-        g_totalNetworkOut;
-
+    metrics->network_received_total_bytes = g_totalNetworkIn;
+    metrics->network_sent_total_bytes = g_totalNetworkOut;
     metrics->network_valid = 1;
 
     g_lastNetworkIn = currentIn;
     g_lastNetworkOut = currentOut;
     g_lastNetworkIndex = currentIndex;
     g_lastNetworkTime = now;
+
+    FreeMibTable(table);
 }
 
 
