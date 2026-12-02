@@ -44,10 +44,11 @@ fn main() {
     }
 
     // OUT_DIR = target/debug/build/<package>/out.
-    // Поднимаемся до target/debug, где находится исполняемый файл Tauri.
+    // OUT_DIR -> .../target/debug/build/<package>/out.
+    // Три родителя вверх дают target/debug — папку исполняемого файла Tauri.
     let target_profile_dir = out_dir
         .ancestors()
-        .nth(4)
+        .nth(3)
         .expect("Could not locate Cargo target profile directory");
     let destination = target_profile_dir.join("xeon_monitoring.dll");
 
