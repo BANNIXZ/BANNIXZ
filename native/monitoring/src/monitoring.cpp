@@ -219,7 +219,7 @@ void collect_network(XeonMetrics* metrics) {
             static_cast<int>(selected->dwDescrLen), nullptr, 0);
 
         if (chars > 0) {
-            std::vector<wchar_t> description(static_cast<std::size_t>(chars) + 1, L'\\0');
+            std::vector<wchar_t> description(static_cast<std::size_t>(chars) + 1, L'\0');
             MultiByteToWideChar(
                 CP_ACP, 0, reinterpret_cast<const char*>(selected->bDescr),
                 static_cast<int>(selected->dwDescrLen), description.data(), chars);
