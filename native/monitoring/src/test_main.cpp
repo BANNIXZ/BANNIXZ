@@ -50,7 +50,7 @@ int main() {
         std::wcout << L"NETWORK valid: " << metrics.network_valid
                    << L" | speed valid: " << metrics.network_speed_valid
                    << L" | adapter: "
-                   << (metrics.network_adapter_name[0] != L'\\0'
+                   << (metrics.network_adapter_name[0] != L'\0'
                        ? metrics.network_adapter_name : L"(none)")
                    << L"\n";
 
