@@ -286,6 +286,21 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
         return Err(format!("Monitoring engine error: {result}"));
     }
 
+    eprintln!(
+        "[XEON RAW] CPU={} RAM={} ({:.2}/{:.2} GB) DISK={} ({:.2}/{:.2} GB) NET={} speed={} RX={:.2} TX={:.2}",
+        native.cpu_valid,
+        native.ram_valid,
+        native.ram_used_bytes as f64 / 1073741824.0,
+        native.ram_total_bytes as f64 / 1073741824.0,
+        native.disk_valid,
+        (native.disk_total_bytes.saturating_sub(native.disk_free_bytes)) as f64 / 1073741824.0,
+        native.disk_total_bytes as f64 / 1073741824.0,
+        native.network_valid,
+        native.network_speed_valid,
+        native.network_download_bytes_per_sec,
+        native.network_upload_bytes_per_sec,
+    );
+
     if let Some(gpu) = query_nvidia_metrics(&app) {
         apply_nvidia_metrics(&mut native, gpu);
     }
