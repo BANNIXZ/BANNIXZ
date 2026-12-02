@@ -38,7 +38,9 @@ fn main() {
     );
     println!("cargo:rustc-link-lib=dylib=xeon_monitoring");
 
-    let dll = dst.join("bin").join("xeon_monitoring.dll");
+    // Копируем DLL непосредственно из каталога сборки CMake.
+    // Каталог install (OUT_DIR/bin) может содержать устаревшую копию.
+    let dll = out_dir.join("build").join("Release").join("xeon_monitoring.dll");
     if !dll.exists() {
         panic!("Monitoring DLL was not found: {}", dll.display());
     }
