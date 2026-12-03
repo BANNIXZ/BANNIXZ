@@ -10,7 +10,7 @@ fn main() {
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/HardwareSensors.csproj");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/Program.cs");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/PawnIoMemoryThermal.cs");
-    println!("cargo:rerun-if-changed=../native/monitoring/pawnio/XeonE5v4MemoryThermal.amx");
+    println!("cargo:rerun-if-changed=../native/monitoring/pawnio/SmbusI801.bin");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/README.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/THIRD-PARTY-NOTICES.txt");
@@ -66,7 +66,7 @@ fn main() {
         panic!("Failed to stage bundle DLL at {}: {}", bundle_dll.display(), error)
     });
 
-    // Build the optional local CPU/RAM temperature reader when the .NET 8 SDK is available.
+    // Build the local hardware temperature reader when the .NET 8 SDK is available.
     // The main application remains buildable without the SDK; temperatures stay unavailable
     // until this helper has been published.
     let helper_project = manifest_dir.join("../native/monitoring/hardware-sensors/HardwareSensors.csproj");
