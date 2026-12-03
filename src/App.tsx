@@ -1,5 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import type { KeyboardEvent } from "react";
 
 import { allNavItems, pageInfo } from "./config/navigation";
@@ -15,6 +16,10 @@ import { PageContent } from "./components/layout/PageContent";
 import { SearchAndNotifications } from "./components/overlays/SearchAndNotifications";
 
 import type { PageId } from "./types";
+import type {
+  WindowsPowerProfileId,
+  WindowsPowerProfileStatus,
+} from "./types/powerProfiles";
 
 function App() {
   const [activePage, setActivePage] = useState<PageId>("dashboard");
@@ -22,6 +27,11 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [sidebarCompact, setSidebarCompact] = useState(false);
+
+  const [powerProfileStatus, setPowerProfileStatus] =
+    useState<WindowsPowerProfileStatus | null>(null);
+  const [powerProfileBusy, setPowerProfileBusy] = useState(true);
+  const [powerProfileError, setPowerProfileError] = useState<string | null>(null);
 
   // Профиль частоты обновления мониторинга
   const [metricsRefreshMode, setMetricsRefreshMode] =
@@ -41,6 +51,61 @@ function App() {
   // Получение показателей системы
   const { metrics, error: metricsError } =
     useSystemMetrics(metricsRefreshMode);
+
+  useEffect(() => {
+    let mounted = true;
+
+    invoke<WindowsPowerProfileStatus>("get_windows_power_profile_status")
+      .then((status) => {
+        if (mounted) setPowerProfileStatus(status);
+      })
+      .catch((error) => {
+        if (mounted) setPowerProfileError(String(error));
+      })
+      .finally(() => {
+        if (mounted) setPowerProfileBusy(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const applyWindowsPowerProfile = useCallback(
+    async (profileId: WindowsPowerProfileId) => {
+      setPowerProfileBusy(true);
+      setPowerProfileError(null);
+
+      try {
+        const status = await invoke<WindowsPowerProfileStatus>(
+          "apply_windows_power_profile",
+          { profileId },
+        );
+        setPowerProfileStatus(status);
+      } catch (error) {
+        setPowerProfileError(String(error));
+      } finally {
+        setPowerProfileBusy(false);
+      }
+    },
+    [],
+  );
+
+  const restoreOriginalPowerProfile = useCallback(async () => {
+    setPowerProfileBusy(true);
+    setPowerProfileError(null);
+
+    try {
+      const status = await invoke<WindowsPowerProfileStatus>(
+        "restore_original_windows_power_profile",
+      );
+      setPowerProfileStatus(status);
+    } catch (error) {
+      setPowerProfileError(String(error));
+    } finally {
+      setPowerProfileBusy(false);
+    }
+  }, []);
 
   const currentPage = pageInfo[activePage];
 
@@ -167,6 +232,11 @@ function App() {
           appearance={appearanceProps}
           metrics={metrics}
           metricsError={metricsError}
+          powerProfileStatus={powerProfileStatus}
+          powerProfileBusy={powerProfileBusy}
+          powerProfileError={powerProfileError}
+          onApplyPowerProfile={applyWindowsPowerProfile}
+          onRestorePowerProfile={restoreOriginalPowerProfile}
         />
       </main>
     </div>
