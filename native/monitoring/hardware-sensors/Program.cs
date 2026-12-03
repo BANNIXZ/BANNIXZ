@@ -29,6 +29,62 @@ static double? ValidTemperature(ISensor sensor)
     return Math.Round(value, 1);
 }
 
+static (double? CpuTemperature, double? RamTemperature, double? DiskTemperature)
+    ReadTemperatureSnapshot(Computer computer)
+{
+    foreach (IHardware hardware in computer.Hardware)
+        UpdateHardware(hardware);
+
+    var all = AllHardware(computer.Hardware).ToArray();
+
+    var cpuSensors = all
+        .Where(h => h.HardwareType == HardwareType.Cpu)
+        .SelectMany(h => h.Sensors)
+        .Select(s => new { Sensor = s, Temperature = ValidTemperature(s) })
+        .Where(x => x.Temperature.HasValue)
+        .ToArray();
+
+    double? cpuTemperature =
+        cpuSensors.FirstOrDefault(x =>
+            x.Sensor.Name.Contains("CPU Package", StringComparison.OrdinalIgnoreCase))?.Temperature
+        ?? cpuSensors.FirstOrDefault(x =>
+            x.Sensor.Name.Contains("Core Max", StringComparison.OrdinalIgnoreCase))?.Temperature
+        ?? (cpuSensors.Length > 0 ? cpuSensors.Max(x => x.Temperature!.Value) : null);
+
+    var ramTemperatures = all
+        .Where(h => h.HardwareType == HardwareType.Memory)
+        .SelectMany(h => h.Sensors)
+        .Select(ValidTemperature)
+        .Where(value => value.HasValue)
+        .Select(value => value!.Value)
+        .ToArray();
+
+    double? intelImcRamTemperature = PawnIoMemoryThermal.TryReadAverageTemperatureCelsius();
+    double? ramTemperature = intelImcRamTemperature
+        ?? (ramTemperatures.Length > 0 ? Math.Round(ramTemperatures.Average(), 1) : null);
+
+    var nvmeHardware = all
+        .Where(h => h.HardwareType == HardwareType.Storage)
+        .ToArray();
+
+    var targetNvme = nvmeHardware.FirstOrDefault(h =>
+        h.Name.Contains("Q2000MN", StringComparison.OrdinalIgnoreCase))
+        ?? nvmeHardware.FirstOrDefault(h =>
+            h.Name.Contains("NVMe", StringComparison.OrdinalIgnoreCase));
+
+    double? diskTemperature = targetNvme is null
+        ? null
+        : AllHardware(new[] { targetNvme })
+            .SelectMany(h => h.Sensors)
+            .Select(ValidTemperature)
+            .FirstOrDefault(value => value.HasValue);
+
+    return (cpuTemperature, ramTemperature, diskTemperature);
+}
+
+bool server = args.Any(arg =>
+    string.Equals(arg, "--server", StringComparison.OrdinalIgnoreCase));
+
 bool diagnostics = args.Any(arg =>
     string.Equals(arg, "--diagnostics", StringComparison.OrdinalIgnoreCase));
 
@@ -46,6 +102,37 @@ try
 
     foreach (IHardware hardware in computer.Hardware)
         UpdateHardware(hardware);
+
+    if (server)
+    {
+        // Keep LibreHardwareMonitor and the PawnIO device handle alive.
+        // Rust requests one sample per selected monitoring interval.
+        string? request;
+        while ((request = Console.ReadLine()) is not null)
+        {
+            if (!string.Equals(request.Trim(), "sample", StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            try
+            {
+                var temperatures = ReadTemperatureSnapshot(computer);
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    cpu_temperature_celsius = temperatures.CpuTemperature,
+                    ram_temperature_celsius = temperatures.RamTemperature,
+                    disk_temperature_celsius = temperatures.DiskTemperature
+                }));
+            }
+            catch (Exception exception)
+            {
+                Console.Error.WriteLine(exception);
+                Console.WriteLine("{\"cpu_temperature_celsius\":null,\"ram_temperature_celsius\":null,\"disk_temperature_celsius\":null}");
+            }
+
+            Console.Out.Flush();
+        }
+        return;
+    }
 
     // LibreHardwareMonitor detects DIMMs asynchronously and retries SMBus
     // discovery every 2.5 seconds. Keep the diagnostic process alive long
@@ -88,58 +175,13 @@ try
         return;
     }
 
-    var cpuSensors = all
-        .Where(h => h.HardwareType == HardwareType.Cpu)
-        .SelectMany(h => h.Sensors)
-        .Select(s => new { Sensor = s, Temperature = ValidTemperature(s) })
-        .Where(x => x.Temperature.HasValue)
-        .ToArray();
-
-    double? cpuTemperature =
-        cpuSensors.FirstOrDefault(x =>
-            x.Sensor.Name.Contains("CPU Package", StringComparison.OrdinalIgnoreCase))?.Temperature
-        ?? cpuSensors.FirstOrDefault(x =>
-            x.Sensor.Name.Contains("Core Max", StringComparison.OrdinalIgnoreCase))?.Temperature
-        ?? (cpuSensors.Length > 0
-            ? cpuSensors.Max(x => x.Temperature!.Value)
-            : null);
-
-    var ramTemperatures = all
-        .Where(h => h.HardwareType == HardwareType.Memory)
-        .SelectMany(h => h.Sensors)
-        .Select(ValidTemperature)
-        .Where(value => value.HasValue)
-        .Select(value => value!.Value)
-        .ToArray();
-
-    double? ramTemperature = intelImcRamTemperature
-        ?? (ramTemperatures.Length > 0
-            ? Math.Round(ramTemperatures.Average(), 1)
-            : null);
-
-    // The user's M.2 NVMe drive is the priority. Do not accidentally show
-    // a SATA HDD temperature in the single "disk temperature" dashboard field.
-    var nvmeHardware = all
-        .Where(h => h.HardwareType == HardwareType.Storage)
-        .ToArray();
-
-    var targetNvme = nvmeHardware.FirstOrDefault(h =>
-        h.Name.Contains("Q2000MN", StringComparison.OrdinalIgnoreCase))
-        ?? nvmeHardware.FirstOrDefault(h =>
-            h.Name.Contains("NVMe", StringComparison.OrdinalIgnoreCase));
-
-    double? diskTemperature = targetNvme is null
-        ? null
-        : AllHardware(new[] { targetNvme })
-            .SelectMany(h => h.Sensors)
-            .Select(ValidTemperature)
-            .FirstOrDefault(value => value.HasValue);
+    var temperatures = ReadTemperatureSnapshot(computer);
 
     Console.WriteLine(JsonSerializer.Serialize(new
     {
-        cpu_temperature_celsius = cpuTemperature,
-        ram_temperature_celsius = ramTemperature,
-        disk_temperature_celsius = diskTemperature
+        cpu_temperature_celsius = temperatures.CpuTemperature,
+        ram_temperature_celsius = temperatures.RamTemperature,
+        disk_temperature_celsius = temperatures.DiskTemperature
     }));
 }
 catch (Exception exception)
