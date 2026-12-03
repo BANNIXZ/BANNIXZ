@@ -1,0 +1,38 @@
+name: Fetch official signed PawnIO SMBus module
+
+on:
+  push:
+    branches:
+      - work/monitoring-fix
+    paths:
+      - ".github/workflows/fetch-signed-pawnio-module.yml"
+  workflow_dispatch:
+
+jobs:
+  fetch-signed-module:
+    runs-on: windows-latest
+    steps:
+      - name: Download official PawnIO modules release
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP "pawnio-modules.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "pawnio-modules"
+          $output = Join-Path $env:GITHUB_WORKSPACE "signed-module"
+          Invoke-WebRequest -Uri "https://github.com/namazso/PawnIO.Modules/releases/download/0.2.11/release_0_2_11.zip" -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $module = Get-ChildItem -Path $extract -Recurse -File -Filter "SmbusI801.bin" | Select-Object -First 1
+          if (-not $module) {
+            Get-ChildItem -Path $extract -Recurse -File | Select-Object FullName, Length | Format-Table -AutoSize
+            throw "Official SmbusI801.bin was not found in PawnIO Modules 0.2.11 release."
+          }
+          New-Item -ItemType Directory -Path $output -Force | Out-Null
+          Copy-Item $module.FullName (Join-Path $output "SmbusI801.bin")
+          Get-FileHash (Join-Path $output "SmbusI801.bin") -Algorithm SHA256 | Format-List
+
+      - name: Upload signed module artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-pawnio-smbusi801-0.2.11
+          path: signed-module/SmbusI801.bin
+          if-no-files-found: error
+          retention-days: 7
