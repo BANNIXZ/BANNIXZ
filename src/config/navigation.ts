@@ -86,7 +86,12 @@ export const pageInfo: Record<
     subtitle: "Всё самое важное — в одном месте.",
     eyebrow: "ЦЕНТР УПРАВЛЕНИЯ",
   },
-  updates: {\n    title: "Журнал обновлений",\n    subtitle: "История версий и развитие XEON HUB.",\n    eyebrow: "ИСТОРИЯ ПРОЕКТА",\n  },\n  monitoring: {
+  updates: {
+    title: "Журнал обновлений",
+    subtitle: "История версий и развитие XEON HUB.",
+    eyebrow: "ИСТОРИЯ ПРОЕКТА",
+  },
+  monitoring: {
     title: "Мониторинг",
     subtitle: "Состояние и производительность компьютера.",
     eyebrow: "СИСТЕМНЫЕ ДАННЫЕ",
