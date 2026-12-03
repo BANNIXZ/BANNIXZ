@@ -1,4 +1,4 @@
-name: Build XEON PawnIO module
+name: Fetch official signed PawnIO SMBus module
 
 permissions:
   contents: write
@@ -13,32 +13,11 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  fetch-signed-module:
     runs-on: ubuntu-latest
-    container:
-      image: oraclelinux:9
     steps:
-      - name: Install git
-        run: dnf install -yq git curl unzip
-
       - name: Checkout XEON HUB
         uses: actions/checkout@v4
-
-      - name: Checkout PawnIO module SDK
-        uses: actions/checkout@v4
-        with:
-          repository: namazso/PawnIO.Modules
-          path: pawnio-sdk
-
-      - name: Install Pawn compiler
-        run: dnf install -yq pawnio-sdk/_pawn/pawn-4.1.7152-1.el9.x86_64.rpm
-
-      - name: Compile read-only Xeon E5 v4 module
-        run: |
-          mkdir -p build/pawnio
-          pawncc native/monitoring/pawnio/XeonE5v4MemoryThermal.p '-ipawnio-sdk/include' '-C64' '-;+' '-(+' '-p'
-          test -s XeonE5v4MemoryThermal.amx
-          cp XeonE5v4MemoryThermal.amx build/pawnio/
 
       - name: Download official signed SMBus I801 module
         run: |
@@ -49,6 +28,7 @@ jobs:
           test -n "$module"
           cp "$module" build/pawnio-signed/SmbusI801.bin
           sha256sum build/pawnio-signed/SmbusI801.bin
+          echo "Expected SHA256: a0f7d066e7efda28c0e754c1f52dbd8dc280d388ba8575b514a80cb67490530c"
 
       - name: Vendor official signed module into source tree
         run: |
@@ -71,10 +51,3 @@ jobs:
           path: build/pawnio-signed/SmbusI801.bin
           if-no-files-found: error
           retention-days: 30
-
-      - name: Upload compiled module
-        uses: actions/upload-artifact@v4
-        with:
-          name: xeon-e5v4-memory-thermal-pawnio
-          path: build/pawnio/XeonE5v4MemoryThermal.amx
-          if-no-files-found: error
