@@ -40,7 +40,8 @@
       "../native/monitoring/python/nvidia_metrics.py": "nvidia_metrics.py",
       "../native/monitoring/build/bin/hardware_sensors.exe": "hardware_sensors.exe",
       "../native/monitoring/build/bin/THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt": "THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt",
-      "../native/monitoring/build/bin/THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
+      "../native/monitoring/build/bin/THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
+      "../native/monitoring/build/bin/README.txt": "hardware-sensors-README.txt"
     },
     "windows": {
       "bundleVCRuntime": true,
