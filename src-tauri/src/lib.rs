@@ -320,7 +320,7 @@ fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
     result
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, Default)]
 struct HardwareTemperatures {
     cpu_temperature_celsius: Option<f64>,
     ram_temperature_celsius: Option<f64>,
@@ -681,9 +681,9 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
 
         let temperature_app = app.clone();
         spawn_metrics_worker("xeon-temperature-metrics", move || {
-            if let Some(temperatures) = query_hardware_temperatures(&temperature_app) {
-                update_temperature_cache(temperatures);
-            }
+            let temperatures = query_hardware_temperatures(&temperature_app)
+                .unwrap_or_default();
+            update_temperature_cache(temperatures);
         });
     });
 
