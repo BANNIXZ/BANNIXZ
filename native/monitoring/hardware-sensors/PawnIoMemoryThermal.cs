@@ -14,6 +14,9 @@ internal static class PawnIoMemoryThermal
     private static bool attempted;
     private static IntPtr device = IntPtr.Zero;
     private static bool moduleLoaded;
+    private static string lastDiagnostics = "not_started";
+
+    public static string Diagnostics => lastDiagnostics;
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr CreateFileW(
@@ -49,7 +52,9 @@ internal static class PawnIoMemoryThermal
 
         if (device == new IntPtr(-1) || device == IntPtr.Zero)
         {
+            int error = Marshal.GetLastWin32Error();
             device = IntPtr.Zero;
+            lastDiagnostics = $"open_failed_win32_{error}";
             return false;
         }
 
@@ -58,7 +63,10 @@ internal static class PawnIoMemoryThermal
             using Stream? stream = Assembly.GetExecutingAssembly()
                 .GetManifestResourceStream(ResourceName);
             if (stream is null)
+            {
+                lastDiagnostics = "embedded_module_resource_missing";
                 return false;
+            }
 
             using var memory = new MemoryStream();
             stream.CopyTo(memory);
@@ -66,12 +74,16 @@ internal static class PawnIoMemoryThermal
 
             moduleLoaded = DeviceIoControl(
                 device, IoctlLoadBinary, module, (uint)module.Length,
-                null, 0, out _, IntPtr.Zero);
+                null, 0, out uint loadedBytes, IntPtr.Zero);
 
+            lastDiagnostics = moduleLoaded
+                ? $"module_loaded_bytes_{module.Length}_returned_{loadedBytes}"
+                : $"module_load_failed_win32_{Marshal.GetLastWin32Error()}";
             return moduleLoaded;
         }
-        catch
+        catch (Exception exception)
         {
+            lastDiagnostics = $"module_exception_{exception.GetType().Name}_{exception.Message}";
             return false;
         }
     }
@@ -90,8 +102,15 @@ internal static class PawnIoMemoryThermal
             if (!DeviceIoControl(
                 device, IoctlExecute, input, (uint)input.Length,
                 output, (uint)output.Length, out uint bytesReturned, IntPtr.Zero)
-                || bytesReturned < sizeof(uint))
+                )
             {
+                lastDiagnostics = $"execute_failed_win32_{Marshal.GetLastWin32Error()}";
+                return null;
+            }
+
+            if (bytesReturned < sizeof(uint))
+            {
+                lastDiagnostics = $"execute_short_output_{bytesReturned}";
                 return null;
             }
 
@@ -111,6 +130,7 @@ internal static class PawnIoMemoryThermal
                 }
             }
 
+            lastDiagnostics = $"ok_raw_0x{report:X8}_channels_{validChannels}_bytes_{bytesReturned}";
             return validChannels > 0
                 ? Math.Round(total / validChannels, 1)
                 : null;
