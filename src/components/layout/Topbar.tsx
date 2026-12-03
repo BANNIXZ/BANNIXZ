@@ -49,3 +49,4 @@ function TopbarComponent({ title, notificationsOpen, onSearchClick, onNotificati
         </header>
   );
 }
+export const Topbar = memo(TopbarComponent);
