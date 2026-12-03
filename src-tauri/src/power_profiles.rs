@@ -350,6 +350,11 @@ fn ensure_store(app: &AppHandle) -> Result<StoredPowerProfiles, String> {
 
         let new_guid = duplicate_and_configure(source, spec)?;
         store.profiles.insert(spec.id.to_string(), new_guid);
+
+        // Persist every successfully-created plan immediately. If Windows
+        // rejects a later optional plan, the next launch can reuse the plans
+        // already created instead of leaving untracked duplicates behind.
+        write_store(&path, &store)?;
     }
 
     write_store(&path, &store)?;
