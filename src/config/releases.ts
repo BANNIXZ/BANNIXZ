@@ -9,12 +9,12 @@ export type ReleaseEntry = {
   highlights: string[];
 };
 
-export const APP_VERSION = "2.1.0";
+export const APP_VERSION = "2.1";
 export const APP_CODENAME = "IRON CORE";
 
 export const releases: ReleaseEntry[] = [
   {
-    version: "2.1.0",
+    version: "2.1",
     codename: "IRON CORE",
     date: "03.12.2026",
     status: "released",
@@ -28,7 +28,21 @@ export const releases: ReleaseEntry[] = [
     ]
   },
   {
-    version: "2.0.0",
+    version: "2.1",
+    codename: "IRON CORE",
+    date: "03.12.2026",
+    status: "released",
+    summary: "Фундамент аппаратного мониторинга и единая система управления XEON HUB.",
+    highlights: [
+      "Нативный сбор CPU, RAM, дисков и сетевой статистики через C++ и Rust",
+      "Температуры CPU и накопителей через локальный аппаратный помощник",
+      "Четыре режима частоты обновления: 500, 700, 1000 и 1500 мс",
+      "Настраиваемые темы, акцентные цвета, шрифты и масштаб интерфейса",
+      "Разделённые фоновые циклы сбора показателей и единый кэш метрик"
+    ]
+  },
+  {
+    version: "2.0",
     codename: "IGNITION",
     date: "Базовый этап",
     status: "released",
@@ -40,7 +54,7 @@ export const releases: ReleaseEntry[] = [
     ]
   },
   {
-    version: "2.2.0",
+    version: "2.2",
     codename: "SENTINEL",
     date: "Планируется",
     status: "in-development",
@@ -52,7 +66,7 @@ export const releases: ReleaseEntry[] = [
     ]
   },
   {
-    version: "2.3.0",
+    version: "2.3",
     codename: "PULSE",
     date: "Планируется",
     status: "planned",
@@ -64,7 +78,7 @@ export const releases: ReleaseEntry[] = [
     ]
   },
   {
-    version: "2.4.0",
+    version: "2.4",
     codename: "APEX",
     date: "Планируется",
     status: "planned",
@@ -76,7 +90,7 @@ export const releases: ReleaseEntry[] = [
     ]
   },
   {
-    version: "3.0.0",
+    version: "3.0",
     codename: "NEXUS",
     date: "Крупное обновление · планируется",
     status: "planned",
