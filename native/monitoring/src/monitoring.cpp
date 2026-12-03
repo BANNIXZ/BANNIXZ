@@ -196,123 +196,90 @@ void keep_recent_network_sample(XeonMetrics* metrics, ULONGLONG now) {
 void collect_network(XeonMetrics* metrics) {
     const ULONGLONG now = GetTickCount64();
 
-    // Enumerate adapters with GetAdaptersAddresses, then query each adapter's
-    // 64-bit counters with GetIfEntry2. This avoids MIB_IF_TABLE2 and works
-    // with Windows SDKs that expose MIB_IF_ROW2 but not the table typedef.
-    ULONG bufferSize = 16 * 1024;
-    std::vector<unsigned char> adapterBuffer(bufferSize);
+    // Use the long-supported IP Helper API. Its MIB_IFROW types are available
+    // in older Windows SDKs and do not require NETIOAPI's newer table types.
+    ULONG bufferSize = 0;
+    DWORD result = GetIfTable(nullptr, &bufferSize, FALSE);
 
-    ULONG result = GetAdaptersAddresses(
-        AF_UNSPEC,
-        GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
-        nullptr,
-        reinterpret_cast<PIP_ADAPTER_ADDRESSES>(adapterBuffer.data()),
-        &bufferSize);
-
-    if (result == ERROR_BUFFER_OVERFLOW) {
-        adapterBuffer.resize(bufferSize);
-        result = GetAdaptersAddresses(
-            AF_UNSPEC,
-            GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
-            nullptr,
-            reinterpret_cast<PIP_ADAPTER_ADDRESSES>(adapterBuffer.data()),
-            &bufferSize);
+    if (result != ERROR_INSUFFICIENT_BUFFER || bufferSize == 0) {
+        keep_recent_network_sample(metrics, now);
+        return;
     }
+
+    std::vector<unsigned char> tableBuffer(bufferSize);
+    auto* table = reinterpret_cast<PMIB_IFTABLE>(tableBuffer.data());
+    result = GetIfTable(table, &bufferSize, FALSE);
 
     if (result != NO_ERROR) {
         keep_recent_network_sample(metrics, now);
         return;
     }
 
-    MIB_IF_ROW2 selected{};
-    std::wstring selectedName;
-    bool hasSelected = false;
-    bool hasPrevious = false;
+    const MIB_IFROW* selected = nullptr;
+    const MIB_IFROW* previous = nullptr;
     std::uint64_t highestTraffic = 0;
-    std::uint64_t highestPhysicalTraffic = 0;
 
-    auto* adapter = reinterpret_cast<PIP_ADAPTER_ADDRESSES>(adapterBuffer.data());
-    for (; adapter != nullptr; adapter = adapter->Next) {
-        if (adapter->OperStatus != IfOperStatusUp ||
-            adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK ||
-            adapter->IfType == IF_TYPE_TUNNEL) {
+    for (DWORD i = 0; i < table->dwNumEntries; ++i) {
+        const MIB_IFROW& row = table->table[i];
+
+        if (row.dwOperStatus != MIB_IF_OPER_STATUS_OPERATIONAL ||
+            row.dwType == MIB_IF_TYPE_LOOPBACK ||
+            row.dwType == 131 /* IF_TYPE_TUNNEL */) {
             continue;
         }
 
-        const NET_IFINDEX index =
-            adapter->IfIndex != 0 ? adapter->IfIndex : adapter->Ipv6IfIndex;
-        if (index == 0)
-            continue;
-
-        MIB_IF_ROW2 row{};
-        row.InterfaceIndex = index;
-        if (GetIfEntry2(&row) != NO_ERROR ||
-            row.OperStatus != IfOperStatusUp ||
-            row.Type == IF_TYPE_SOFTWARE_LOOPBACK ||
-            row.Type == IF_TYPE_TUNNEL) {
-            continue;
-        }
-
-        const std::uint64_t traffic = row.InOctets + row.OutOctets;
-        const bool hardware =
-            row.InterfaceAndOperStatusFlags.HardwareInterface != FALSE;
-
-        const wchar_t* name = adapter->FriendlyName;
-        if (!name || name[0] == L'\0')
-            name = row.Alias[0] != L'\0' ? row.Alias : row.Description;
-
-        // Prefer the previously selected adapter while it remains available.
-        if (g_networkInitialized && index == g_lastNetworkIndex) {
-            selected = row;
-            selectedName = name ? name : L"";
-            hasSelected = true;
-            hasPrevious = true;
+        if (g_networkInitialized && row.dwIndex == g_lastNetworkIndex) {
+            previous = &row;
             break;
         }
 
-        if (!hasSelected ||
-            (hardware && highestPhysicalTraffic == 0) ||
-            (hardware && traffic > highestPhysicalTraffic) ||
-            (!hardware && highestPhysicalTraffic == 0 && traffic > highestTraffic)) {
-            selected = row;
-            selectedName = name ? name : L"";
-            hasSelected = true;
+        const std::uint64_t traffic =
+            static_cast<std::uint64_t>(row.dwInOctets) +
+            static_cast<std::uint64_t>(row.dwOutOctets);
+
+        if (!selected || traffic > highestTraffic) {
+            selected = &row;
             highestTraffic = traffic;
-            if (hardware)
-                highestPhysicalTraffic = traffic == 0 ? 1 : traffic;
         }
     }
 
-    (void)hasPrevious;
+    if (previous)
+        selected = previous;
 
-    if (!hasSelected) {
+    if (!selected) {
         keep_recent_network_sample(metrics, now);
         return;
     }
 
-    const std::uint64_t currentIn = selected.InOctets;
-    const std::uint64_t currentOut = selected.OutOctets;
-    const NET_IFINDEX currentIndex = selected.InterfaceIndex;
+    const std::uint64_t currentIn =
+        static_cast<std::uint32_t>(selected->dwInOctets);
+    const std::uint64_t currentOut =
+        static_cast<std::uint32_t>(selected->dwOutOctets);
+    const NET_IFINDEX currentIndex = selected->dwIndex;
 
-    if (!selectedName.empty()) {
+    if (selected->wszName[0] != L'\0') {
         wcsncpy_s(g_lastNetworkAdapterName,
                   _countof(g_lastNetworkAdapterName),
-                  selectedName.c_str(), _TRUNCATE);
+                  selected->wszName, _TRUNCATE);
         wcsncpy_s(metrics->network_adapter_name,
                   _countof(metrics->network_adapter_name),
-                  selectedName.c_str(), _TRUNCATE);
+                  selected->wszName, _TRUNCATE);
     }
 
-    if (!g_networkInitialized || currentIndex != g_lastNetworkIndex ||
-        currentIn < g_lastNetworkIn || currentOut < g_lastNetworkOut) {
+    if (!g_networkInitialized || currentIndex != g_lastNetworkIndex) {
         g_totalNetworkIn = currentIn;
         g_totalNetworkOut = currentOut;
     } else if (g_lastNetworkTime != 0 && now > g_lastNetworkTime) {
         const double seconds =
             static_cast<double>(now - g_lastNetworkTime) / 1000.0;
         if (seconds > 0.0) {
-            const std::uint64_t deltaIn = currentIn - g_lastNetworkIn;
-            const std::uint64_t deltaOut = currentOut - g_lastNetworkOut;
+            // Unsigned 32-bit subtraction intentionally handles counter wrap.
+            const std::uint32_t deltaIn =
+                static_cast<std::uint32_t>(currentIn) -
+                static_cast<std::uint32_t>(g_lastNetworkIn);
+            const std::uint32_t deltaOut =
+                static_cast<std::uint32_t>(currentOut) -
+                static_cast<std::uint32_t>(g_lastNetworkOut);
 
             g_totalNetworkIn += deltaIn;
             g_totalNetworkOut += deltaOut;
@@ -322,9 +289,6 @@ void collect_network(XeonMetrics* metrics) {
                 static_cast<double>(deltaOut) / seconds;
             metrics->network_speed_valid = 1;
         }
-    } else {
-        g_totalNetworkIn = currentIn;
-        g_totalNetworkOut = currentOut;
     }
 
     metrics->network_received_total_bytes = g_totalNetworkIn;
