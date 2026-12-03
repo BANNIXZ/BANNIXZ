@@ -438,34 +438,6 @@ fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
         ));
     }
 
-    if let Some(gpu) = query_nvidia_metrics(app) {
-        apply_nvidia_metrics(&mut native, gpu);
-    }
-
-    if let Some(temperatures) = query_hardware_temperatures(app) {
-        if let Some(value) = temperatures.cpu_temperature_celsius {
-            if value.is_finite() && (-20.0..=150.0).contains(&value) {
-                native.cpu_temperature_celsius = value;
-                native.cpu_temperature_valid = 1;
-            }
-        }
-
-        if let Some(value) = temperatures.ram_temperature_celsius {
-            if value.is_finite() && (-20.0..=150.0).contains(&value) {
-                native.ram_temperature_celsius = value;
-                native.ram_temperature_valid = 1;
-            }
-        }
-
-        // The helper reports the selected M.2 NVMe drive, not an arbitrary HDD.
-        if let Some(value) = temperatures.disk_temperature_celsius {
-            if value.is_finite() && (-20.0..=150.0).contains(&value) {
-                native.disk_temperature_celsius = value;
-                native.disk_temperature_valid = 1;
-            }
-        }
-    }
-
     let disk_valid = native.disk_valid != 0 && native.disk_total_bytes > 0;
     let disk_free = if disk_valid {
         native.disk_free_bytes.min(native.disk_total_bytes)
@@ -576,46 +548,133 @@ fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
 static METRICS_CACHE: OnceLock<RwLock<Option<SystemMetrics>>> = OnceLock::new();
 static METRICS_WORKER_STARTED: OnceLock<()> = OnceLock::new();
 
+fn spawn_metrics_worker<F>(name: &'static str, mut work: F)
+where
+    F: FnMut() + Send + 'static,
+{
+    thread::Builder::new()
+        .name(name.to_string())
+        .spawn(move || loop {
+            let cycle_started = Instant::now();
+            work();
+            let remaining = metrics_refresh_interval().saturating_sub(cycle_started.elapsed());
+            if !remaining.is_zero() {
+                thread::sleep(remaining);
+            }
+        })
+        .expect("Failed to start XEON metrics worker");
+}
+
+fn update_native_cache(snapshot: SystemMetrics) {
+    if let Some(cache) = METRICS_CACHE.get() {
+        if let Ok(mut guard) = cache.write() {
+            if let Some(current) = guard.as_mut() {
+                current.cpu_usage_percent = snapshot.cpu_usage_percent;
+                current.ram_total_bytes = snapshot.ram_total_bytes;
+                current.ram_used_bytes = snapshot.ram_used_bytes;
+                current.ram_usage_percent = snapshot.ram_usage_percent;
+                current.disk_total_bytes = snapshot.disk_total_bytes;
+                current.disk_free_bytes = snapshot.disk_free_bytes;
+                current.disk_used_bytes = snapshot.disk_used_bytes;
+                current.disk_usage_percent = snapshot.disk_usage_percent;
+                current.disk_read_bytes_per_sec = snapshot.disk_read_bytes_per_sec;
+                current.disk_write_bytes_per_sec = snapshot.disk_write_bytes_per_sec;
+                current.disk_valid = snapshot.disk_valid;
+                current.disk_io_valid = snapshot.disk_io_valid;
+                current.network_download_bytes_per_sec = snapshot.network_download_bytes_per_sec;
+                current.network_upload_bytes_per_sec = snapshot.network_upload_bytes_per_sec;
+                current.network_received_total_bytes = snapshot.network_received_total_bytes;
+                current.network_sent_total_bytes = snapshot.network_sent_total_bytes;
+                current.network_adapter_name = snapshot.network_adapter_name;
+                current.network_valid = snapshot.network_valid;
+                current.network_speed_valid = snapshot.network_speed_valid;
+            }
+        }
+    }
+}
+
+fn update_gpu_cache(gpu: NvidiaMetrics) {
+    if let Some(cache) = METRICS_CACHE.get() {
+        if let Ok(mut guard) = cache.write() {
+            if let Some(current) = guard.as_mut() {
+                current.gpu_name = Some(gpu.name);
+                current.gpu_valid = true;
+                if let Some(value) = gpu.usage_percent.filter(|v| v.is_finite()) {
+                    current.gpu_usage_percent = Some(value.clamp(0.0, 100.0));
+                    current.gpu_usage_valid = true;
+                }
+                if let (Some(total), Some(used)) = (gpu.memory_total_bytes, gpu.memory_used_bytes) {
+                    if total > 0 {
+                        current.gpu_dedicated_memory_total_bytes = total;
+                        current.gpu_dedicated_memory_used_bytes = used.min(total);
+                        current.gpu_dedicated_memory_usage_percent =
+                            Some(used.min(total) as f64 / total as f64 * 100.0);
+                        current.gpu_memory_valid = true;
+                    }
+                }
+                if let Some(value) = gpu.temperature_celsius.filter(|v| v.is_finite() && (-20.0..=150.0).contains(v)) {
+                    current.gpu_temperature_celsius = Some(value);
+                    current.gpu_temperature_valid = true;
+                }
+            }
+        }
+    }
+}
+
+fn update_temperature_cache(temperatures: HardwareTemperatures) {
+    if let Some(cache) = METRICS_CACHE.get() {
+        if let Ok(mut guard) = cache.write() {
+            if let Some(current) = guard.as_mut() {
+                if let Some(value) = temperatures.cpu_temperature_celsius.filter(|v| v.is_finite() && (-20.0..=150.0).contains(v)) {
+                    current.cpu_temperature_celsius = Some(value);
+                    current.cpu_temperature_valid = true;
+                }
+                if let Some(value) = temperatures.ram_temperature_celsius.filter(|v| v.is_finite() && (-20.0..=150.0).contains(v)) {
+                    current.ram_temperature_celsius = Some(value);
+                    current.ram_temperature_valid = true;
+                }
+                if let Some(value) = temperatures.disk_temperature_celsius.filter(|v| v.is_finite() && (-20.0..=150.0).contains(v)) {
+                    current.disk_temperature_celsius = Some(value);
+                    current.disk_temperature_valid = true;
+                }
+            }
+        }
+    }
+}
+
 #[tauri::command]
 fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
     let cache = METRICS_CACHE.get_or_init(|| RwLock::new(None));
-
-    // Collect the first sample once so the dashboard has real data immediately.
     if cache.read().map_err(|_| "Metrics cache is unavailable".to_string())?.is_none() {
         let first = collect_system_metrics(&app)?;
         *cache.write().map_err(|_| "Metrics cache is unavailable".to_string())? = Some(first);
     }
 
-    // Slow sensor APIs and helper processes run on a dedicated worker. The UI
-    // command only reads the latest snapshot and never waits for hardware.
     METRICS_WORKER_STARTED.get_or_init(|| {
-        let worker_app = app.clone();
-        thread::Builder::new()
-            .name("xeon-metrics-worker".to_string())
-            .spawn(move || loop {
-                let cycle_started = Instant::now();
-                match collect_system_metrics(&worker_app) {
-                    Ok(snapshot) => {
-                        if let Some(cache) = METRICS_CACHE.get() {
-                            if let Ok(mut current) = cache.write() {
-                                *current = Some(snapshot);
-                            }
-                        }
-                    }
-                    Err(error) => eprintln!("[XEON] Background metrics refresh failed: {error}"),
-                }
-                // Fixed-rate scheduling: collection time is part of the interval,
-                // so a slow cycle does not add another full delay afterwards.
-                let remaining = metrics_refresh_interval().saturating_sub(cycle_started.elapsed());
-                if !remaining.is_zero() {
-                    thread::sleep(remaining);
-                }
-            })
-            .expect("Failed to start XEON metrics worker");
+        let native_app = app.clone();
+        spawn_metrics_worker("xeon-native-metrics", move || {
+            match collect_system_metrics(&native_app) {
+                Ok(snapshot) => update_native_cache(snapshot),
+                Err(error) => eprintln!("[XEON] Native metrics refresh failed: {error}"),
+            }
+        });
+
+        let gpu_app = app.clone();
+        spawn_metrics_worker("xeon-gpu-metrics", move || {
+            if let Some(gpu) = query_nvidia_metrics(&gpu_app) {
+                update_gpu_cache(gpu);
+            }
+        });
+
+        let temperature_app = app.clone();
+        spawn_metrics_worker("xeon-temperature-metrics", move || {
+            if let Some(temperatures) = query_hardware_temperatures(&temperature_app) {
+                update_temperature_cache(temperatures);
+            }
+        });
     });
 
-    cache
-        .read()
+    cache.read()
         .map_err(|_| "Metrics cache is unavailable".to_string())?
         .clone()
         .ok_or_else(|| "Metrics are not ready yet".to_string())
