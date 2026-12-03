@@ -27,8 +27,10 @@ jobs:
           module="$(find build/pawnio-modules -type f -iname 'SmbusI801.bin' -print -quit)"
           test -n "$module"
           cp "$module" build/pawnio-signed/SmbusI801.bin
-          sha256sum build/pawnio-signed/SmbusI801.bin
-          echo "Expected SHA256: a0f7d066e7efda28c0e754c1f52dbd8dc280d388ba8575b514a80cb67490530c"
+          actual="$(sha256sum build/pawnio-signed/SmbusI801.bin | awk '{print $1}')"
+          expected="a0f7d066e7efda28c0e754c1f52dbd8dc280d388ba8575b514a80cb67490530c"
+          echo "Actual SHA256: $actual"
+          test "$actual" = "$expected"
 
       - name: Vendor official signed module into source tree
         run: |
