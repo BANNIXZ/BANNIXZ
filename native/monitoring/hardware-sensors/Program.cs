@@ -1,0 +1,88 @@
+using System.Text.Json;
+using LibreHardwareMonitor.Hardware;
+
+static void UpdateHardware(IHardware hardware)
+{
+    hardware.Update();
+    foreach (IHardware child in hardware.SubHardware)
+        UpdateHardware(child);
+}
+
+static IEnumerable<IHardware> AllHardware(IEnumerable<IHardware> hardware)
+{
+    foreach (IHardware item in hardware)
+    {
+        yield return item;
+        foreach (IHardware child in AllHardware(item.SubHardware))
+            yield return child;
+    }
+}
+
+static double? ValidTemperature(ISensor sensor)
+{
+    if (sensor.SensorType != SensorType.Temperature || sensor.Value is not float value)
+        return null;
+
+    if (float.IsNaN(value) || float.IsInfinity(value) || value < -20 || value > 150)
+        return null;
+
+    return Math.Round(value, 1);
+}
+
+using var computer = new Computer
+{
+    IsCpuEnabled = true,
+    IsMemoryEnabled = true
+};
+
+try
+{
+    computer.Open();
+
+    foreach (IHardware hardware in computer.Hardware)
+        UpdateHardware(hardware);
+
+    var all = AllHardware(computer.Hardware).ToArray();
+
+    var cpuSensors = all
+        .Where(h => h.HardwareType == HardwareType.Cpu)
+        .SelectMany(h => h.Sensors)
+        .Select(s => new { Sensor = s, Temperature = ValidTemperature(s) })
+        .Where(x => x.Temperature.HasValue)
+        .ToArray();
+
+    double? cpuTemperature =
+        cpuSensors.FirstOrDefault(x =>
+            x.Sensor.Name.Contains("CPU Package", StringComparison.OrdinalIgnoreCase))?.Temperature
+        ?? cpuSensors.FirstOrDefault(x =>
+            x.Sensor.Name.Contains("Core Max", StringComparison.OrdinalIgnoreCase))?.Temperature
+        ?? (cpuSensors.Length > 0
+            ? cpuSensors.Max(x => x.Temperature!.Value)
+            : null);
+
+    var ramTemperatures = all
+        .Where(h => h.HardwareType == HardwareType.Memory)
+        .SelectMany(h => h.Sensors)
+        .Select(ValidTemperature)
+        .Where(value => value.HasValue)
+        .Select(value => value!.Value)
+        .ToArray();
+
+    double? ramTemperature = ramTemperatures.Length > 0
+        ? Math.Round(ramTemperatures.Average(), 1)
+        : null;
+
+    Console.WriteLine(JsonSerializer.Serialize(new
+    {
+        cpu_temperature_celsius = cpuTemperature,
+        ram_temperature_celsius = ramTemperature
+    }));
+}
+catch
+{
+    Console.WriteLine("{\"cpu_temperature_celsius\":null,\"ram_temperature_celsius\":null}");
+}
+finally
+{
+    computer.Close();
+}
