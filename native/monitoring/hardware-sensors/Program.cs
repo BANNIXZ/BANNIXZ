@@ -112,10 +112,12 @@ try
         ?? nvmeHardware.FirstOrDefault(h =>
             h.Name.Contains("NVMe", StringComparison.OrdinalIgnoreCase));
 
-    double? diskTemperature = targetNvme?
-        .Sensors
-        .Select(ValidTemperature)
-        .FirstOrDefault(value => value.HasValue);
+    double? diskTemperature = targetNvme is null
+        ? null
+        : AllHardware(new[] { targetNvme })
+            .SelectMany(h => h.Sensors)
+            .Select(ValidTemperature)
+            .FirstOrDefault(value => value.HasValue);
 
     Console.WriteLine(JsonSerializer.Serialize(new
     {
