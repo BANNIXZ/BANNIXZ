@@ -1,5 +1,9 @@
 name: Fetch official signed PawnIO SMBus module
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
