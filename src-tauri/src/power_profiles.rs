@@ -311,21 +311,29 @@ fn duplicate_and_configure(source: &str, spec: &ProfileSpec) -> Result<String, S
     Ok(guid)
 }
 
-fn ensure_store(app: &AppHandle) -> Result<StoredPowerProfiles, String> {
+fn ensure_original_store(app: &AppHandle) -> Result<StoredPowerProfiles, String> {
     let path = config_path(app)?;
-    let mut store = match read_store(&path)? {
-        Some(store) => store,
-        None => {
-            let (original_guid, original_name) = active_scheme()?;
-            StoredPowerProfiles {
-                version: 1,
-                original_scheme_guid: original_guid,
-                original_scheme_name: original_name,
-                profiles: HashMap::new(),
-            }
-        }
-    };
 
+    if let Some(store) = read_store(&path)? {
+        return Ok(store);
+    }
+
+    // Merely opening Settings records the current plan; it does not create
+    // extra Windows schemes or alter the active power plan.
+    let (original_guid, original_name) = active_scheme()?;
+    let store = StoredPowerProfiles {
+        version: 1,
+        original_scheme_guid: original_guid,
+        original_scheme_name: original_name,
+        profiles: HashMap::new(),
+    };
+    write_store(&path, &store)?;
+    Ok(store)
+}
+
+fn ensure_profile_schemes(app: &AppHandle) -> Result<StoredPowerProfiles, String> {
+    let path = config_path(app)?;
+    let mut store = ensure_original_store(app)?;
     let installed = installed_schemes()?;
     let original_available = installed.contains(&store.original_scheme_guid);
 
@@ -351,13 +359,11 @@ fn ensure_store(app: &AppHandle) -> Result<StoredPowerProfiles, String> {
         let new_guid = duplicate_and_configure(source, spec)?;
         store.profiles.insert(spec.id.to_string(), new_guid);
 
-        // Persist every successfully-created plan immediately. If Windows
-        // rejects a later optional plan, the next launch can reuse the plans
-        // already created instead of leaving untracked duplicates behind.
+        // Persist each created scheme immediately so interrupted setup can
+        // resume without making duplicate orphaned Windows power plans.
         write_store(&path, &store)?;
     }
 
-    write_store(&path, &store)?;
     Ok(store)
 }
 
@@ -404,7 +410,7 @@ fn build_status(store: &StoredPowerProfiles) -> Result<PowerProfileStatus, Strin
 pub fn get_windows_power_profile_status(
     app: AppHandle,
 ) -> Result<PowerProfileStatus, String> {
-    let store = ensure_store(&app)?;
+    let store = ensure_original_store(&app)?;
     build_status(&store)
 }
 
@@ -413,7 +419,7 @@ pub fn apply_windows_power_profile(
     app: AppHandle,
     profile_id: String,
 ) -> Result<PowerProfileStatus, String> {
-    let store = ensure_store(&app)?;
+    let store = ensure_profile_schemes(&app)?;
     let guid = store
         .profiles
         .get(&profile_id)
@@ -427,7 +433,7 @@ pub fn apply_windows_power_profile(
 pub fn restore_original_windows_power_profile(
     app: AppHandle,
 ) -> Result<PowerProfileStatus, String> {
-    let store = ensure_store(&app)?;
+    let store = ensure_original_store(&app)?;
     let installed = installed_schemes()?;
 
     if !installed.contains(&store.original_scheme_guid) {
