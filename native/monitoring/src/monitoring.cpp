@@ -225,7 +225,7 @@ void collect_network(XeonMetrics* metrics) {
         }
 
         const std::uint64_t traffic = row.InOctets + row.OutOctets;
-        const bool hardware = (row.InterfaceAndOperStatusFlags & 0x01) != 0;
+        const bool hardware = row.InterfaceAndOperStatusFlags.HardwareInterface != FALSE;
 
         if (!selected ||
             (hardware && highestPhysicalTraffic == 0) ||
