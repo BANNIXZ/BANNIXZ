@@ -124,3 +124,4 @@ function SearchAndNotificationsComponent({ searchOpen, searchQuery, searchResult
         </AnimatePresence>
   );
 }
+export const SearchAndNotifications = memo(SearchAndNotificationsComponent);
