@@ -47,6 +47,17 @@ try
     foreach (IHardware hardware in computer.Hardware)
         UpdateHardware(hardware);
 
+    // LibreHardwareMonitor detects DIMMs asynchronously and retries SMBus
+    // discovery every 2.5 seconds. Keep the diagnostic process alive long
+    // enough for those retries, then refresh the newly discovered DIMM sensors.
+    if (diagnostics)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(11));
+
+        foreach (IHardware hardware in computer.Hardware)
+            UpdateHardware(hardware);
+    }
+
     var all = AllHardware(computer.Hardware).ToArray();
 
     if (diagnostics)
