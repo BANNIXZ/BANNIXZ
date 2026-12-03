@@ -49,3 +49,6 @@ The consumer extracts each temperature from bits 7:0 and records bit 29 of
 `CHN_TEMP_CFG` as the source. It must not infer the physical DIMM slot order
 until channel-to-slot mapping has been verified against SPD topology or a
 known-good sensor report.
+
+
+The Pawn source is compiled by the repository validation workflow; any resulting AMX remains unsigned and is only a build artifact for code review.
