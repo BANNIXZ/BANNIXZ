@@ -698,3 +698,21 @@
   .release-entry-top { align-items:flex-start; flex-direction:column; }
   .release-highlights { grid-template-columns:1fr; gap:8px; }
 }
+
+
+/* Windows performance profiles */
+.power-profiles-grid { margin-bottom:16px; }
+.power-profile-card { min-height:174px; }
+.power-profile-card .metrics-profile-title { max-width:100%; line-height:1.35; }
+.power-profile-status { margin-top:4px; }
+.power-profile-controls { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; }
+.power-profile-controls > span { color:var(--text-faint); font-family:var(--font-mono); font-size:.62rem; text-align:right; }
+.power-profile-restore { display:inline-flex; align-items:center; gap:8px; min-height:36px; padding:0 12px; border:1px solid var(--border-strong); border-radius:9px; background:var(--surface-2); color:var(--text-secondary); font:inherit; font-size:.73rem; font-weight:700; cursor:pointer; transition:border-color .18s ease,background .18s ease,color .18s ease; }
+.power-profile-restore:hover:not(:disabled) { border-color:var(--accent-border); background:var(--accent-soft); color:var(--accent); }
+.power-profile-restore:disabled { opacity:.45; cursor:not-allowed; }
+.power-profile-note { margin:12px 0 0; color:var(--text-faint); font-size:.72rem; line-height:1.65; }
+.power-profile-error { margin:12px 0 0; padding:11px 13px; border:1px solid rgba(255,118,118,.2); border-radius:9px; background:rgba(255,118,118,.06); color:#ff8585; font-size:.76rem; line-height:1.55; }
+@media (max-width:700px) {
+  .power-profile-controls { align-items:flex-start; flex-direction:column; }
+  .power-profile-controls > span { text-align:left; }
+}
