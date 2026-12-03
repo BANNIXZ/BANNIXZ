@@ -13,7 +13,9 @@ import { DashboardPage } from "../../pages/DashboardPage";
 import { MonitoringPage } from "../../pages/MonitoringPage";
 import { WindowsPage } from "../../pages/WindowsPage";
 import { SettingsPage } from "../../pages/SettingsPage";
-import { HelpPage } from "../../pages/HelpPage";\nimport { ReleaseNotesPage } from "../../pages/ReleaseNotesPage";\nimport { APP_VERSION } from "../../config/releases";
+import { HelpPage } from "../../pages/HelpPage";
+import { ReleaseNotesPage } from "../../pages/ReleaseNotesPage";
+import { APP_VERSION } from "../../config/releases";
 import { PlaceholderPage } from "../../pages/PlaceholderPage";
 
 type Props = {
@@ -108,7 +110,9 @@ export function PageContent({
           </div>
         </div>
 
-        {activePage === "updates" && <ReleaseNotesPage />}\n\n        {activePage === "dashboard" && (
+        {activePage === "updates" && <ReleaseNotesPage />}
+
+        {activePage === "dashboard" && (
           <DashboardPage
             onNavigate={onNavigate}
             metrics={metrics}
