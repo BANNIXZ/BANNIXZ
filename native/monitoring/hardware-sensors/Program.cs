@@ -157,6 +157,11 @@ try
 
     if (diagnostics)
     {
+        var dimmReadings = PawnIoMemoryThermal.SensorReadings;
+        double? dimmTsodMaximum = dimmReadings.Count > 0
+            ? dimmReadings.Max(sensor => sensor.TemperatureCelsius)
+            : null;
+
         var report = all.Select(hardware => new
         {
             hardware.Name,
@@ -174,7 +179,7 @@ try
         {
             status = "ok",
             hardware_count = all.Length,
-            dimm_tsod_max_temperature_celsius = temperatures.RamTemperature,
+            dimm_tsod_max_temperature_celsius = dimmTsodMaximum,
             dimm_temperature_sensors = DimmTemperatureJson(),
             pawnio_diagnostics = PawnIoMemoryThermal.Diagnostics,
             hardware = report
