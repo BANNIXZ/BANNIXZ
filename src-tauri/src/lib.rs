@@ -3,7 +3,7 @@ use std::{
     ffi::{c_char, c_void},
     path::PathBuf,
     process::Command,
-    sync::{Mutex, OnceLock, RwLock},
+    sync::{atomic::{AtomicU64, Ordering}, Mutex, OnceLock, RwLock},
     thread,
     time::{Duration, Instant},
 };
@@ -11,6 +11,13 @@ use std::os::windows::{ffi::OsStrExt, process::CommandExt};
 use tauri::{AppHandle, Manager};
 
 const NATIVE_ABI_VERSION: u32 = 2;
+
+// Updated by the UI whenever the user changes the monitoring profile.
+static METRICS_REFRESH_INTERVAL_MS: AtomicU64 = AtomicU64::new(500);
+
+fn metrics_refresh_interval() -> Duration {
+    Duration::from_millis(METRICS_REFRESH_INTERVAL_MS.load(Ordering::Relaxed).clamp(100, 10_000))
+}
 
 #[repr(C)]
 struct NativeMetrics {
@@ -299,7 +306,7 @@ fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
     let mut state = cache.lock().ok()?;
 
     if let Some(last_update) = state.0 {
-        if last_update.elapsed() < Duration::from_millis(900) {
+        if last_update.elapsed() < metrics_refresh_interval() {
             return state.1.clone();
         }
     }
@@ -342,7 +349,7 @@ fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> 
     let mut state = cache.lock().ok()?;
 
     if let Some(last_update) = state.0 {
-        if last_update.elapsed() < Duration::from_millis(2500) {
+        if last_update.elapsed() < metrics_refresh_interval() {
             return state.1.clone();
         }
     }
@@ -586,6 +593,7 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
         thread::Builder::new()
             .name("xeon-metrics-worker".to_string())
             .spawn(move || loop {
+                let cycle_started = Instant::now();
                 match collect_system_metrics(&worker_app) {
                     Ok(snapshot) => {
                         if let Some(cache) = METRICS_CACHE.get() {
@@ -596,7 +604,12 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
                     }
                     Err(error) => eprintln!("[XEON] Background metrics refresh failed: {error}"),
                 }
-                thread::sleep(Duration::from_millis(500));
+                // Fixed-rate scheduling: collection time is part of the interval,
+                // so a slow cycle does not add another full delay afterwards.
+                let remaining = metrics_refresh_interval().saturating_sub(cycle_started.elapsed());
+                if !remaining.is_zero() {
+                    thread::sleep(remaining);
+                }
             })
             .expect("Failed to start XEON metrics worker");
     });
@@ -609,6 +622,11 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
 }
 
 #[tauri::command]
+fn set_metrics_refresh_interval(interval_ms: u64) {
+    METRICS_REFRESH_INTERVAL_MS.store(interval_ms.clamp(100, 10_000), Ordering::Relaxed);
+}
+
+#[tauri::command]
 fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from the Rust backend!", name)
 }
@@ -617,7 +635,7 @@ fn greet(name: &str) -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet, get_system_metrics])
+        .invoke_handler(tauri::generate_handler![greet, get_system_metrics, set_metrics_refresh_interval])
         .run(tauri::generate_context!())
         .expect("error while running XEON HUB");
 }
