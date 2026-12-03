@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Clock3 } from "lucide-react";
 import type { PageId, PageInfo, ThemeId, FontId } from "../../types";
 import type { LucideIcon } from "lucide-react";
+import type { WindowsPowerProfileId, WindowsPowerProfileStatus } from "../../types/powerProfiles";
 
 import type {
   SystemMetrics,
@@ -26,6 +27,12 @@ type Props = {
 
   metrics: SystemMetrics | null;
   metricsError: string | null;
+
+  powerProfileStatus: WindowsPowerProfileStatus | null;
+  powerProfileBusy: boolean;
+  powerProfileError: string | null;
+  onApplyPowerProfile: (profileId: WindowsPowerProfileId) => void;
+  onRestorePowerProfile: () => void;
 
   appearance: {
     theme: ThemeId;
@@ -52,6 +59,11 @@ export function PageContent({
   appearance,
   metrics,
   metricsError,
+  powerProfileStatus,
+  powerProfileBusy,
+  powerProfileError,
+  onApplyPowerProfile,
+  onRestorePowerProfile,
 }: Props) {
   return (
     <div className="page-content">
@@ -129,7 +141,14 @@ export function PageContent({
         {activePage === "windows" && <WindowsPage />}
 
         {activePage === "settings" && (
-          <SettingsPage {...appearance} />
+          <SettingsPage
+            {...appearance}
+            powerProfileStatus={powerProfileStatus}
+            powerProfileBusy={powerProfileBusy}
+            powerProfileError={powerProfileError}
+            onApplyPowerProfile={onApplyPowerProfile}
+            onRestorePowerProfile={onRestorePowerProfile}
+          />
         )}
 
         {activePage === "help" && <HelpPage />}
