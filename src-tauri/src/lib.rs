@@ -329,6 +329,7 @@ fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
 struct HardwareTemperatures {
     cpu_temperature_celsius: Option<f64>,
     ram_temperature_celsius: Option<f64>,
+    disk_temperature_celsius: Option<f64>,
 }
 
 static HARDWARE_TEMPERATURE_CACHE: OnceLock<
@@ -446,6 +447,14 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
             if value.is_finite() && (-20.0..=150.0).contains(&value) {
                 native.ram_temperature_celsius = value;
                 native.ram_temperature_valid = 1;
+            }
+        }
+
+        // The helper reports the selected M.2 NVMe drive, not an arbitrary HDD.
+        if let Some(value) = temperatures.disk_temperature_celsius {
+            if value.is_finite() && (-20.0..=150.0).contains(&value) {
+                native.disk_temperature_celsius = value;
+                native.disk_temperature_valid = 1;
             }
         }
     }
