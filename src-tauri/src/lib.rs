@@ -283,13 +283,79 @@ struct NvidiaMetrics {
     temperature_celsius: Option<f64>,
 }
 
-fn run_nvidia_helper(program: &str, launcher: bool, script: &std::path::Path) -> Option<NvidiaMetrics> {
-    let mut command = Command::new(program);
-    if launcher {
-        command.arg("-3");
+fn find_nvidia_smi() -> Option<PathBuf> {
+    if let Some(path) = std::env::var_os("PATH") {
+        for directory in std::env::split_paths(&path) {
+            let candidate = directory.join("nvidia-smi.exe");
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
     }
-    let output = command
-        .arg(script)
+
+    for variable in ["ProgramFiles", "ProgramW6432"] {
+        if let Some(root) = std::env::var_os(variable) {
+            let candidate = PathBuf::from(root)
+                .join("NVIDIA Corporation")
+                .join("NVSMI")
+                .join("nvidia-smi.exe");
+            if candidate.is_file() {
+                return Some(candidate);
+            }
+        }
+    }
+
+    let windows_directory = std::env::var_os("WINDIR")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
+    let system_candidate = windows_directory
+        .join("System32")
+        .join("nvidia-smi.exe");
+
+    system_candidate.is_file().then_some(system_candidate)
+}
+
+fn parse_nvidia_csv_row(line: &str) -> Vec<String> {
+    let mut fields = Vec::new();
+    let mut field = String::new();
+    let mut quoted = false;
+    let mut characters = line.chars().peekable();
+
+    while let Some(character) = characters.next() {
+        match character {
+            '"' if quoted && characters.peek() == Some(&'"') => {
+                field.push('"');
+                characters.next();
+            }
+            '"' => quoted = !quoted,
+            ',' if !quoted => {
+                fields.push(field.trim().to_string());
+                field.clear();
+            }
+            _ => field.push(character),
+        }
+    }
+
+    fields.push(field.trim().to_string());
+    fields
+}
+
+fn parse_nvidia_number(value: &str) -> Option<f64> {
+    let value = value.trim();
+    if value.is_empty() || value.eq_ignore_ascii_case("n/a") {
+        return None;
+    }
+
+    value.parse::<f64>().ok().filter(|number| number.is_finite())
+}
+
+fn query_nvidia_metrics() -> Option<NvidiaMetrics> {
+    let executable = find_nvidia_smi()?;
+    let output = Command::new(executable)
+        .args([
+            "--query-gpu=name,utilization.gpu,memory.total,memory.used,temperature.gpu",
+            "--format=csv,noheader,nounits",
+        ])
         .creation_flags(0x08000000)
         .output()
         .ok()?;
@@ -298,28 +364,29 @@ fn run_nvidia_helper(program: &str, launcher: bool, script: &std::path::Path) ->
         return None;
     }
 
-    serde_json::from_slice::<NvidiaMetrics>(&output.stdout).ok()
-}
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let row = stdout.lines().find(|line| !line.trim().is_empty())?;
+    let fields = parse_nvidia_csv_row(row);
 
-fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
-    let dev_script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../native/monitoring/python/nvidia_metrics.py");
-    let bundled_script = app.path().resource_dir()
-        .ok()
-        .map(|directory| directory.join("nvidia_metrics.py"));
+    if fields.len() < 5 || fields[0].is_empty() {
+        return None;
+    }
 
-    let script = bundled_script
-        .filter(|path| path.is_file())
-        .unwrap_or(dev_script);
-
-    let result = if script.is_file() {
-        run_nvidia_helper("python", false, &script)
-            .or_else(|| run_nvidia_helper("py", true, &script))
-    } else {
-        None
+    let to_bytes = |megabytes: Option<f64>| {
+        megabytes
+            .filter(|value| *value >= 0.0)
+            .map(|value| (value * 1024.0 * 1024.0).round() as u64)
     };
 
-    result
+    Some(NvidiaMetrics {
+        name: fields[0].clone(),
+        usage_percent: parse_nvidia_number(&fields[1])
+            .filter(|value| (0.0..=100.0).contains(value)),
+        memory_total_bytes: to_bytes(parse_nvidia_number(&fields[2])),
+        memory_used_bytes: to_bytes(parse_nvidia_number(&fields[3])),
+        temperature_celsius: parse_nvidia_number(&fields[4])
+            .filter(|value| (-20.0..=150.0).contains(value)),
+    })
 }
 
 #[derive(Clone, Deserialize, Default)]
@@ -693,9 +760,8 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
             }
         });
 
-        let gpu_app = app.clone();
         spawn_fixed_worker("xeon-gpu-metrics", Duration::from_secs(1), move || {
-            if let Some(gpu) = query_nvidia_metrics(&gpu_app) {
+            if let Some(gpu) = query_nvidia_metrics() {
                 update_gpu_cache(gpu);
             }
         });
