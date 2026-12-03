@@ -38,7 +38,9 @@
     "resources": {
       "../native/monitoring/build/bin/xeon_monitoring.dll": "xeon_monitoring.dll",
       "../native/monitoring/python/nvidia_metrics.py": "nvidia_metrics.py",
-      "../native/monitoring/build/bin/hardware_sensors.exe": "hardware_sensors.exe"
+      "../native/monitoring/build/bin/hardware_sensors.exe": "hardware_sensors.exe",
+      "../native/monitoring/build/bin/THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt": "THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt",
+      "../native/monitoring/build/bin/THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
     },
     "windows": {
       "bundleVCRuntime": true,
