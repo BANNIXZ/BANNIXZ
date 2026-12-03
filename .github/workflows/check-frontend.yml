@@ -1,0 +1,33 @@
+name: Check XEON frontend
+
+on:
+  push:
+    branches:
+      - work/monitoring-fix
+    paths:
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig*.json"
+      - "vite.config.*"
+      - ".github/workflows/check-frontend.yml"
+  workflow_dispatch:
+
+jobs:
+  frontend-build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout XEON HUB
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript and Vite production build
+        run: npm run build
