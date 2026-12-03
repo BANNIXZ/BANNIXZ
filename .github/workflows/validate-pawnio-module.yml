@@ -42,5 +42,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xeon-e5v4-dimmtemp-amx-unsigned
-          path: native/monitoring/pawnio/XeonE5v4DimmTemp.amx
+          path: XeonE5v4DimmTemp.amx
           if-no-files-found: error
