@@ -8,7 +8,8 @@ import {
   Settings2,
   Zap,
 } from "lucide-react";
-import { navigation } from "../../config/navigation";\nimport { APP_VERSION, APP_CODENAME } from "../../config/releases";
+import { navigation } from "../../config/navigation";
+import { APP_VERSION, APP_CODENAME } from "../../config/releases";
 import type { PageId } from "../../types";
 
 type SidebarProps = {
@@ -103,9 +104,9 @@ export function Sidebar({ activePage, sidebarCompact, onToggleCompact, onNavigat
             </div>
 
             <strong>
-              Твой компьютер.
+              {APP_CODENAME}.
               <br />
-              Твои правила.
+              Твой компьютер. Твои правила.
             </strong>
 
             <p>
