@@ -60,6 +60,8 @@ try
 
     var all = AllHardware(computer.Hardware).ToArray();
 
+    double? intelImcRamTemperature = PawnIoMemoryThermal.TryReadAverageTemperatureCelsius();
+
     if (diagnostics)
     {
         var report = all.Select(hardware => new
@@ -79,6 +81,7 @@ try
         {
             status = "ok",
             hardware_count = all.Length,
+            intel_imc_memory_temperature_celsius = intelImcRamTemperature,
             hardware = report
         }, new JsonSerializerOptions { WriteIndented = true }));
         return;
@@ -108,9 +111,10 @@ try
         .Select(value => value!.Value)
         .ToArray();
 
-    double? ramTemperature = ramTemperatures.Length > 0
-        ? Math.Round(ramTemperatures.Average(), 1)
-        : null;
+    double? ramTemperature = intelImcRamTemperature
+        ?? (ramTemperatures.Length > 0
+            ? Math.Round(ramTemperatures.Average(), 1)
+            : null);
 
     // The user's M.2 NVMe drive is the priority. Do not accidentally show
     // a SATA HDD temperature in the single "disk temperature" dashboard field.
