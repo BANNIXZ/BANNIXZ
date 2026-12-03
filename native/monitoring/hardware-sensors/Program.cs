@@ -29,10 +29,14 @@ static double? ValidTemperature(ISensor sensor)
     return Math.Round(value, 1);
 }
 
+bool diagnostics = args.Any(arg =>
+    string.Equals(arg, "--diagnostics", StringComparison.OrdinalIgnoreCase));
+
 var computer = new Computer
 {
     IsCpuEnabled = true,
-    IsMemoryEnabled = true
+    IsMemoryEnabled = true,
+    IsMotherboardEnabled = true
 };
 
 try
@@ -43,6 +47,30 @@ try
         UpdateHardware(hardware);
 
     var all = AllHardware(computer.Hardware).ToArray();
+
+    if (diagnostics)
+    {
+        var report = all.Select(hardware => new
+        {
+            hardware.Name,
+            hardware.HardwareType,
+            Sensors = hardware.Sensors.Select(sensor => new
+            {
+                sensor.Name,
+                sensor.SensorType,
+                Value = sensor.Value,
+                TemperatureCelsius = ValidTemperature(sensor)
+            }).ToArray()
+        }).ToArray();
+
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            status = "ok",
+            hardware_count = all.Length,
+            hardware = report
+        }, new JsonSerializerOptions { WriteIndented = true }));
+        return;
+    }
 
     var cpuSensors = all
         .Where(h => h.HardwareType == HardwareType.Cpu)
@@ -78,9 +106,21 @@ try
         ram_temperature_celsius = ramTemperature
     }));
 }
-catch
+catch (Exception exception)
 {
-    Console.WriteLine("{\"cpu_temperature_celsius\":null,\"ram_temperature_celsius\":null}");
+    if (diagnostics)
+    {
+        Console.Error.WriteLine(exception.ToString());
+        Console.WriteLine(JsonSerializer.Serialize(new
+        {
+            status = "error",
+            exception = exception.ToString()
+        }, new JsonSerializerOptions { WriteIndented = true }));
+    }
+    else
+    {
+        Console.WriteLine("{\"cpu_temperature_celsius\":null,\"ram_temperature_celsius\":null}");
+    }
 }
 finally
 {
