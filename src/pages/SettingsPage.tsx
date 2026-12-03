@@ -10,11 +10,16 @@ import {
   Leaf,
   Zap,
   Gauge,
+  RotateCcw,
 } from "lucide-react";
 
 import { accents, fonts, themes, textScales } from "../config/appearance";
 import type { FontId, ThemeId } from "../types";
 import type { MetricsRefreshMode } from "../hooks/useSystemMetrics";
+import type {
+  WindowsPowerProfileId,
+  WindowsPowerProfileStatus,
+} from "../types/powerProfiles";
 
 type Props = {
   theme: ThemeId;
@@ -30,6 +35,12 @@ type Props = {
 
   metricsRefreshMode: MetricsRefreshMode;
   setMetricsRefreshMode: (value: MetricsRefreshMode) => void;
+
+  powerProfileStatus: WindowsPowerProfileStatus | null;
+  powerProfileBusy: boolean;
+  powerProfileError: string | null;
+  onApplyPowerProfile: (profileId: WindowsPowerProfileId) => void;
+  onRestorePowerProfile: () => void;
 };
 
 const metricsProfiles = [
@@ -67,6 +78,37 @@ const metricsProfiles = [
   },
 ] as const;
 
+const windowsPowerProfiles = [
+  {
+    id: "eco",
+    name: "ЭКОНОМИЯ",
+    value: "85% CPU",
+    description: "Ниже нагрев и энергопотребление. Turbo отключается.",
+    Icon: Leaf,
+  },
+  {
+    id: "balanced",
+    name: "БАЛАНС",
+    value: "АДАПТИВНО",
+    description: "Повседневная работа, автоматическое управление частотами.",
+    Icon: Activity,
+  },
+  {
+    id: "performance",
+    name: "ПРОИЗВОДИТЕЛЬНОСТЬ",
+    value: "100% CPU",
+    description: "Полный лимит процессора и быстрый Turbo.",
+    Icon: Gauge,
+  },
+  {
+    id: "maximum",
+    name: "МАКСИМУМ",
+    value: "БЕЗ ПАРКОВКИ",
+    description: "Все ядра доступны, агрессивный режим производительности.",
+    Icon: Zap,
+  },
+] as const;
+
 function SettingsPageComponent(props: Props) {
   const {
     theme,
@@ -81,6 +123,11 @@ function SettingsPageComponent(props: Props) {
     setRainbowAccent,
     metricsRefreshMode,
     setMetricsRefreshMode,
+    powerProfileStatus,
+    powerProfileBusy,
+    powerProfileError,
+    onApplyPowerProfile,
+    onRestorePowerProfile,
   } = props;
 
   const activeProfile = metricsProfiles.find(
@@ -258,6 +305,127 @@ function SettingsPageComponent(props: Props) {
             </button>
           ))}
         </div>
+      </section>
+
+      {/* Профили производительности Windows */}
+      <section className="settings-section">
+        <div className="settings-section-heading">
+          <div className="settings-card-icon">
+            <Gauge size={20} />
+          </div>
+          <div>
+            <h2>Производительность Windows</h2>
+            <p>
+              Переключай системные схемы питания CPU, Turbo Boost и парковки ядер.
+              Это отдельная настройка Windows, не частота обновления датчиков.
+            </p>
+          </div>
+          <span className="settings-live">
+            <i />
+            УПРАВЛЕНИЕ
+          </span>
+        </div>
+
+        <div className="settings-subheading">
+          <strong>Системный профиль</strong>
+          <span>4 СХЕМЫ WINDOWS</span>
+        </div>
+
+        <div className="metrics-profiles-grid power-profiles-grid">
+          {windowsPowerProfiles.map((profile) => {
+            const selected = powerProfileStatus?.active_profile === profile.id;
+            const Icon = profile.Icon;
+
+            return (
+              <motion.button
+                key={profile.id}
+                type="button"
+                disabled={powerProfileBusy}
+                className={`metrics-profile-card power-profile-card ${
+                  selected ? "metrics-profile-card-active" : ""
+                }`}
+                onClick={() =>
+                  onApplyPowerProfile(profile.id as WindowsPowerProfileId)
+                }
+                whileHover={{ y: -3 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                <div className="metrics-profile-icon">
+                  <Icon size={22} />
+                </div>
+
+                <strong className="metrics-profile-title">
+                  {profile.name}
+                </strong>
+
+                <span className="metrics-profile-time">
+                  {profile.value}
+                </span>
+
+                <span className="metrics-profile-description">
+                  {profile.description}
+                </span>
+
+                {selected && (
+                  <span className="metrics-profile-check">
+                    <Check size={15} />
+                  </span>
+                )}
+              </motion.button>
+            );
+          })}
+        </div>
+
+        <div className="settings-card power-profile-status">
+          <div>
+            <strong>Исходная схема Windows</strong>
+            <span>
+              {powerProfileStatus
+                ? powerProfileStatus.original_plan_name
+                : "Считываем текущую схему питания…"}
+            </span>
+          </div>
+          <span className="settings-tag settings-tag-ready">
+            {powerProfileStatus?.active_profile === "original"
+              ? "ВОССТАНОВЛЕНА"
+              : powerProfileStatus
+                ? "СОХРАНЕНА"
+                : "ПРОВЕРКА"}
+          </span>
+        </div>
+
+        <div className="power-profile-controls">
+          <button
+            type="button"
+            className="power-profile-restore"
+            onClick={onRestorePowerProfile}
+            disabled={
+              powerProfileBusy ||
+              !powerProfileStatus?.original_plan_available
+            }
+          >
+            <RotateCcw size={15} />
+            Вернуть исходную схему
+          </button>
+          <span>
+            {powerProfileStatus
+              ? `Сейчас активна: ${powerProfileStatus.active_scheme_name}`
+              : "Профили будут созданы на этом компьютере"}
+          </span>
+        </div>
+
+        <p className="power-profile-note">
+          XEON HUB создаёт отдельные копии схем питания и не переписывает исходную.
+          Разгон, напряжения и BIOS не меняются. Отсутствующие на конкретном CPU
+          или в BIOS параметры Windows пропускаются. Режим «Максимум» может
+          увеличить нагрев, шум вентиляторов и энергопотребление.
+        </p>
+
+        {powerProfileError && (
+          <p className="power-profile-error" role="alert">
+            {powerProfileError}
+          </p>
+        )}
       </section>
 
       {/* Мониторинг системы */}
