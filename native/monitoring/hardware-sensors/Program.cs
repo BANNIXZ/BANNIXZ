@@ -29,7 +29,7 @@ static double? ValidTemperature(ISensor sensor)
     return Math.Round(value, 1);
 }
 
-using var computer = new Computer
+var computer = new Computer
 {
     IsCpuEnabled = true,
     IsMemoryEnabled = true
