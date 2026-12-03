@@ -129,7 +129,7 @@ function App() {
     ...appearance,
     metricsRefreshMode,
     setMetricsRefreshMode,
-  }), [appearance, metricsRefreshMode]);
+  }), [appearance.theme, appearance.setTheme, appearance.accent, appearance.setAccent, appearance.font, appearance.setFont, appearance.textScale, appearance.setTextScale, appearance.rainbowAccent, appearance.setRainbowAccent, metricsRefreshMode, setMetricsRefreshMode]);
 
   return (
     <div className={`app-shell ${sidebarCompact ? "sidebar-compact" : ""}`}>
