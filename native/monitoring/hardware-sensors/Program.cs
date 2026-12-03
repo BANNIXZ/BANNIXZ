@@ -82,6 +82,7 @@ try
             status = "ok",
             hardware_count = all.Length,
             intel_imc_memory_temperature_celsius = intelImcRamTemperature,
+            pawnio_diagnostics = PawnIoMemoryThermal.Diagnostics,
             hardware = report
         }, new JsonSerializerOptions { WriteIndented = true }));
         return;
