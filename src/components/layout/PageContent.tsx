@@ -13,7 +13,7 @@ import { DashboardPage } from "../../pages/DashboardPage";
 import { MonitoringPage } from "../../pages/MonitoringPage";
 import { WindowsPage } from "../../pages/WindowsPage";
 import { SettingsPage } from "../../pages/SettingsPage";
-import { HelpPage } from "../../pages/HelpPage";
+import { HelpPage } from "../../pages/HelpPage";\nimport { ReleaseNotesPage } from "../../pages/ReleaseNotesPage";\nimport { APP_VERSION } from "../../config/releases";
 import { PlaceholderPage } from "../../pages/PlaceholderPage";
 
 type Props = {
@@ -76,7 +76,7 @@ export function PageContent({
               <span className="eyebrow-line" />
               {currentPage.eyebrow}
               <span className="eyebrow-dot">•</span>
-              V2.1
+              V{APP_VERSION}
             </div>
 
             <h1>
@@ -108,7 +108,7 @@ export function PageContent({
           </div>
         </div>
 
-        {activePage === "dashboard" && (
+        {activePage === "updates" && <ReleaseNotesPage />}\n\n        {activePage === "dashboard" && (
           <DashboardPage
             onNavigate={onNavigate}
             metrics={metrics}
@@ -146,7 +146,7 @@ export function PageContent({
 
         <footer className="page-footer">
           <span className="footer-brand">
-            XEON HUB V2.1
+            XEON HUB V{APP_VERSION}
           </span>
 
           <span className="footer-center">
