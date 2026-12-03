@@ -34,8 +34,8 @@ jobs:
         run: |
           mkdir -p build/pawnio
           pawncc native/monitoring/pawnio/XeonE5v4MemoryThermal.p '-ipawnio-sdk/include' '-C64' '-;+' '-(+' '-p'
-          test -s native/monitoring/pawnio/XeonE5v4MemoryThermal.amx
-          cp native/monitoring/pawnio/XeonE5v4MemoryThermal.amx build/pawnio/
+          test -s XeonE5v4MemoryThermal.amx
+          cp XeonE5v4MemoryThermal.amx build/pawnio/
 
       - name: Upload compiled module
         uses: actions/upload-artifact@v4
