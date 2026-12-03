@@ -14,7 +14,7 @@ Registers, document 333810-002US (June 2016).
   functions 0 and 1.
 - The numeric value of `CPUBUSNO1` is BIOS-programmed and is not guaranteed
   to be PCI bus number 1. The module discovers it by scanning the UBOX
-  function at device 16, function 7, reading its `CPUBUSNO` register at
+  function at device 16, function 7 (Intel PCI ID `8086:2F1F`), reading its `CPUBUSNO` register at
   offset `0xD0`, and accepting only a candidate whose valid bit (31) is set
   and whose `CPUBUSNO1` field (bits 15:8) matches the candidate bus.
 - `CHN_TEMP_CFG`: offset `0x108`; bit 29 selects the source feeding the
