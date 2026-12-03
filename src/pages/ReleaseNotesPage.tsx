@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { motion } from "framer-motion";
 import {
   Activity, Check, Clock3, Code2, Cpu, Database, Gauge, History,
@@ -13,7 +14,7 @@ const statusLabels = {
 
 const releaseIcons = [Rocket, ShieldCheck, Activity, Wrench, Sparkles, Cpu];
 
-export function ReleaseNotesPage() {
+function ReleaseNotesPageComponent() {
   return (
     <div className="release-page">
       <section className="release-hero">
