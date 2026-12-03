@@ -118,7 +118,7 @@ internal static class PawnIoMemoryThermal
 
             uint report = BitConverter.ToUInt32(output, 0);
             int validChannels = 0;
-            double total = 0;
+            int maxChannelTemperature = 0;
 
             // Intel E5 v4 reports one byte per channel. Zero and 0xFF mean
             // unavailable; only plausible physical temperatures are accepted.
@@ -127,14 +127,16 @@ internal static class PawnIoMemoryThermal
                 int value = (int)((report >> (channel * 8)) & 0xFF);
                 if (value is >= 1 and <= 100)
                 {
-                    total += value;
+                    maxChannelTemperature = Math.Max(maxChannelTemperature, value);
                     validChannels++;
                 }
             }
 
             lastDiagnostics = $"ok_raw_0x{report:X8}_channels_{validChannels}_bytes_{bytesReturned}";
+            // Each byte is already the maximum across ranks on that channel.
+            // The system-wide value is therefore the hottest valid channel.
             return validChannels > 0
-                ? Math.Round(total / validChannels, 1)
+                ? maxChannelTemperature
                 : null;
         }
     }
