@@ -1,5 +1,5 @@
 import {
-  Activity, CircleHelp, FolderOpen, Gamepad2, LayoutDashboard,
+  Activity, CircleHelp, FolderOpen, Gamepad2, History, LayoutDashboard,
   Network, Settings2, ShieldCheck, Sparkles, Volume2, WandSparkles,
 } from "lucide-react";
 import type { NavItem, PageId } from "../types";
@@ -80,7 +80,7 @@ export const pageInfo: Record<
     subtitle: "Всё самое важное — в одном месте.",
     eyebrow: "ЦЕНТР УПРАВЛЕНИЯ",
   },
-  monitoring: {
+  updates: {\n    title: "Журнал обновлений",\n    subtitle: "История версий и развитие XEON HUB.",\n    eyebrow: "ИСТОРИЯ ПРОЕКТА",\n  },\n  monitoring: {
     title: "Мониторинг",
     subtitle: "Состояние и производительность компьютера.",
     eyebrow: "СИСТЕМНЫЕ ДАННЫЕ",
