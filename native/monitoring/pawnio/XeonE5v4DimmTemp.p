@@ -26,6 +26,7 @@
 #define UBOX_FUNCTION 7
 #define REG_CPUBUSNO 0xD0
 #define REG_VENDOR_DEVICE 0x00
+#define REG_SMBCNTL 0x188
 
 // Intel labels uncore registers as "Bus 1", but the numeric bus is
 // CPUBUSNO1, programmed by BIOS and potentially different from 1.
@@ -135,6 +136,39 @@ DEFINE_IOCTL_SIZED(ioctl_read_channel, 2, 5)
     out[2] = temp0;
     out[3] = temp1;
     out[4] = temp2;
+    return STATUS_SUCCESS;
+}
+
+
+/// Read the hardware's TSOD-presence masks for the two memory controllers.
+/// This allows the consumer to distinguish an empty slot's reset/default
+/// DIMM_TEMP value (0x55 / 85 C) from a slot equipped with a TSOD sensor.
+///
+/// @param in Unused
+/// @param in_size Must be 0
+/// @param out[0] Raw SMBCNTL from device 19 function 0; TSOD_PRESENT is bits 6:0
+/// @param out[1] Raw SMBCNTL from device 22 function 0; TSOD_PRESENT is bits 6:0
+/// @param out_size Must be 2
+/// @return An NTSTATUS
+DEFINE_IOCTL_SIZED(ioctl_read_tsod_presence, 0, 2)
+{
+    if (g_uncore_bus < 0)
+        return STATUS_NOT_SUPPORTED;
+
+    new controller0 = 0;
+    new NTSTATUS:status = pci_config_read_dword(
+        g_uncore_bus, 19, 0, REG_SMBCNTL, controller0);
+    if (!NT_SUCCESS(status))
+        return status;
+
+    new controller1 = 0;
+    status = pci_config_read_dword(
+        g_uncore_bus, 22, 0, REG_SMBCNTL, controller1);
+    if (!NT_SUCCESS(status))
+        return status;
+
+    out[0] = controller0;
+    out[1] = controller1;
     return STATUS_SUCCESS;
 }
 
