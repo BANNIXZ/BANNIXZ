@@ -105,7 +105,7 @@ DEFINE_IOCTL_SIZED(ioctl_read_channel, 2, 5)
 ///
 /// @param in Unused
 /// @param in_size Must be 0
-/// @param out[0] Module ABI magic ("XEON E5v4 TMP")
+/// @param out[0] Module ABI magic ("XEONE5v4")
 /// @param out[1] PCI bus number used by the documented register map (1)
 /// @param out_size Must be 2
 /// @return An NTSTATUS
