@@ -155,3 +155,4 @@ function SidebarComponent({ activePage, sidebarCompact, onToggleCompact, onNavig
       </aside>
   );
 }
+export const Sidebar = memo(SidebarComponent);
