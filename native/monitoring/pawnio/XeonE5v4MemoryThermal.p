@@ -19,7 +19,6 @@
 #define PCU_FUNCTION 0
 #define MEM_TRML_TEMPERATURE_REPORT 0x60
 
-new g_report = 0;
 
 NTSTATUS:main()
 {
