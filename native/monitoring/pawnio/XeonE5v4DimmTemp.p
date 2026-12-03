@@ -21,8 +21,45 @@
 
 #include <pawnio.inc>
 
-#define XEON_E5V4_BUS 1
 #define XEON_VENDOR_INTEL 0x8086
+#define UBOX_DEVICE 16
+#define UBOX_FUNCTION 7
+#define REG_CPUBUSNO 0xD0
+
+// Intel labels uncore registers as "Bus 1", but the numeric bus is
+// CPUBUSNO1, programmed by BIOS and potentially different from 1.
+new g_uncore_bus = -1;
+new g_ubox_pci_id = 0;
+
+bool:find_uncore_bus()
+{
+    // Discover the UBOX at its fixed device/function slot on the processor's
+    // uncore bus. A one-time read-only scan avoids assuming bus number 1.
+    for (new candidate_bus = 0; candidate_bus < 256; candidate_bus++)
+    {
+        new pci_id = 0;
+        new NTSTATUS:status = pci_config_read_dword(
+            candidate_bus, UBOX_DEVICE, UBOX_FUNCTION, REG_VENDOR_DEVICE, pci_id);
+        if (!NT_SUCCESS(status) || (pci_id & 0xFFFF) != XEON_VENDOR_INTEL)
+            continue;
+
+        new bus_config = 0;
+        status = pci_config_read_dword(
+            candidate_bus, UBOX_DEVICE, UBOX_FUNCTION, REG_CPUBUSNO, bus_config);
+        if (!NT_SUCCESS(status) || (bus_config & 0x80000000) == 0)
+            continue;
+
+        new programmed_bus = (bus_config >> 8) & 0xFF;
+        if (programmed_bus != candidate_bus)
+            continue;
+
+        g_uncore_bus = programmed_bus;
+        g_ubox_pci_id = pci_id;
+        return true;
+    }
+
+    return false;
+}
 
 #define REG_VENDOR_DEVICE 0x00
 #define REG_CHN_TEMP_CFG  0x108
@@ -62,7 +99,7 @@ DEFINE_IOCTL_SIZED(ioctl_read_channel, 2, 5)
 
     new pci_id = 0;
     new NTSTATUS:status = pci_config_read_dword(
-        XEON_E5V4_BUS, device, function, REG_VENDOR_DEVICE, pci_id);
+        g_uncore_bus, device, function, REG_VENDOR_DEVICE, pci_id);
     if (!NT_SUCCESS(status))
         return status;
 
@@ -71,25 +108,25 @@ DEFINE_IOCTL_SIZED(ioctl_read_channel, 2, 5)
 
     new channel_config = 0;
     status = pci_config_read_dword(
-        XEON_E5V4_BUS, device, function, REG_CHN_TEMP_CFG, channel_config);
+        g_uncore_bus, device, function, REG_CHN_TEMP_CFG, channel_config);
     if (!NT_SUCCESS(status))
         return status;
 
     new temp0 = 0;
     status = pci_config_read_dword(
-        XEON_E5V4_BUS, device, function, REG_DIMMTEMPSTAT0, temp0);
+        g_uncore_bus, device, function, REG_DIMMTEMPSTAT0, temp0);
     if (!NT_SUCCESS(status))
         return status;
 
     new temp1 = 0;
     status = pci_config_read_dword(
-        XEON_E5V4_BUS, device, function, REG_DIMMTEMPSTAT1, temp1);
+        g_uncore_bus, device, function, REG_DIMMTEMPSTAT1, temp1);
     if (!NT_SUCCESS(status))
         return status;
 
     new temp2 = 0;
     status = pci_config_read_dword(
-        XEON_E5V4_BUS, device, function, REG_DIMMTEMPSTAT2, temp2);
+        g_uncore_bus, device, function, REG_DIMMTEMPSTAT2, temp2);
     if (!NT_SUCCESS(status))
         return status;
 
@@ -106,19 +143,27 @@ DEFINE_IOCTL_SIZED(ioctl_read_channel, 2, 5)
 /// @param in Unused
 /// @param in_size Must be 0
 /// @param out[0] Module ABI magic ("XEONE5v4")
-/// @param out[1] PCI bus number used by the documented register map (1)
-/// @param out_size Must be 2
+/// @param out[1] Discovered numeric CPUBUSNO1 value
+/// @param out[2] UBOX PCI vendor/device ID
+/// @param out_size Must be 3
 /// @return An NTSTATUS
-DEFINE_IOCTL_SIZED(ioctl_identity, 0, 2)
+DEFINE_IOCTL_SIZED(ioctl_identity, 0, 3)
 {
+    if (g_uncore_bus < 0)
+        return STATUS_NOT_SUPPORTED;
+
     out[0] = 0x58454F4E45357634; // "XEONE5v4"
-    out[1] = XEON_E5V4_BUS;
+    out[1] = g_uncore_bus;
+    out[2] = g_ubox_pci_id;
     return STATUS_SUCCESS;
 }
 
 NTSTATUS:main()
 {
     if (get_arch() != ARCH_X64)
+        return STATUS_NOT_SUPPORTED;
+
+    if (!find_uncore_bus())
         return STATUS_NOT_SUPPORTED;
 
     return STATUS_SUCCESS;
