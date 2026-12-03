@@ -16,7 +16,7 @@ jobs:
       image: oraclelinux:9
     steps:
       - name: Install git
-        run: dnf install -yq git
+        run: dnf install -yq git curl unzip
 
       - name: Checkout XEON HUB
         uses: actions/checkout@v4
@@ -36,6 +36,24 @@ jobs:
           pawncc native/monitoring/pawnio/XeonE5v4MemoryThermal.p '-ipawnio-sdk/include' '-C64' '-;+' '-(+' '-p'
           test -s XeonE5v4MemoryThermal.amx
           cp XeonE5v4MemoryThermal.amx build/pawnio/
+
+      - name: Download official signed SMBus I801 module
+        run: |
+          mkdir -p build/pawnio-signed
+          curl -fL "https://github.com/namazso/PawnIO.Modules/releases/download/0.2.11/release_0_2_11.zip" -o build/pawnio-modules.zip
+          unzip -q build/pawnio-modules.zip -d build/pawnio-modules
+          module="$(find build/pawnio-modules -type f -iname 'SmbusI801.bin' -print -quit)"
+          test -n "$module"
+          cp "$module" build/pawnio-signed/SmbusI801.bin
+          sha256sum build/pawnio-signed/SmbusI801.bin
+
+      - name: Upload official signed SMBus module
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-pawnio-smbusi801-0.2.11
+          path: build/pawnio-signed/SmbusI801.bin
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload compiled module
         uses: actions/upload-artifact@v4
