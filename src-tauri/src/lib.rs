@@ -325,6 +325,60 @@ fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
     result
 }
 
+#[derive(Clone, Deserialize)]
+struct HardwareTemperatures {
+    cpu_temperature_celsius: Option<f64>,
+    ram_temperature_celsius: Option<f64>,
+}
+
+static HARDWARE_TEMPERATURE_CACHE: OnceLock<
+    Mutex<(Option<Instant>, Option<HardwareTemperatures>)>
+> = OnceLock::new();
+
+fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> {
+    let cache = HARDWARE_TEMPERATURE_CACHE.get_or_init(|| Mutex::new((None, None)));
+    let mut state = cache.lock().ok()?;
+
+    if let Some(last_update) = state.0 {
+        if last_update.elapsed() < Duration::from_millis(2500) {
+            return state.1.clone();
+        }
+    }
+
+    let mut candidates = Vec::<PathBuf>::new();
+
+    if let Ok(executable) = std::env::current_exe() {
+        if let Some(directory) = executable.parent() {
+            candidates.push(directory.join("hardware_sensors.exe"));
+        }
+    }
+
+    if let Ok(resource_dir) = app.path().resource_dir() {
+        candidates.push(resource_dir.join("hardware_sensors.exe"));
+    }
+
+    let result = candidates.into_iter().find_map(|path| {
+        if !path.is_file() {
+            return None;
+        }
+
+        let output = Command::new(path)
+            .creation_flags(0x08000000)
+            .output()
+            .ok()?;
+
+        if !output.status.success() {
+            return None;
+        }
+
+        serde_json::from_slice::<HardwareTemperatures>(&output.stdout).ok()
+    });
+
+    state.0 = Some(Instant::now());
+    state.1 = result.clone();
+    result
+}
+
 fn apply_nvidia_metrics(native: &mut NativeMetrics, gpu: NvidiaMetrics) {
     native.gpu_valid = 1;
 
@@ -378,6 +432,22 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
 
     if let Some(gpu) = query_nvidia_metrics(&app) {
         apply_nvidia_metrics(&mut native, gpu);
+    }
+
+    if let Some(temperatures) = query_hardware_temperatures(&app) {
+        if let Some(value) = temperatures.cpu_temperature_celsius {
+            if value.is_finite() && (-20.0..=150.0).contains(&value) {
+                native.cpu_temperature_celsius = value;
+                native.cpu_temperature_valid = 1;
+            }
+        }
+
+        if let Some(value) = temperatures.ram_temperature_celsius {
+            if value.is_finite() && (-20.0..=150.0).contains(&value) {
+                native.ram_temperature_celsius = value;
+                native.ram_temperature_valid = 1;
+            }
+        }
     }
 
     let disk_valid = native.disk_valid != 0 && native.disk_total_bytes > 0;
