@@ -59,7 +59,7 @@ static (double? CpuTemperature, double? RamTemperature, double? DiskTemperature)
         .Select(value => value!.Value)
         .ToArray();
 
-    double? intelImcRamTemperature = PawnIoMemoryThermal.TryReadAverageTemperatureCelsius();
+    double? dimmRamTemperature = PawnIoMemoryThermal.TryReadMaximumTemperatureCelsius();
     double? ramTemperature = intelImcRamTemperature
         ?? (ramTemperatures.Length > 0 ? Math.Round(ramTemperatures.Average(), 1) : null);
 
