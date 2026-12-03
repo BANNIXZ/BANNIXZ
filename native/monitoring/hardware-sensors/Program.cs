@@ -115,12 +115,12 @@ try
 
             try
             {
-                var temperatures = ReadTemperatureSnapshot(computer);
+                var sample = ReadTemperatureSnapshot(computer);
                 Console.WriteLine(JsonSerializer.Serialize(new
                 {
-                    cpu_temperature_celsius = temperatures.CpuTemperature,
-                    ram_temperature_celsius = temperatures.RamTemperature,
-                    disk_temperature_celsius = temperatures.DiskTemperature
+                    cpu_temperature_celsius = sample.CpuTemperature,
+                    ram_temperature_celsius = sample.RamTemperature,
+                    disk_temperature_celsius = sample.DiskTemperature
                 }));
             }
             catch (Exception exception)
