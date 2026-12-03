@@ -10,7 +10,13 @@ using the PCH I801 SMBus controller and without issuing SMBus transactions.
 Source: Intel Xeon Processor E5 v4 Product Family Datasheet, Volume Two:
 Registers, document 333810-002US (June 2016).
 
-- iMC channel functions: PCI bus 1, devices 20, 21, 23, functions 0 and 1.
+- iMC channel functions: logical uncore bus `CPUBUSNO1`, devices 20, 21, 23,
+  functions 0 and 1.
+- The numeric value of `CPUBUSNO1` is BIOS-programmed and is not guaranteed
+  to be PCI bus number 1. The module discovers it by scanning the UBOX
+  function at device 16, function 7, reading its `CPUBUSNO` register at
+  offset `0xD0`, and accepting only a candidate whose valid bit (31) is set
+  and whose `CPUBUSNO1` field (bits 15:8) matches the candidate bus.
 - `CHN_TEMP_CFG`: offset `0x108`; bit 29 selects the source feeding the
   temperature status byte:
   - 0: `PCODE_TEMP_OUTPUT`
