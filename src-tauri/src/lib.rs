@@ -2,8 +2,9 @@ use serde::{Deserialize, Serialize};
 use std::{
     ffi::{c_char, c_void},
     path::PathBuf,
-    process::Command,
-    sync::{atomic::{AtomicU64, Ordering}, OnceLock, RwLock},
+    process::{Child, ChildStdin, ChildStdout, Command, Stdio},
+    io::{BufRead, BufReader, Write},
+    sync::{atomic::{AtomicU64, Ordering}, Mutex, OnceLock, RwLock},
     thread,
     time::{Duration, Instant},
 };
@@ -326,7 +327,22 @@ struct HardwareTemperatures {
     disk_temperature_celsius: Option<f64>,
 }
 
-fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> {
+struct HardwareSensorWorker {
+    child: Child,
+    stdin: ChildStdin,
+    stdout: BufReader<ChildStdout>,
+}
+
+impl Drop for HardwareSensorWorker {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+static HARDWARE_SENSOR_WORKER: OnceLock<Mutex<Option<HardwareSensorWorker>>> = OnceLock::new();
+
+fn start_hardware_sensor_worker(app: &AppHandle) -> Option<HardwareSensorWorker> {
     let mut candidates = Vec::<PathBuf>::new();
 
     if let Ok(executable) = std::env::current_exe() {
@@ -339,24 +355,78 @@ fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> 
         candidates.push(resource_dir.join("hardware_sensors.exe"));
     }
 
-    let result = candidates.into_iter().find_map(|path| {
+    for path in candidates {
         if !path.is_file() {
-            return None;
+            continue;
         }
 
-        let output = Command::new(path)
+        let mut child = match Command::new(path)
+            .arg("--server")
             .creation_flags(0x08000000)
-            .output()
-            .ok()?;
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            Ok(child) => child,
+            Err(error) => {
+                eprintln!("[XEON] Could not start persistent hardware sensor helper: {error}");
+                continue;
+            }
+        };
 
-        if !output.status.success() {
-            return None;
+        let stdin = child.stdin.take()?;
+        let stdout = child.stdout.take()?;
+
+        return Some(HardwareSensorWorker {
+            child,
+            stdin,
+            stdout: BufReader::new(stdout),
+        });
+    }
+
+    None
+}
+
+fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> {
+    let worker_lock = HARDWARE_SENSOR_WORKER.get_or_init(|| Mutex::new(None));
+    let mut guard = worker_lock.lock().ok()?;
+
+    let worker_exited = match guard.as_mut() {
+        Some(worker) => worker.child.try_wait().ok().flatten().is_some(),
+        None => true,
+    };
+
+    if worker_exited {
+        *guard = start_hardware_sensor_worker(app);
+    }
+
+    let result = {
+        let worker = guard.as_mut()?;
+        worker.stdin.write_all(b"sample\n")
+            .and_then(|_| worker.stdin.flush())
+            .and_then(|_| {
+                let mut line = String::new();
+                let bytes = worker.stdout.read_line(&mut line)?;
+                if bytes == 0 {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::UnexpectedEof,
+                        "Hardware sensor helper closed its output",
+                    ));
+                }
+                serde_json::from_str::<HardwareTemperatures>(&line)
+                    .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+            })
+    };
+
+    match result {
+        Ok(temperatures) => Some(temperatures),
+        Err(error) => {
+            eprintln!("[XEON] Persistent hardware sensor helper failed: {error}");
+            *guard = None;
+            None
         }
-
-        serde_json::from_slice::<HardwareTemperatures>(&output.stdout).ok()
-    });
-
-    result
+    }
 }
 
 
