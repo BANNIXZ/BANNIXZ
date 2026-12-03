@@ -12,7 +12,6 @@
 #include <Pdh.h>
 #include <PdhMsg.h>
 #include <iphlpapi.h>
-#include <netioapi.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -196,74 +195,114 @@ void keep_recent_network_sample(XeonMetrics* metrics, ULONGLONG now) {
 
 void collect_network(XeonMetrics* metrics) {
     const ULONGLONG now = GetTickCount64();
-    PMIB_IF_TABLE2 table = nullptr;
 
-    if (GetIfTable2(&table) != NO_ERROR || table == nullptr) {
+    // Enumerate adapters with GetAdaptersAddresses, then query each adapter's
+    // 64-bit counters with GetIfEntry2. This avoids MIB_IF_TABLE2 and works
+    // with Windows SDKs that expose MIB_IF_ROW2 but not the table typedef.
+    ULONG bufferSize = 16 * 1024;
+    std::vector<unsigned char> adapterBuffer(bufferSize);
+
+    ULONG result = GetAdaptersAddresses(
+        AF_UNSPEC,
+        GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
+        nullptr,
+        reinterpret_cast<PIP_ADAPTER_ADDRESSES>(adapterBuffer.data()),
+        &bufferSize);
+
+    if (result == ERROR_BUFFER_OVERFLOW) {
+        adapterBuffer.resize(bufferSize);
+        result = GetAdaptersAddresses(
+            AF_UNSPEC,
+            GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
+            nullptr,
+            reinterpret_cast<PIP_ADAPTER_ADDRESSES>(adapterBuffer.data()),
+            &bufferSize);
+    }
+
+    if (result != NO_ERROR) {
         keep_recent_network_sample(metrics, now);
         return;
     }
 
-    const MIB_IF_ROW2* selected = nullptr;
-    const MIB_IF_ROW2* previous = nullptr;
+    MIB_IF_ROW2 selected{};
+    std::wstring selectedName;
+    bool hasSelected = false;
+    bool hasPrevious = false;
     std::uint64_t highestTraffic = 0;
     std::uint64_t highestPhysicalTraffic = 0;
 
-    for (ULONG i = 0; i < table->NumEntries; ++i) {
-        const MIB_IF_ROW2& row = table->Table[i];
+    auto* adapter = reinterpret_cast<PIP_ADAPTER_ADDRESSES>(adapterBuffer.data());
+    for (; adapter != nullptr; adapter = adapter->Next) {
+        if (adapter->OperStatus != IfOperStatusUp ||
+            adapter->IfType == IF_TYPE_SOFTWARE_LOOPBACK ||
+            adapter->IfType == IF_TYPE_TUNNEL) {
+            continue;
+        }
 
-        if (row.OperStatus != IfOperStatusUp ||
+        const NET_IFINDEX index =
+            adapter->IfIndex != 0 ? adapter->IfIndex : adapter->Ipv6IfIndex;
+        if (index == 0)
+            continue;
+
+        MIB_IF_ROW2 row{};
+        row.InterfaceIndex = index;
+        if (GetIfEntry2(&row) != NO_ERROR ||
+            row.OperStatus != IfOperStatusUp ||
             row.Type == IF_TYPE_SOFTWARE_LOOPBACK ||
             row.Type == IF_TYPE_TUNNEL) {
             continue;
         }
 
-        // Keep the current interface while it remains up. This prevents
-        // adapter hopping when a VPN or virtual adapter reports more traffic.
-        if (g_networkInitialized && row.InterfaceIndex == g_lastNetworkIndex) {
-            previous = &row;
+        const std::uint64_t traffic = row.InOctets + row.OutOctets;
+        const bool hardware =
+            row.InterfaceAndOperStatusFlags.HardwareInterface != FALSE;
+
+        const wchar_t* name = adapter->FriendlyName;
+        if (!name || name[0] == L'\0')
+            name = row.Alias[0] != L'\0' ? row.Alias : row.Description;
+
+        // Prefer the previously selected adapter while it remains available.
+        if (g_networkInitialized && index == g_lastNetworkIndex) {
+            selected = row;
+            selectedName = name ? name : L"";
+            hasSelected = true;
+            hasPrevious = true;
             break;
         }
 
-        const std::uint64_t traffic = row.InOctets + row.OutOctets;
-        const bool hardware = row.InterfaceAndOperStatusFlags.HardwareInterface != FALSE;
-
-        if (!selected ||
+        if (!hasSelected ||
             (hardware && highestPhysicalTraffic == 0) ||
             (hardware && traffic > highestPhysicalTraffic) ||
             (!hardware && highestPhysicalTraffic == 0 && traffic > highestTraffic)) {
-            selected = &row;
+            selected = row;
+            selectedName = name ? name : L"";
+            hasSelected = true;
             highestTraffic = traffic;
-            if (hardware) highestPhysicalTraffic = traffic == 0 ? 1 : traffic;
+            if (hardware)
+                highestPhysicalTraffic = traffic == 0 ? 1 : traffic;
         }
     }
 
-    if (previous) {
-        selected = previous;
-    }
+    (void)hasPrevious;
 
-    if (!selected) {
-        FreeMibTable(table);
+    if (!hasSelected) {
         keep_recent_network_sample(metrics, now);
         return;
     }
 
-    const std::uint64_t currentIn = selected->InOctets;
-    const std::uint64_t currentOut = selected->OutOctets;
-    const NET_IFINDEX currentIndex = selected->InterfaceIndex;
+    const std::uint64_t currentIn = selected.InOctets;
+    const std::uint64_t currentOut = selected.OutOctets;
+    const NET_IFINDEX currentIndex = selected.InterfaceIndex;
 
-    const wchar_t* adapterName =
-        selected->Alias[0] != L'\0' ? selected->Alias : selected->Description;
-
-    if (adapterName && adapterName[0] != L'\0') {
+    if (!selectedName.empty()) {
         wcsncpy_s(g_lastNetworkAdapterName,
                   _countof(g_lastNetworkAdapterName),
-                  adapterName, _TRUNCATE);
+                  selectedName.c_str(), _TRUNCATE);
         wcsncpy_s(metrics->network_adapter_name,
                   _countof(metrics->network_adapter_name),
-                  adapterName, _TRUNCATE);
+                  selectedName.c_str(), _TRUNCATE);
     }
 
-    bool haveSpeedSample = false;
     if (!g_networkInitialized || currentIndex != g_lastNetworkIndex ||
         currentIn < g_lastNetworkIn || currentOut < g_lastNetworkOut) {
         g_totalNetworkIn = currentIn;
@@ -282,7 +321,6 @@ void collect_network(XeonMetrics* metrics) {
             metrics->network_upload_bytes_per_sec =
                 static_cast<double>(deltaOut) / seconds;
             metrics->network_speed_valid = 1;
-            haveSpeedSample = true;
         }
     } else {
         g_totalNetworkIn = currentIn;
@@ -299,9 +337,6 @@ void collect_network(XeonMetrics* metrics) {
     g_lastNetworkTime = now;
     g_lastNetworkSuccessTime = now;
     g_networkInitialized = true;
-
-    (void)haveSpeedSample;
-    FreeMibTable(table);
 }
 
 void collect_gpu(XeonMetrics* metrics) {
