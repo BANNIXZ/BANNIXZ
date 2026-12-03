@@ -6,7 +6,6 @@ fn main() {
     println!("cargo:rerun-if-changed=../native/monitoring/CMakeLists.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/src/monitoring.cpp");
     println!("cargo:rerun-if-changed=../native/monitoring/include/monitoring.h");
-    println!("cargo:rerun-if-changed=../native/monitoring/python/nvidia_metrics.py");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/HardwareSensors.csproj");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/Program.cs");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/PawnIoMemoryThermal.cs");
