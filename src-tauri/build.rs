@@ -11,6 +11,8 @@ fn main() {
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/Program.cs");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/PawnIoMemoryThermal.cs");
     println!("cargo:rerun-if-changed=../native/monitoring/pawnio/SmbusI801.bin");
+    println!("cargo:rerun-if-changed=../native/monitoring/pawnio/COPYING");
+    println!("cargo:rerun-if-changed=../native/monitoring/pawnio/UPSTREAM.md");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/README.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/THIRD-PARTY-NOTICES.txt");
@@ -112,7 +114,16 @@ fn main() {
                 });
             }
 
-            println!("cargo:warning=XEON CPU/RAM temperature helper built and staged");
+            let pawnio_notice_dir = manifest_dir.join("../native/monitoring/pawnio");
+            for name in ["COPYING", "UPSTREAM.md"] {
+                let source = pawnio_notice_dir.join(name);
+                let destination = bundle_helper.parent().unwrap().join(name);
+                fs::copy(&source, &destination).unwrap_or_else(|error| {
+                    panic!("Failed to stage PawnIO notice {}: {}", name, error)
+                });
+            }
+
+            println!("cargo:warning=XEON hardware sensor helper built and staged");
         }
         Ok(status) => {
             panic!("dotnet publish for XEON hardware sensors failed with status {}", status);
