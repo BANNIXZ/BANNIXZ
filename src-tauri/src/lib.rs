@@ -280,9 +280,6 @@ struct NvidiaMetrics {
     temperature_celsius: Option<f64>,
 }
 
-static NVIDIA_CACHE: OnceLock<Mutex<(Option<Instant>, Option<NvidiaMetrics>)>> =
-    OnceLock::new();
-
 fn run_nvidia_helper(program: &str, launcher: bool, script: &std::path::Path) -> Option<NvidiaMetrics> {
     let mut command = Command::new(program);
     if launcher {
@@ -302,15 +299,6 @@ fn run_nvidia_helper(program: &str, launcher: bool, script: &std::path::Path) ->
 }
 
 fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
-    let cache = NVIDIA_CACHE.get_or_init(|| Mutex::new((None, None)));
-    let mut state = cache.lock().ok()?;
-
-    if let Some(last_update) = state.0 {
-        if last_update.elapsed() < metrics_refresh_interval() {
-            return state.1.clone();
-        }
-    }
-
     let dev_script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../native/monitoring/python/nvidia_metrics.py");
     let bundled_script = app.path().resource_dir()
@@ -328,8 +316,6 @@ fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
         None
     };
 
-    state.0 = Some(Instant::now());
-    state.1 = result.clone();
     result
 }
 
@@ -340,20 +326,7 @@ struct HardwareTemperatures {
     disk_temperature_celsius: Option<f64>,
 }
 
-static HARDWARE_TEMPERATURE_CACHE: OnceLock<
-    Mutex<(Option<Instant>, Option<HardwareTemperatures>)>
-> = OnceLock::new();
-
 fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> {
-    let cache = HARDWARE_TEMPERATURE_CACHE.get_or_init(|| Mutex::new((None, None)));
-    let mut state = cache.lock().ok()?;
-
-    if let Some(last_update) = state.0 {
-        if last_update.elapsed() < metrics_refresh_interval() {
-            return state.1.clone();
-        }
-    }
-
     let mut candidates = Vec::<PathBuf>::new();
 
     if let Ok(executable) = std::env::current_exe() {
@@ -383,8 +356,6 @@ fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> 
         serde_json::from_slice::<HardwareTemperatures>(&output.stdout).ok()
     });
 
-    state.0 = Some(Instant::now());
-    state.1 = result.clone();
     result
 }
 
