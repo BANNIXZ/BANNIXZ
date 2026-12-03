@@ -1,13 +1,13 @@
 # ⚡ XEON HUB
 
-![Version](https://img.shields.io/badge/version-v2.1.0-ffb454?style=for-the-badge&logo=windows&logoColor=111111)
+![Version](https://img.shields.io/badge/version-v2.1-ffb454?style=for-the-badge&logo=windows&logoColor=111111)
 ![Platform](https://img.shields.io/badge/platform-Windows-70b8ff?style=for-the-badge&logo=windows&logoColor=111111)
 ![Status](https://img.shields.io/badge/status-active%20development-70d9a1?style=for-the-badge)
 ![Architecture](https://img.shields.io/badge/architecture-React%20%7C%20Rust%20%7C%20C%2B%2B-a98aff?style=for-the-badge)
 
 **XEON HUB** — персональный центр управления Windows: мониторинг оборудования, системные инструменты и настраиваемая рабочая среда в одном приложении.
 
-> **Текущий релиз: v2.1.0 · IRON CORE**  
+> **Текущий релиз: v2.1 · IRON CORE**  
 > Фокус этапа — достоверный мониторинг, стабильный сбор показателей и оптимизация ядра.
 
 ## ✨ Возможности
@@ -53,11 +53,11 @@ npm run tauri build
 
 | Версия | Кодовое имя | Направление |
 |---|---|---|
-| **v2.1.0** | **IRON CORE** | Базовый мониторинг и системное ядро |
-| **v2.2.0** | **SENTINEL** | Диагностика датчиков и оборудования |
-| **v2.3.0** | **PULSE** | Оптимизация и профили производительности |
-| **v2.4.0** | **APEX** | Расширенные инструменты и автоматизация |
-| **v3.0.0** | **NEXUS** | Крупное обновление архитектуры и модулей |
+| **v2.1** | **IRON CORE** | Базовый мониторинг и системное ядро |
+| **v2.2** | **SENTINEL** | Диагностика датчиков и оборудования |
+| **v2.3** | **PULSE** | Оптимизация и профили производительности |
+| **v2.4** | **APEX** | Расширенные инструменты и автоматизация |
+| **v3.0** | **NEXUS** | Крупное обновление архитектуры и модулей |
 
 Подробная история находится в [CHANGELOG.md](./CHANGELOG.md), а в приложении — в разделе **«Журнал обновлений»**.
 
