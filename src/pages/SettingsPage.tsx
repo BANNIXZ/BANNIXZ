@@ -398,4 +398,4 @@ function SettingsPageComponent(props: Props) {
     </div>
   );
 }
-
+export const SettingsPage = memo(SettingsPageComponent);
