@@ -1,3 +1,5 @@
+mod power_profiles;
+
 use serde::{Deserialize, Serialize};
 use std::{
     ffi::{c_char, c_void},
@@ -577,6 +579,25 @@ where
         .expect("Failed to start XEON metrics worker");
 }
 
+// External collectors have a stable cadence. The UI can request 500 ms
+// native metrics without launching Python or polling sensor buses that often.
+fn spawn_fixed_worker<F>(name: &'static str, interval: Duration, mut work: F)
+where
+    F: FnMut() + Send + 'static,
+{
+    thread::Builder::new()
+        .name(name.to_string())
+        .spawn(move || loop {
+            let cycle_started = Instant::now();
+            work();
+            let remaining = interval.saturating_sub(cycle_started.elapsed());
+            if !remaining.is_zero() {
+                thread::sleep(remaining);
+            }
+        })
+        .expect("Failed to start XEON background worker");
+}
+
 fn update_native_cache(snapshot: SystemMetrics) {
     if let Some(cache) = METRICS_CACHE.get() {
         if let Ok(mut guard) = cache.write() {
@@ -673,14 +694,14 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
         });
 
         let gpu_app = app.clone();
-        spawn_metrics_worker("xeon-gpu-metrics", move || {
+        spawn_fixed_worker("xeon-gpu-metrics", Duration::from_secs(1), move || {
             if let Some(gpu) = query_nvidia_metrics(&gpu_app) {
                 update_gpu_cache(gpu);
             }
         });
 
         let temperature_app = app.clone();
-        spawn_metrics_worker("xeon-temperature-metrics", move || {
+        spawn_fixed_worker("xeon-temperature-metrics", Duration::from_secs(2), move || {
             let temperatures = query_hardware_temperatures(&temperature_app)
                 .unwrap_or_default();
             update_temperature_cache(temperatures);
@@ -707,7 +728,14 @@ fn greet(name: &str) -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet, get_system_metrics, set_metrics_refresh_interval])
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            get_system_metrics,
+            set_metrics_refresh_interval,
+            power_profiles::get_windows_power_profile_status,
+            power_profiles::apply_windows_power_profile,
+            power_profiles::restore_original_windows_power_profile
+        ])
         .run(tauri::generate_context!())
         .expect("error while running XEON HUB");
 }
