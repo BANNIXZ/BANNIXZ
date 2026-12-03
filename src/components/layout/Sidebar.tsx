@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { motion } from "framer-motion";
 import {
   ChevronDown,
@@ -19,7 +20,7 @@ type SidebarProps = {
   onNavigate: (page: PageId) => void;
 };
 
-export function Sidebar({ activePage, sidebarCompact, onToggleCompact, onNavigate }: SidebarProps) {
+function SidebarComponent({ activePage, sidebarCompact, onToggleCompact, onNavigate }: SidebarProps) {
   return (
       <aside className="sidebar">
         <div className="brand">
