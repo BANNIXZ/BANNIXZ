@@ -41,6 +41,8 @@ npm ci
 npm run tauri dev
 ```
 
+Для production-сборки и передачи готового Setup на другой компьютер см. [инструкцию по сборке и распространению](./docs/BUILD_AND_SHARE.md).
+
 Для production-сборки:
 
 ```powershell
