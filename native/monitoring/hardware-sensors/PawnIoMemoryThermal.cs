@@ -78,7 +78,9 @@ internal static class PawnIoMemoryThermal
 
             lastDiagnostics = moduleLoaded
                 ? $"module_loaded_bytes_{module.Length}_returned_{loadedBytes}"
-                : $"module_load_failed_win32_{Marshal.GetLastWin32Error()}";
+                : Marshal.GetLastWin32Error() == 87
+                    ? "custom_module_rejected_win32_87_unsigned_or_invalid_signature_blob"
+                    : $"module_load_failed_win32_{Marshal.GetLastWin32Error()}";
             return moduleLoaded;
         }
         catch (Exception exception)
