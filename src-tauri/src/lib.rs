@@ -3,7 +3,8 @@ use std::{
     ffi::{c_char, c_void},
     path::PathBuf,
     process::Command,
-    sync::{Mutex, OnceLock},
+    sync::{Mutex, OnceLock, RwLock},
+    thread,
     time::{Duration, Instant},
 };
 use std::os::windows::{ffi::OsStrExt, process::CommandExt};
@@ -187,7 +188,7 @@ fn load_native_api(app: &AppHandle) -> Result<&'static NativeApi, String> {
         .map_err(|error| error.clone())
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 struct SystemMetrics {
     cpu_usage_percent: Option<f64>,
     cpu_temperature_celsius: Option<f64>,
@@ -410,9 +411,8 @@ fn apply_nvidia_metrics(native: &mut NativeMetrics, gpu: NvidiaMetrics) {
     }
 }
 
-#[tauri::command]
-fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
-    let api = load_native_api(&app)?;
+fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
+    let api = load_native_api(app)?;
     let mut native = NativeMetrics::default();
 
     let result = unsafe {
@@ -431,11 +431,11 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
         ));
     }
 
-    if let Some(gpu) = query_nvidia_metrics(&app) {
+    if let Some(gpu) = query_nvidia_metrics(app) {
         apply_nvidia_metrics(&mut native, gpu);
     }
 
-    if let Some(temperatures) = query_hardware_temperatures(&app) {
+    if let Some(temperatures) = query_hardware_temperatures(app) {
         if let Some(value) = temperatures.cpu_temperature_celsius {
             if value.is_finite() && (-20.0..=150.0).contains(&value) {
                 native.cpu_temperature_celsius = value;
@@ -563,6 +563,49 @@ fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
         gpu_temperature_celsius: gpu_temp,
         gpu_temperature_valid: gpu_temp.is_some(),
     })
+}
+
+
+static METRICS_CACHE: OnceLock<RwLock<Option<SystemMetrics>>> = OnceLock::new();
+static METRICS_WORKER_STARTED: OnceLock<()> = OnceLock::new();
+
+#[tauri::command]
+fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
+    let cache = METRICS_CACHE.get_or_init(|| RwLock::new(None));
+
+    // Collect the first sample once so the dashboard has real data immediately.
+    if cache.read().map_err(|_| "Metrics cache is unavailable".to_string())?.is_none() {
+        let first = collect_system_metrics(&app)?;
+        *cache.write().map_err(|_| "Metrics cache is unavailable".to_string())? = Some(first);
+    }
+
+    // Slow sensor APIs and helper processes run on a dedicated worker. The UI
+    // command only reads the latest snapshot and never waits for hardware.
+    METRICS_WORKER_STARTED.get_or_init(|| {
+        let worker_app = app.clone();
+        thread::Builder::new()
+            .name("xeon-metrics-worker".to_string())
+            .spawn(move || loop {
+                match collect_system_metrics(&worker_app) {
+                    Ok(snapshot) => {
+                        if let Some(cache) = METRICS_CACHE.get() {
+                            if let Ok(mut current) = cache.write() {
+                                *current = Some(snapshot);
+                            }
+                        }
+                    }
+                    Err(error) => eprintln!("[XEON] Background metrics refresh failed: {error}"),
+                }
+                thread::sleep(Duration::from_millis(500));
+            })
+            .expect("Failed to start XEON metrics worker");
+    });
+
+    cache
+        .read()
+        .map_err(|_| "Metrics cache is unavailable".to_string())?
+        .clone()
+        .ok_or_else(|| "Metrics are not ready yet".to_string())
 }
 
 #[tauri::command]
