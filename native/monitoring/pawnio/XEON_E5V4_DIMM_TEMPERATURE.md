@@ -58,3 +58,20 @@ known-good sensor report.
 
 
 The Pawn source is compiled by the repository validation workflow; any resulting AMX remains unsigned and is only a build artifact for code review.
+
+## TSOD presence mask
+
+The source also exposes `ioctl_read_tsod_presence`, which reads only
+`SMBCNTL_[0:1]` at offset `0x188` on devices 19 and 22, function 0.
+The low seven bits are documented by Intel as `TSOD_PRESENT`:
+
+- bits 0..2: slots 0..2 of the lower channel (channel 0 or 2)
+- bits 4..6: slots 0..2 of the upper channel (channel 1 or 3)
+- bits 3 and 7 are reserved / must be zero
+
+This mask lets the consumer avoid treating the reset/default `DIMM_TEMP`
+value (`0x55`, 85 °C) of a slot without a TSOD as a live measurement.
+The controller-to-channel and PCI-function-to-physical-slot mapping must be
+confirmed against the platform's memory topology before attaching slot labels.
+The whole `SMBCNTL` DWORD is returned for diagnostics, but XEON HUB only
+interprets bits 6:0 and never writes this register.
