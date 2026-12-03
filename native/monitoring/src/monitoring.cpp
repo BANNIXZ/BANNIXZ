@@ -41,7 +41,7 @@ bool g_diskInitialized = false;
 // NETWORK
 std::uint64_t g_lastNetworkIn = 0;
 std::uint64_t g_lastNetworkOut = 0;
-NET_IFINDEX g_lastNetworkIndex = 0;
+DWORD g_lastNetworkIndex = 0;
 ULONGLONG g_lastNetworkTime = 0;
 ULONGLONG g_lastNetworkSuccessTime = 0;
 std::uint64_t g_totalNetworkIn = 0;
@@ -255,7 +255,7 @@ void collect_network(XeonMetrics* metrics) {
         static_cast<std::uint32_t>(selected->dwInOctets);
     const std::uint64_t currentOut =
         static_cast<std::uint32_t>(selected->dwOutOctets);
-    const NET_IFINDEX currentIndex = selected->dwIndex;
+    const DWORD currentIndex = selected->dwIndex;
 
     if (selected->wszName[0] != L'\0') {
         wcsncpy_s(g_lastNetworkAdapterName,
