@@ -12,7 +12,6 @@
 #include <Pdh.h>
 #include <PdhMsg.h>
 #include <iphlpapi.h>
-#include <netioapi.h>
 
 #include <algorithm>
 #include <cstdint>
