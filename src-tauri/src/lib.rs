@@ -3,7 +3,7 @@ use std::{
     ffi::{c_char, c_void},
     path::PathBuf,
     process::Command,
-    sync::{atomic::{AtomicU64, Ordering}, Mutex, OnceLock, RwLock},
+    sync::{atomic::{AtomicU64, Ordering}, OnceLock, RwLock},
     thread,
     time::{Duration, Instant},
 };
@@ -359,35 +359,6 @@ fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> 
     result
 }
 
-fn apply_nvidia_metrics(native: &mut NativeMetrics, gpu: NvidiaMetrics) {
-    native.gpu_valid = 1;
-
-    for (destination, source) in native.gpu_name.iter_mut().zip(gpu.name.encode_utf16()) {
-        *destination = source;
-    }
-
-    if let Some(usage) = gpu.usage_percent {
-        if usage.is_finite() {
-            native.gpu_usage_percent = usage.clamp(0.0, 100.0);
-            native.gpu_usage_valid = 1;
-        }
-    }
-
-    if let (Some(total), Some(used)) = (gpu.memory_total_bytes, gpu.memory_used_bytes) {
-        if total > 0 {
-            native.gpu_dedicated_memory_total_bytes = total;
-            native.gpu_dedicated_memory_used_bytes = used.min(total);
-            native.gpu_memory_valid = 1;
-        }
-    }
-
-    if let Some(temperature) = gpu.temperature_celsius {
-        if temperature.is_finite() {
-            native.gpu_temperature_celsius = temperature;
-            native.gpu_temperature_valid = 1;
-        }
-    }
-}
 
 fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
     let api = load_native_api(app)?;
