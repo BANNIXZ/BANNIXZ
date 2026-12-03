@@ -395,6 +395,7 @@ fn build_status(store: &StoredPowerProfiles) -> Result<PowerProfileStatus, Strin
     })
 }
 
+#[tauri::command]
 pub fn get_windows_power_profile_status(
     app: AppHandle,
 ) -> Result<PowerProfileStatus, String> {
@@ -402,6 +403,7 @@ pub fn get_windows_power_profile_status(
     build_status(&store)
 }
 
+#[tauri::command]
 pub fn apply_windows_power_profile(
     app: AppHandle,
     profile_id: String,
@@ -416,6 +418,7 @@ pub fn apply_windows_power_profile(
     build_status(&store)
 }
 
+#[tauri::command]
 pub fn restore_original_windows_power_profile(
     app: AppHandle,
 ) -> Result<PowerProfileStatus, String> {
