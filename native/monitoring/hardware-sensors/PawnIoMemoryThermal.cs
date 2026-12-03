@@ -150,7 +150,7 @@ internal static class PawnIoMemoryThermal
 
             controllerVerified = true;
             lastDiagnostics =
-                $"smbusi801_ready_identity_0x{unchecked((ulong)identity[0]):X16}";
+                $"smbusi801_ready_type_0x{unchecked((ulong)identity[0]):X16}_base_0x{unchecked((ulong)identity[1]):X16}_pci_0x{unchecked((ulong)identity[2]):X16}";
             return true;
         }
         catch (Exception exception)
@@ -261,6 +261,7 @@ internal static class PawnIoMemoryThermal
             // word-data response is returned as a little-endian 16-bit word.
             ushort littleEndian = (ushort)(result[0] & 0xFFFF);
             value = (ushort)((littleEndian >> 8) | (littleEndian << 8));
+            lastSmbusError = "none";
             return true;
         }
         catch (Exception exception)
@@ -364,6 +365,7 @@ internal static class PawnIoMemoryThermal
                 return null;
             }
 
+            lastSmbusError = "none";
             double maximum = updated.Max(sensor => sensor.TemperatureCelsius);
             string readings = string.Join(
                 "_",
