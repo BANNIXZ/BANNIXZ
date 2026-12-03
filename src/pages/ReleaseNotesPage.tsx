@@ -87,3 +87,4 @@ function ReleaseNotesPageComponent() {
     </div>
   );
 }
+export const ReleaseNotesPage = memo(ReleaseNotesPageComponent);
