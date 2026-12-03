@@ -6,7 +6,7 @@
 // port-I/O, or MMIO operation.
 //
 // Intel Xeon E5 v4 Datasheet, Vol. 2 (333810-002US):
-//   Bus 1, devices 20/21/23, functions 0/1
+//   logical CPUBUSNO1, devices 20/21/23, functions 0/1
 //   CHN_TEMP_CFG      0x108
 //   DIMMTEMPSTAT[0:2] 0x150, 0x154, 0x158
 //
@@ -25,6 +25,7 @@
 #define UBOX_DEVICE 16
 #define UBOX_FUNCTION 7
 #define REG_CPUBUSNO 0xD0
+#define REG_VENDOR_DEVICE 0x00
 
 // Intel labels uncore registers as "Bus 1", but the numeric bus is
 // CPUBUSNO1, programmed by BIOS and potentially different from 1.
@@ -61,7 +62,6 @@ bool:find_uncore_bus()
     return false;
 }
 
-#define REG_VENDOR_DEVICE 0x00
 #define REG_CHN_TEMP_CFG  0x108
 #define REG_DIMMTEMPSTAT0 0x150
 #define REG_DIMMTEMPSTAT1 0x154
