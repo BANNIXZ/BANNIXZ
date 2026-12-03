@@ -129,7 +129,7 @@ fn main() {
             panic!("dotnet publish for XEON hardware sensors failed with status {}", status);
         }
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            println!("cargo:warning=.NET 8 SDK not found; CPU/RAM temperature helper was skipped");
+            println!("cargo:warning=.NET 8 SDK not found; hardware sensor helper was skipped");
         }
         Err(error) => {
             panic!("Failed to launch dotnet for XEON hardware sensors: {}", error);
