@@ -22,6 +22,7 @@
 #include <pawnio.inc>
 
 #define XEON_VENDOR_INTEL 0x8086
+#define XEON_E5V4_UBOX_DEVICE_ID 0x2F1F
 #define UBOX_DEVICE 16
 #define UBOX_FUNCTION 7
 #define REG_CPUBUSNO 0xD0
@@ -42,7 +43,9 @@ bool:find_uncore_bus()
         new pci_id = 0;
         new NTSTATUS:status = pci_config_read_dword(
             candidate_bus, UBOX_DEVICE, UBOX_FUNCTION, REG_VENDOR_DEVICE, pci_id);
-        if (!NT_SUCCESS(status) || (pci_id & 0xFFFF) != XEON_VENDOR_INTEL)
+        if (!NT_SUCCESS(status)
+            || (pci_id & 0xFFFF) != XEON_VENDOR_INTEL
+            || ((pci_id >> 16) & 0xFFFF) != XEON_E5V4_UBOX_DEVICE_ID)
             continue;
 
         new bus_config = 0;
