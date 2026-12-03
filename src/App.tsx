@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { allNavItems, pageInfo } from "./config/navigation";
@@ -89,32 +89,54 @@ function App() {
   }, []);
 
   // Переход между страницами
-  const openPage = (page: PageId) => {
+  const openPage = useCallback((page: PageId) => {
     setActivePage(page);
     setSearchOpen(false);
     setNotificationsOpen(false);
     setSearchQuery("");
-  };
+  }, []);
 
-  const openFirstSearchResult = () => {
+  const openFirstSearchResult = useCallback(() => {
     if (searchResults.length > 0) {
       openPage(searchResults[0].id);
     }
-  };
+  }, [openPage, searchResults]);
 
-  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const handleSearchKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
       event.preventDefault();
       openFirstSearchResult();
     }
-  };
+  }, [openFirstSearchResult]);
+
+  const toggleSidebarCompact = useCallback(() => {
+    setSidebarCompact((value) => !value);
+  }, []);
+
+  const openSearch = useCallback(() => {
+    setSearchOpen(true);
+    setNotificationsOpen(false);
+  }, []);
+
+  const toggleNotifications = useCallback(() => {
+    setNotificationsOpen((open) => !open);
+    setSearchOpen(false);
+  }, []);
+
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+
+  const appearanceProps = useMemo(() => ({
+    ...appearance,
+    metricsRefreshMode,
+    setMetricsRefreshMode,
+  }), [appearance, metricsRefreshMode]);
 
   return (
     <div className={`app-shell ${sidebarCompact ? "sidebar-compact" : ""}`}>
       <Sidebar
         activePage={activePage}
         sidebarCompact={sidebarCompact}
-        onToggleCompact={() => setSidebarCompact((value) => !value)}
+        onToggleCompact={toggleSidebarCompact}
         onNavigate={openPage}
       />
 
@@ -122,14 +144,8 @@ function App() {
         <Topbar
           title={currentPage.title}
           notificationsOpen={notificationsOpen}
-          onSearchClick={() => {
-            setSearchOpen(true);
-            setNotificationsOpen(false);
-          }}
-          onNotificationsToggle={() => {
-            setNotificationsOpen((open) => !open);
-            setSearchOpen(false);
-          }}
+          onSearchClick={openSearch}
+          onNotificationsToggle={toggleNotifications}
         />
 
         <SearchAndNotifications
@@ -140,7 +156,7 @@ function App() {
           onQueryChange={setSearchQuery}
           onSearchKeyDown={handleSearchKeyDown}
           onNavigate={openPage}
-          onCloseSearch={() => setSearchOpen(false)}
+          onCloseSearch={closeSearch}
         />
 
         <PageContent
@@ -148,11 +164,7 @@ function App() {
           currentPage={currentPage}
           activePageIcon={ActivePageIcon}
           onNavigate={openPage}
-          appearance={{
-            ...appearance,
-            metricsRefreshMode,
-            setMetricsRefreshMode,
-          }}
+          appearance={appearanceProps}
           metrics={metrics}
           metricsError={metricsError}
         />
