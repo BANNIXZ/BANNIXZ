@@ -97,6 +97,7 @@ fn main() {
             for name in [
                 "THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt",
                 "THIRD-PARTY-NOTICES.txt",
+                "README.txt",
             ] {
                 let source = helper_license_dir.join(name);
                 let destination = bundle_helper.parent().unwrap().join(name);
