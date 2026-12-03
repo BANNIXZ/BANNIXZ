@@ -36,7 +36,7 @@ jobs:
         run: |
           pawncc native/monitoring/pawnio/XeonE5v4DimmTemp.p \
             -i/tmp/PawnIO.Modules/include \
-            -C64 -;+ -(+ -p
+            -C64 '-;+' '-(+' -p
 
       - name: Upload unsigned compile artifact for inspection only
         uses: actions/upload-artifact@v4
