@@ -15,6 +15,12 @@ export const navigation: { title: string; items: NavItem[] }[] = [
         description: "Обзор системы и быстрый доступ",
       },
       {
+        id: "updates",
+        label: "Журнал обновлений",
+        icon: History,
+        description: "Версии, изменения и дорожная карта XEON HUB",
+      },
+      {
         id: "monitoring",
         label: "Мониторинг",
         icon: Activity,
