@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - work/monitoring-fix
+      - work/pulse-profiles-installer
     paths:
       - "src/**"
       - "package.json"
