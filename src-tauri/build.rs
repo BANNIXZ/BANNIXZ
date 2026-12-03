@@ -50,7 +50,7 @@ fn main() {
     // OUT_DIR = target/debug/build/<package>/<hash>/out.
     let target_profile_dir = out_dir
         .ancestors()
-        .nth(4)
+        .nth(3)
         .expect("Could not locate Cargo target profile directory");
     let runtime_dll = target_profile_dir.join("xeon_monitoring.dll");
     fs::copy(&dll, &runtime_dll).unwrap_or_else(|error| {
