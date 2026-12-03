@@ -9,6 +9,10 @@ fn main() {
     println!("cargo:rerun-if-changed=../native/monitoring/python/nvidia_metrics.py");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/HardwareSensors.csproj");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/Program.cs");
+    println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/README.txt");
+    println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt");
+    println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/THIRD-PARTY-NOTICES.txt");
+    println!("cargo:rerun-if-env-changed=PATH");
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR is not set"));
     let manifest_dir = PathBuf::from(
