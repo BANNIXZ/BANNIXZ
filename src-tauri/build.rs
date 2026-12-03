@@ -7,6 +7,8 @@ fn main() {
     println!("cargo:rerun-if-changed=../native/monitoring/src/monitoring.cpp");
     println!("cargo:rerun-if-changed=../native/monitoring/include/monitoring.h");
     println!("cargo:rerun-if-changed=../native/monitoring/python/nvidia_metrics.py");
+    println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/HardwareSensors.csproj");
+    println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/Program.cs");
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR is not set"));
     let manifest_dir = PathBuf::from(
@@ -57,6 +59,52 @@ fn main() {
     fs::copy(&dll, &bundle_dll).unwrap_or_else(|error| {
         panic!("Failed to stage bundle DLL at {}: {}", bundle_dll.display(), error)
     });
+
+    // Build the optional local CPU/RAM temperature reader when the .NET 8 SDK is available.
+    // The main application remains buildable without the SDK; temperatures stay unavailable
+    // until this helper has been published.
+    let helper_project = manifest_dir.join("../native/monitoring/hardware-sensors/HardwareSensors.csproj");
+    let helper_out = out_dir.join("hardware-sensors");
+    fs::create_dir_all(&helper_out).expect("Failed to create hardware helper output directory");
+
+    match std::process::Command::new("dotnet")
+        .arg("publish")
+        .arg(&helper_project)
+        .args(["-c", "Release", "-r", "win-x64", "--self-contained", "true"])
+        .args(["-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true"])
+        .arg("-o")
+        .arg(&helper_out)
+        .status()
+    {
+        Ok(status) if status.success() => {
+            let helper_exe = helper_out.join("HardwareSensors.exe");
+            if !helper_exe.is_file() {
+                panic!("Hardware sensor helper publish succeeded but HardwareSensors.exe is missing");
+            }
+
+            let runtime_helper = target_profile_dir.join("hardware_sensors.exe");
+            fs::copy(&helper_exe, &runtime_helper).unwrap_or_else(|error| {
+                panic!("Failed to stage hardware helper beside the app: {}", error)
+            });
+
+            let bundle_helper = manifest_dir
+                .join("../native/monitoring/build/bin/hardware_sensors.exe");
+            fs::copy(&helper_exe, &bundle_helper).unwrap_or_else(|error| {
+                panic!("Failed to stage hardware helper for the installer: {}", error)
+            });
+
+            println!("cargo:warning=XEON CPU/RAM temperature helper built and staged");
+        }
+        Ok(status) => {
+            panic!("dotnet publish for XEON hardware sensors failed with status {}", status);
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            println!("cargo:warning=.NET 8 SDK not found; CPU/RAM temperature helper was skipped");
+        }
+        Err(error) => {
+            panic!("Failed to launch dotnet for XEON hardware sensors: {}", error);
+        }
+    }
 
     println!(
         "cargo:warning=XEON monitoring DLL built from {} and staged to {}",
