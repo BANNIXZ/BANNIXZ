@@ -637,23 +637,24 @@ fn update_temperature_cache(temperatures: HardwareTemperatures) {
     if let Some(cache) = METRICS_CACHE.get() {
         if let Ok(mut guard) = cache.write() {
             if let Some(current) = guard.as_mut() {
-                if let Some(value) = temperatures.cpu_temperature_celsius.filter(|v| v.is_finite() && (-20.0..=150.0).contains(v)) {
-                    current.cpu_temperature_celsius = Some(value);
-                    current.cpu_temperature_valid = true;
-                }
-                if let Some(value) = temperatures.ram_temperature_celsius.filter(|v| v.is_finite() && (-20.0..=150.0).contains(v)) {
-                    current.ram_temperature_celsius = Some(value);
-                    current.ram_temperature_valid = true;
-                }
-                if let Some(value) = temperatures.disk_temperature_celsius.filter(|v| v.is_finite() && (-20.0..=150.0).contains(v)) {
-                    current.disk_temperature_celsius = Some(value);
-                    current.disk_temperature_valid = true;
-                }
+                current.cpu_temperature_celsius = temperatures
+                    .cpu_temperature_celsius
+                    .filter(|v| v.is_finite() && (-20.0..=150.0).contains(v));
+                current.cpu_temperature_valid = current.cpu_temperature_celsius.is_some();
+
+                current.ram_temperature_celsius = temperatures
+                    .ram_temperature_celsius
+                    .filter(|v| v.is_finite() && (-20.0..=150.0).contains(v));
+                current.ram_temperature_valid = current.ram_temperature_celsius.is_some();
+
+                current.disk_temperature_celsius = temperatures
+                    .disk_temperature_celsius
+                    .filter(|v| v.is_finite() && (-20.0..=150.0).contains(v));
+                current.disk_temperature_valid = current.disk_temperature_celsius.is_some();
             }
         }
     }
 }
-
 #[tauri::command]
 fn get_system_metrics(app: AppHandle) -> Result<SystemMetrics, String> {
     let cache = METRICS_CACHE.get_or_init(|| RwLock::new(None));
