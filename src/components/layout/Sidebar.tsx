@@ -8,7 +8,7 @@ import {
   Settings2,
   Zap,
 } from "lucide-react";
-import { navigation } from "../../config/navigation";
+import { navigation } from "../../config/navigation";\nimport { APP_VERSION, APP_CODENAME } from "../../config/releases";
 import type { PageId } from "../../types";
 
 type SidebarProps = {
@@ -99,7 +99,7 @@ export function Sidebar({ activePage, sidebarCompact, onToggleCompact, onNavigat
               <span className="promo-icon">
                 <Zap size={16} />
               </span>
-              <span>ВЕРСИЯ 2.0.0</span>
+              <span>ВЕРСИЯ {APP_VERSION}</span>
             </div>
 
             <strong>
@@ -116,7 +116,7 @@ export function Sidebar({ activePage, sidebarCompact, onToggleCompact, onNavigat
               <span />
             </div>
 
-            <small>ЭТАП ФУНДАМЕНТА</small>
+            <small>ЭТАП МОНИТОРИНГА</small>
           </div>
 
           <button
