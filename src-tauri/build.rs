@@ -9,6 +9,8 @@ fn main() {
     println!("cargo:rerun-if-changed=../native/monitoring/python/nvidia_metrics.py");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/HardwareSensors.csproj");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/Program.cs");
+    println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/PawnIoMemoryThermal.cs");
+    println!("cargo:rerun-if-changed=../native/monitoring/pawnio/XeonE5v4MemoryThermal.amx");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/README.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/THIRD-PARTY-NOTICES.txt");
