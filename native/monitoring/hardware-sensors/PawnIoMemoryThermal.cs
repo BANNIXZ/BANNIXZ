@@ -2,21 +2,53 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 
+internal sealed record DimmTemperatureReading(
+    byte Address,
+    ushort ManufacturerId,
+    ushort DeviceId,
+    double TemperatureCelsius);
+
 internal static class PawnIoMemoryThermal
 {
     private const uint DeviceType = 41394u << 16;
     private const uint IoctlLoadBinary = DeviceType | (0x821u << 2);
     private const uint IoctlExecute = DeviceType | (0x841u << 2);
     private const int FunctionNameLength = 32;
-    private const string ResourceName = "XEON.HardwareSensors.XeonE5v4MemoryThermal.amx";
+    private const string ResourceName = "XEON.HardwareSensors.SmbusI801.bin";
+    private const string SmbusMutexName = @"Global\Access_SMBUS.HTP.Method";
+
+    private sealed record DimmSensor(byte Address, ushort ManufacturerId, ushort DeviceId);
 
     private static readonly object Sync = new();
-    private static bool attempted;
-    private static IntPtr device = IntPtr.Zero;
-    private static bool moduleLoaded;
-    private static string lastDiagnostics = "not_started";
+    private static readonly List<DimmSensor> DimmSensors = new();
+    private static readonly List<DimmTemperatureReading> CurrentReadings = new();
 
-    public static string Diagnostics => lastDiagnostics;
+    private static IntPtr device = IntPtr.Zero;
+    private static Mutex? smbusMutex;
+    private static bool moduleLoaded;
+    private static bool controllerVerified;
+    private static DateTime nextLoadAttemptUtc = DateTime.MinValue;
+    private static DateTime nextDiscoveryAttemptUtc = DateTime.MinValue;
+    private static string lastDiagnostics = "not_started";
+    private static string lastSmbusError = "none";
+
+    public static string Diagnostics
+    {
+        get
+        {
+            lock (Sync)
+                return $"{lastDiagnostics}; last_smbus={lastSmbusError}";
+        }
+    }
+
+    public static IReadOnlyList<DimmTemperatureReading> SensorReadings
+    {
+        get
+        {
+            lock (Sync)
+                return CurrentReadings.ToArray();
+        }
+    }
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr CreateFileW(
@@ -33,20 +65,33 @@ internal static class PawnIoMemoryThermal
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseHandle(IntPtr handle);
 
+    private static void CloseDevice()
+    {
+        if (device != IntPtr.Zero && device != new IntPtr(-1))
+            CloseHandle(device);
+
+        device = IntPtr.Zero;
+        moduleLoaded = false;
+        controllerVerified = false;
+    }
+
     private static bool EnsureLoaded()
     {
-        if (moduleLoaded)
+        if (moduleLoaded && controllerVerified)
             return true;
-        if (attempted)
+
+        if (DateTime.UtcNow < nextLoadAttemptUtc)
             return false;
 
-        attempted = true;
+        nextLoadAttemptUtc = DateTime.UtcNow.AddSeconds(5);
+        CloseDevice();
+
         device = CreateFileW(
             @"\\?\GLOBALROOT\Device\PawnIO",
-            0xC0000000,  // GENERIC_READ | GENERIC_WRITE, required by PawnIO
-            0x3,         // FILE_SHARE_READ | FILE_SHARE_WRITE
+            0xC0000000,
+            0x3,
             IntPtr.Zero,
-            3,           // OPEN_EXISTING
+            3,
             0,
             IntPtr.Zero);
 
@@ -54,7 +99,7 @@ internal static class PawnIoMemoryThermal
         {
             int error = Marshal.GetLastWin32Error();
             device = IntPtr.Zero;
-            lastDiagnostics = $"open_failed_win32_{error}";
+            lastDiagnostics = $"pawnio_open_failed_win32_{error}";
             return false;
         }
 
@@ -62,82 +107,273 @@ internal static class PawnIoMemoryThermal
         {
             using Stream? stream = Assembly.GetExecutingAssembly()
                 .GetManifestResourceStream(ResourceName);
+
             if (stream is null)
             {
-                lastDiagnostics = "embedded_module_resource_missing";
+                lastDiagnostics = "signed_smbusi801_resource_missing";
+                CloseDevice();
                 return false;
             }
 
             using var memory = new MemoryStream();
             stream.CopyTo(memory);
-            byte[] module = memory.ToArray();
+            byte[] signedModule = memory.ToArray();
 
+            // This is the upstream signature-wrapped .bin, not a raw .amx.
             moduleLoaded = DeviceIoControl(
-                device, IoctlLoadBinary, module, (uint)module.Length,
-                null, 0, out uint loadedBytes, IntPtr.Zero);
+                device,
+                IoctlLoadBinary,
+                signedModule,
+                (uint)signedModule.Length,
+                null,
+                0,
+                out _,
+                IntPtr.Zero);
 
-            lastDiagnostics = moduleLoaded
-                ? $"module_loaded_bytes_{module.Length}_returned_{loadedBytes}"
-                : Marshal.GetLastWin32Error() == 87
-                    ? "custom_module_rejected_win32_87_unsigned_or_invalid_signature_blob"
-                    : $"module_load_failed_win32_{Marshal.GetLastWin32Error()}";
-            return moduleLoaded;
+            if (!moduleLoaded)
+            {
+                int error = Marshal.GetLastWin32Error();
+                lastDiagnostics = $"signed_smbusi801_load_failed_win32_{error}";
+                CloseDevice();
+                return false;
+            }
+
+            // The module's main() locates and validates the Intel I801 SMBus
+            // controller. ioctl_identity confirms that it initialized.
+            if (!Execute("ioctl_identity", Array.Empty<long>(), 3, out long[] identity)
+                || identity.Length < 3)
+            {
+                lastDiagnostics = $"smbusi801_identity_failed_win32_{Marshal.GetLastWin32Error()}";
+                CloseDevice();
+                return false;
+            }
+
+            controllerVerified = true;
+            lastDiagnostics =
+                $"smbusi801_ready_identity_0x{unchecked((ulong)identity[0]):X16}";
+            return true;
         }
         catch (Exception exception)
         {
-            lastDiagnostics = $"module_exception_{exception.GetType().Name}_{exception.Message}";
+            lastDiagnostics = $"pawnio_exception_{exception.GetType().Name}_{exception.Message}";
+            CloseDevice();
             return false;
         }
     }
 
-    public static double? TryReadAverageTemperatureCelsius()
+    private static bool Execute(
+        string functionName,
+        long[] input,
+        int outputCount,
+        out long[] output)
+    {
+        output = Array.Empty<long>();
+
+        if (device == IntPtr.Zero || outputCount < 0)
+            return false;
+
+        byte[] totalInput = new byte[FunctionNameLength + input.Length * sizeof(long)];
+        byte[] functionBytes = Encoding.ASCII.GetBytes(functionName);
+        Buffer.BlockCopy(
+            functionBytes,
+            0,
+            totalInput,
+            0,
+            Math.Min(FunctionNameLength - 1, functionBytes.Length));
+
+        if (input.Length > 0)
+        {
+            Buffer.BlockCopy(
+                input,
+                0,
+                totalInput,
+                FunctionNameLength,
+                input.Length * sizeof(long));
+        }
+
+        byte[] outputBytes = new byte[outputCount * sizeof(long)];
+
+        if (!DeviceIoControl(
+            device,
+            IoctlExecute,
+            totalInput,
+            (uint)totalInput.Length,
+            outputBytes,
+            (uint)outputBytes.Length,
+            out uint bytesReturned,
+            IntPtr.Zero))
+        {
+            int error = Marshal.GetLastWin32Error();
+            lastSmbusError = $"{functionName}_win32_{error}";
+            return false;
+        }
+
+        int returnedWords = (int)(bytesReturned / sizeof(long));
+        output = new long[returnedWords];
+
+        if (bytesReturned > 0)
+            Buffer.BlockCopy(outputBytes, 0, output, 0, (int)bytesReturned);
+
+        return true;
+    }
+
+    private static Mutex GetSmbusMutex()
+    {
+        return smbusMutex ??= new Mutex(false, SmbusMutexName);
+    }
+
+    private static bool TryReadSmbusWord(byte address, byte register, out ushort value)
+    {
+        value = 0;
+        Mutex? mutex = null;
+        bool ownsMutex = false;
+
+        try
+        {
+            mutex = GetSmbusMutex();
+
+            try
+            {
+                ownsMutex = mutex.WaitOne(250);
+            }
+            catch (AbandonedMutexException)
+            {
+                ownsMutex = true;
+            }
+
+            if (!ownsMutex)
+            {
+                lastSmbusError = "global_smbus_mutex_timeout";
+                return false;
+            }
+
+            // ioctl_smbus_xfer(address, read=1, register, WORD_DATA=3).
+            // No SPD or TSOD write transactions are issued by XEON HUB.
+            long[] arguments = [address, 1, register, 3];
+
+            if (!Execute("ioctl_smbus_xfer", arguments, 1, out long[] result)
+                || result.Length < 1)
+            {
+                return false;
+            }
+
+            // JC-42.4 TSOD registers are 16-bit big-endian. The I801 SMBus
+            // word-data response is returned as a little-endian 16-bit word.
+            ushort littleEndian = (ushort)(result[0] & 0xFFFF);
+            value = (ushort)((littleEndian >> 8) | (littleEndian << 8));
+            return true;
+        }
+        catch (Exception exception)
+        {
+            lastSmbusError = $"smbus_exception_{exception.GetType().Name}";
+            return false;
+        }
+        finally
+        {
+            if (ownsMutex)
+                mutex?.ReleaseMutex();
+        }
+    }
+
+    private static bool TryDecodeTsodTemperature(ushort register, out double temperature)
+    {
+        // JC-42.4 temperature register: bits 12:0 are signed two's-complement
+        // with a 1/16 °C LSB; bits 15:13 are alarm flags.
+        int signedValue = register & 0x1FFF;
+        if ((signedValue & 0x1000) != 0)
+            signedValue -= 0x2000;
+
+        temperature = signedValue / 16.0;
+        return double.IsFinite(temperature)
+            && temperature >= -20.0
+            && temperature <= 125.0;
+    }
+
+    private static void DiscoverDimmSensors()
+    {
+        var discovered = new List<DimmSensor>();
+
+        // JEDEC JC-42.4 TSOD addresses are 0x18 through 0x1F.
+        for (byte address = 0x18; address <= 0x1F; address++)
+        {
+            if (!TryReadSmbusWord(address, 0x06, out ushort manufacturerId)
+                || manufacturerId is 0x0000 or 0xFFFF)
+                continue;
+
+            if (!TryReadSmbusWord(address, 0x07, out ushort deviceId)
+                || deviceId is 0x0000 or 0xFFFF)
+                continue;
+
+            if (!TryReadSmbusWord(address, 0x05, out ushort temperatureRegister)
+                || !TryDecodeTsodTemperature(temperatureRegister, out _))
+                continue;
+
+            discovered.Add(new DimmSensor(address, manufacturerId, deviceId));
+        }
+
+        DimmSensors.Clear();
+        DimmSensors.AddRange(discovered);
+        nextDiscoveryAttemptUtc = DateTime.UtcNow.AddSeconds(
+            discovered.Count == 0 ? 5 : 60);
+
+        string addresses = discovered.Count == 0
+            ? "none"
+            : string.Join("_", discovered.Select(sensor => $"0x{sensor.Address:X2}"));
+
+        lastDiagnostics = $"smbusi801_discovery_count_{discovered.Count}_addresses_{addresses}";
+    }
+
+    public static double? TryReadMaximumTemperatureCelsius()
     {
         lock (Sync)
         {
             if (!EnsureLoaded())
                 return null;
 
-            byte[] input = new byte[FunctionNameLength];
-            Encoding.ASCII.GetBytes("ioctl_read_mem_thermal").CopyTo(input, 0);
-            byte[] output = new byte[sizeof(long)];
+            if (DimmSensors.Count == 0 && DateTime.UtcNow >= nextDiscoveryAttemptUtc)
+                DiscoverDimmSensors();
 
-            if (!DeviceIoControl(
-                device, IoctlExecute, input, (uint)input.Length,
-                output, (uint)output.Length, out uint bytesReturned, IntPtr.Zero)
-                )
+            if (DimmSensors.Count == 0)
+                return null;
+
+            var updated = new List<DimmTemperatureReading>();
+
+            foreach (DimmSensor sensor in DimmSensors)
             {
-                lastDiagnostics = $"execute_failed_win32_{Marshal.GetLastWin32Error()}";
+                if (!TryReadSmbusWord(sensor.Address, 0x05, out ushort temperatureRegister))
+                    continue;
+
+                if (!TryDecodeTsodTemperature(temperatureRegister, out double temperature))
+                    continue;
+
+                updated.Add(new DimmTemperatureReading(
+                    sensor.Address,
+                    sensor.ManufacturerId,
+                    sensor.DeviceId,
+                    Math.Round(temperature, 2)));
+            }
+
+            CurrentReadings.Clear();
+            CurrentReadings.AddRange(updated);
+
+            if (updated.Count == 0)
+            {
+                DimmSensors.Clear();
+                nextDiscoveryAttemptUtc = DateTime.UtcNow.AddSeconds(5);
+                lastDiagnostics = "dimm_tsod_read_failed_retry_in_5s";
                 return null;
             }
 
-            if (bytesReturned < sizeof(uint))
-            {
-                lastDiagnostics = $"execute_short_output_{bytesReturned}";
-                return null;
-            }
+            double maximum = updated.Max(sensor => sensor.TemperatureCelsius);
+            string readings = string.Join(
+                "_",
+                updated.Select(sensor =>
+                    $"0x{sensor.Address:X2}_{sensor.TemperatureCelsius:F2}C"));
 
-            uint report = BitConverter.ToUInt32(output, 0);
-            int validChannels = 0;
-            int maxChannelTemperature = 0;
+            lastDiagnostics =
+                $"ok_dimm_tsod_count_{updated.Count}_max_{maximum:F2}C_{readings}";
 
-            // Intel E5 v4 reports one byte per channel. Zero and 0xFF mean
-            // unavailable; only plausible physical temperatures are accepted.
-            for (int channel = 0; channel < 4; channel++)
-            {
-                int value = (int)((report >> (channel * 8)) & 0xFF);
-                if (value is >= 1 and <= 100)
-                {
-                    maxChannelTemperature = Math.Max(maxChannelTemperature, value);
-                    validChannels++;
-                }
-            }
-
-            lastDiagnostics = $"ok_raw_0x{report:X8}_channels_{validChannels}_bytes_{bytesReturned}";
-            // Each byte is already the maximum across ranks on that channel.
-            // The system-wide value is therefore the hottest valid channel.
-            return validChannels > 0
-                ? maxChannelTemperature
-                : null;
+            return maximum;
         }
     }
 }
