@@ -28,7 +28,7 @@ bit 29 selects PCODE.
 ## Safety boundary
 
 `XeonE5v4DimmTemp.p` exposes one IOCTL with a strict BDF allow-list and a
-fixed list of four read-only PCI configuration offsets. It contains no
+fixed set of read-only PCI configuration offsets. It contains no
 `pci_config_write_*`, SMBus transaction, MSR write, port I/O, or MMIO write.
 No thermal configuration is changed.
 
