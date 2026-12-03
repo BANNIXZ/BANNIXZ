@@ -93,6 +93,18 @@ fn main() {
                 panic!("Failed to stage hardware helper for the installer: {}", error)
             });
 
+            let helper_license_dir = manifest_dir.join("../native/monitoring/hardware-sensors");
+            for name in [
+                "THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt",
+                "THIRD-PARTY-NOTICES.txt",
+            ] {
+                let source = helper_license_dir.join(name);
+                let destination = bundle_helper.parent().unwrap().join(name);
+                fs::copy(&source, &destination).unwrap_or_else(|error| {
+                    panic!("Failed to stage third-party notice {}: {}", name, error)
+                });
+            }
+
             println!("cargo:warning=XEON CPU/RAM temperature helper built and staged");
         }
         Ok(status) => {
