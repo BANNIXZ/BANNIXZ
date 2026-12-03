@@ -1,0 +1,45 @@
+name: Build XEON PawnIO module
+
+on:
+  push:
+    branches:
+      - work/monitoring-fix
+    paths:
+      - "native/monitoring/pawnio/**"
+      - ".github/workflows/build-pawnio-module.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: oraclelinux:9
+    steps:
+      - name: Install git
+        run: dnf install -yq git
+
+      - name: Checkout XEON HUB
+        uses: actions/checkout@v4
+
+      - name: Checkout PawnIO module SDK
+        uses: actions/checkout@v4
+        with:
+          repository: namazso/PawnIO.Modules
+          path: pawnio-sdk
+
+      - name: Install Pawn compiler
+        run: dnf install -yq pawnio-sdk/_pawn/pawn-4.1.7152-1.el9.x86_64.rpm
+
+      - name: Compile read-only Xeon E5 v4 module
+        run: |
+          mkdir -p build/pawnio
+          pawncc native/monitoring/pawnio/XeonE5v4MemoryThermal.p '-ipawnio-sdk/include' '-C64' '-;+' '-(+' '-p'
+          test -s native/monitoring/pawnio/XeonE5v4MemoryThermal.amx
+          cp native/monitoring/pawnio/XeonE5v4MemoryThermal.amx build/pawnio/
+
+      - name: Upload compiled module
+        uses: actions/upload-artifact@v4
+        with:
+          name: xeon-e5v4-memory-thermal-pawnio
+          path: build/pawnio/XeonE5v4MemoryThermal.amx
+          if-no-files-found: error
