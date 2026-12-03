@@ -1,0 +1,46 @@
+name: Validate Xeon E5 v4 PawnIO module
+
+on:
+  push:
+    branches:
+      - work/xeon-e5v4-dimmtemp-module
+    paths:
+      - "native/monitoring/pawnio/XeonE5v4DimmTemp.p"
+      - ".github/workflows/validate-pawnio-module.yml"
+  pull_request:
+    paths:
+      - "native/monitoring/pawnio/XeonE5v4DimmTemp.p"
+      - ".github/workflows/validate-pawnio-module.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    container:
+      image: oraclelinux:9
+    steps:
+      - name: Install build tools
+        run: dnf install -yq git
+
+      - name: Checkout XEON HUB
+        uses: actions/checkout@v4
+
+      - name: Get official Pawn compiler and headers
+        run: |
+          git clone --depth 1 https://github.com/namazso/PawnIO.Modules.git /tmp/PawnIO.Modules
+          dnf install -yq /tmp/PawnIO.Modules/_pawn/pawn-*.x86_64.rpm
+
+      - name: Compile read-only module source
+        run: |
+          pawncc native/monitoring/pawnio/XeonE5v4DimmTemp.p \
+            -i/tmp/PawnIO.Modules/include \
+            -C64 '-;+' '-(+' -p
+
+      - name: Upload unsigned compile artifact for inspection only
+        uses: actions/upload-artifact@v4
+        with:
+          name: xeon-e5v4-dimmtemp-amx-unsigned
+          path: native/monitoring/pawnio/XeonE5v4DimmTemp.amx
+          if-no-files-found: error
