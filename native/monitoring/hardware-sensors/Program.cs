@@ -29,6 +29,19 @@ static double? ValidTemperature(ISensor sensor)
     return Math.Round(value, 1);
 }
 
+static object[] DimmTemperatureJson()
+{
+    return PawnIoMemoryThermal.SensorReadings
+        .Select(sensor => (object)new
+        {
+            address = $"0x{sensor.Address:X2}",
+            manufacturer_id = $"0x{sensor.ManufacturerId:X4}",
+            device_id = $"0x{sensor.DeviceId:X4}",
+            temperature_celsius = sensor.TemperatureCelsius
+        })
+        .ToArray();
+}
+
 static (double? CpuTemperature, double? RamTemperature, double? DiskTemperature)
     ReadTemperatureSnapshot(Computer computer)
 {
@@ -60,7 +73,7 @@ static (double? CpuTemperature, double? RamTemperature, double? DiskTemperature)
         .ToArray();
 
     double? dimmRamTemperature = PawnIoMemoryThermal.TryReadMaximumTemperatureCelsius();
-    double? ramTemperature = intelImcRamTemperature
+    double? ramTemperature = dimmRamTemperature
         ?? (ramTemperatures.Length > 0 ? Math.Round(ramTemperatures.Average(), 1) : null);
 
     var nvmeHardware = all
@@ -105,8 +118,8 @@ try
 
     if (server)
     {
-        // Keep LibreHardwareMonitor and the PawnIO device handle alive.
-        // Rust requests one sample per selected monitoring interval.
+        // Keep LibreHardwareMonitor and the signed PawnIO module loaded.
+        // Rust requests one sample per currently selected refresh interval.
         string? request;
         while ((request = Console.ReadLine()) is not null)
         {
@@ -120,13 +133,14 @@ try
                 {
                     cpu_temperature_celsius = sample.CpuTemperature,
                     ram_temperature_celsius = sample.RamTemperature,
+                    ram_temperature_sensors = DimmTemperatureJson(),
                     disk_temperature_celsius = sample.DiskTemperature
                 }));
             }
             catch (Exception exception)
             {
                 Console.Error.WriteLine(exception);
-                Console.WriteLine("{\"cpu_temperature_celsius\":null,\"ram_temperature_celsius\":null,\"disk_temperature_celsius\":null}");
+                Console.WriteLine("{\"cpu_temperature_celsius\":null,\"ram_temperature_celsius\":null,\"ram_temperature_sensors\":[],\"disk_temperature_celsius\":null}");
             }
 
             Console.Out.Flush();
@@ -134,20 +148,12 @@ try
         return;
     }
 
-    // LibreHardwareMonitor detects DIMMs asynchronously and retries SMBus
-    // discovery every 2.5 seconds. Keep the diagnostic process alive long
-    // enough for those retries, then refresh the newly discovered DIMM sensors.
+    // Give LibreHardwareMonitor time to complete its asynchronous hardware discovery.
     if (diagnostics)
-    {
         await Task.Delay(TimeSpan.FromSeconds(11));
 
-        foreach (IHardware hardware in computer.Hardware)
-            UpdateHardware(hardware);
-    }
-
+    var temperatures = ReadTemperatureSnapshot(computer);
     var all = AllHardware(computer.Hardware).ToArray();
-
-    double? intelImcRamTemperature = PawnIoMemoryThermal.TryReadAverageTemperatureCelsius();
 
     if (diagnostics)
     {
@@ -168,19 +174,19 @@ try
         {
             status = "ok",
             hardware_count = all.Length,
-            intel_imc_memory_temperature_celsius = intelImcRamTemperature,
+            dimm_tsod_max_temperature_celsius = temperatures.RamTemperature,
+            dimm_temperature_sensors = DimmTemperatureJson(),
             pawnio_diagnostics = PawnIoMemoryThermal.Diagnostics,
             hardware = report
         }, new JsonSerializerOptions { WriteIndented = true }));
         return;
     }
 
-    var temperatures = ReadTemperatureSnapshot(computer);
-
     Console.WriteLine(JsonSerializer.Serialize(new
     {
         cpu_temperature_celsius = temperatures.CpuTemperature,
         ram_temperature_celsius = temperatures.RamTemperature,
+        ram_temperature_sensors = DimmTemperatureJson(),
         disk_temperature_celsius = temperatures.DiskTemperature
     }));
 }
@@ -192,12 +198,13 @@ catch (Exception exception)
         Console.WriteLine(JsonSerializer.Serialize(new
         {
             status = "error",
-            exception = exception.ToString()
+            exception = exception.ToString(),
+            pawnio_diagnostics = PawnIoMemoryThermal.Diagnostics
         }, new JsonSerializerOptions { WriteIndented = true }));
     }
     else
     {
-        Console.WriteLine("{\"cpu_temperature_celsius\":null,\"ram_temperature_celsius\":null,\"disk_temperature_celsius\":null}");
+        Console.WriteLine("{\"cpu_temperature_celsius\":null,\"ram_temperature_celsius\":null,\"ram_temperature_sensors\":[],\"disk_temperature_celsius\":null}");
     }
 }
 finally
