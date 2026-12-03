@@ -36,7 +36,8 @@ var computer = new Computer
 {
     IsCpuEnabled = true,
     IsMemoryEnabled = true,
-    IsMotherboardEnabled = true
+    IsMotherboardEnabled = true,
+    IsStorageEnabled = true
 };
 
 try
@@ -100,10 +101,27 @@ try
         ? Math.Round(ramTemperatures.Average(), 1)
         : null;
 
+    // The user's M.2 NVMe drive is the priority. Do not accidentally show
+    // a SATA HDD temperature in the single "disk temperature" dashboard field.
+    var nvmeHardware = all
+        .Where(h => h.HardwareType == HardwareType.Storage)
+        .ToArray();
+
+    var targetNvme = nvmeHardware.FirstOrDefault(h =>
+        h.Name.Contains("Q2000MN", StringComparison.OrdinalIgnoreCase))
+        ?? nvmeHardware.FirstOrDefault(h =>
+            h.Name.Contains("NVMe", StringComparison.OrdinalIgnoreCase));
+
+    double? diskTemperature = targetNvme?
+        .Sensors
+        .Select(ValidTemperature)
+        .FirstOrDefault(value => value.HasValue);
+
     Console.WriteLine(JsonSerializer.Serialize(new
     {
         cpu_temperature_celsius = cpuTemperature,
-        ram_temperature_celsius = ramTemperature
+        ram_temperature_celsius = ramTemperature,
+        disk_temperature_celsius = diskTemperature
     }));
 }
 catch (Exception exception)
@@ -119,7 +137,7 @@ catch (Exception exception)
     }
     else
     {
-        Console.WriteLine("{\"cpu_temperature_celsius\":null,\"ram_temperature_celsius\":null}");
+        Console.WriteLine("{\"cpu_temperature_celsius\":null,\"ram_temperature_celsius\":null,\"disk_temperature_celsius\":null}");
     }
 }
 finally
