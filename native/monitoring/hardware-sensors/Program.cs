@@ -240,7 +240,7 @@ finally
 
 internal static class WindowsStorageTemperature
 {
-    private const uint GenericRead = 0x80000000;
+    private const uint NoAccessRequired = 0;
     private const uint FileShareRead = 0x00000001;
     private const uint FileShareWrite = 0x00000002;
     private const uint OpenExisting = 3;
@@ -272,6 +272,7 @@ internal static class WindowsStorageTemperature
 
     public static double? ReadFirstDeviceTemperature(out string? source)
     {
+        var diagnostics = new List<string>();
         source = null;
 
         // STORAGE_PROPERTY_QUERY: PropertyId (DWORD), QueryType (DWORD),
@@ -288,7 +289,7 @@ internal static class WindowsStorageTemperature
         {
             using var handle = CreateFileW(
                 $@"\\.\PhysicalDrive{diskIndex}",
-                GenericRead,
+                NoAccessRequired,
                 FileShareRead | FileShareWrite,
                 IntPtr.Zero,
                 OpenExisting,
@@ -296,7 +297,10 @@ internal static class WindowsStorageTemperature
                 IntPtr.Zero);
 
             if (handle.IsInvalid)
+            {
+                diagnostics.Add($"PhysicalDrive{diskIndex}: CreateFile error {Marshal.GetLastWin32Error()}");
                 continue;
+            }
 
             var output = new byte[1024];
             if (!DeviceIoControl(
@@ -309,6 +313,7 @@ internal static class WindowsStorageTemperature
                 out var bytesReturned,
                 IntPtr.Zero))
             {
+                diagnostics.Add($"PhysicalDrive{diskIndex}: IOCTL error {Marshal.GetLastWin32Error()}");
                 continue;
             }
 
@@ -321,7 +326,10 @@ internal static class WindowsStorageTemperature
                 output.AsSpan(12, 2));
 
             if (infoCount == 0)
+            {
+                diagnostics.Add($"PhysicalDrive{diskIndex}: no temperature sensors reported");
                 continue;
+            }
 
             var temperatureOffset = 24 + 2; // first info record, Temperature field
             if (bytesReturned < temperatureOffset + 2)
@@ -331,11 +339,18 @@ internal static class WindowsStorageTemperature
                 output.AsSpan(temperatureOffset, 2));
 
             if (temperature == -1 || temperature < -20 || temperature > 150)
+            {
+                diagnostics.Add($"PhysicalDrive{diskIndex}: temperature value unavailable ({temperature})");
                 continue;
+            }
 
             source = $"Windows PhysicalDrive{diskIndex}";
             return Math.Round((double)temperature, 1);
         }
+
+        source = diagnostics.Count > 0
+            ? string.Join("; ", diagnostics)
+            : "No physical storage devices opened";
 
         return null;
     }
