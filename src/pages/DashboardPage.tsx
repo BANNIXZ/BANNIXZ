@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   Database,
   Sparkles,
+  Thermometer,
 } from "lucide-react";
 
 import { quickModules, systemCards } from "../config/modules";
@@ -111,10 +112,6 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
             value = `${metrics.cpu_usage_percent.toFixed(1)}%`;
             detail = "Текущая загрузка процессора";
 
-            if (metrics.cpu_temperature_celsius != null) {
-              detail +=
-                ` · ${metrics.cpu_temperature_celsius.toFixed(0)}°C`;
-            }
 
             status = "АКТИВЕН";
           } else if (isCpu && metrics) {
@@ -148,10 +145,6 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
                 `Зап ${formatMBps(metrics.disk_write_bytes_per_sec)} MB/s`;
             }
 
-            if (metrics.disk_temperature_celsius != null) {
-              detail +=
-                ` · ${metrics.disk_temperature_celsius.toFixed(0)}°C`;
-            }
 
             status = "АКТИВЕН";
           } else if (isDisk && metrics) {
@@ -207,6 +200,12 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
             detail = "Активный сетевой адаптер не обнаружен";
           }
 
+          const temperature = isCpu
+            ? metrics?.cpu_temperature_celsius ?? null
+            : isDisk
+              ? metrics?.disk_temperature_celsius ?? null
+              : null;
+
           return (
             <motion.div
               className="system-card"
@@ -233,6 +232,21 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
                 <span className="pending-dot" />
                 {detail}
               </div>
+
+              {(isCpu || isDisk) && (
+                <div
+                  className={`system-card-temperature ${temperature !== null ? "is-available" : "is-unavailable"}`}
+                  aria-label={isCpu ? "Температура процессора" : "Температура диска"}
+                >
+                  <Thermometer size={14} />
+                  <span>{isCpu ? "Температура CPU" : "Температура диска"}</span>
+                  <strong>
+                    {temperature !== null
+                      ? `${temperature.toFixed(0)}°C`
+                      : "НЕТ ДАННЫХ"}
+                  </strong>
+                </div>
+              )}
             </motion.div>
           );
         })}
