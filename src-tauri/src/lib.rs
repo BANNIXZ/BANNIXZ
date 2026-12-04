@@ -335,6 +335,7 @@ impl Drop for HardwareSensorWorker {
 
 static HARDWARE_SENSOR_WORKER: OnceLock<Mutex<Option<HardwareSensorWorker>>> = OnceLock::new();
 static TEMPERATURE_VALUES_LOGGED: AtomicBool = AtomicBool::new(false);
+static TEMPERATURE_EMPTY_LOGGED: AtomicBool = AtomicBool::new(false);
 
 fn start_hardware_sensor_worker(app: &AppHandle) -> Option<HardwareSensorWorker> {
     let mut candidates = Vec::<PathBuf>::new();
@@ -420,15 +421,22 @@ fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> 
 
     match result {
         Ok(temperatures) => {
-            if (temperatures.cpu_temperature_celsius.is_some() ||
-                temperatures.disk_temperature_celsius.is_some()) &&
-                !TEMPERATURE_VALUES_LOGGED.swap(true, Ordering::Relaxed) {
+            let has_values = temperatures.cpu_temperature_celsius.is_some() ||
+                temperatures.disk_temperature_celsius.is_some();
+
+            if has_values && !TEMPERATURE_VALUES_LOGGED.swap(true, Ordering::Relaxed) {
                 eprintln!(
                     "[XEON] Temperature sensors are returning data: CPU={:?}°C, disk={:?}°C",
                     temperatures.cpu_temperature_celsius,
                     temperatures.disk_temperature_celsius
                 );
+            } else if !has_values &&
+                !TEMPERATURE_EMPTY_LOGGED.swap(true, Ordering::Relaxed) {
+                eprintln!(
+                    "[XEON] Temperature helper is running, but CPU and storage sensors returned no values. Run hardware_sensors.exe --diagnostics to inspect detected sensors."
+                );
             }
+
             Some(temperatures)
         }
         Err(error) => {
