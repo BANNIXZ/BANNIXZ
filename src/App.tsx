@@ -200,6 +200,13 @@ function App() {
           ? "always"
           : "never"
       }
+      transition={
+        performanceMode === "low"
+          ? { duration: 0 }
+          : performanceMode === "balanced"
+            ? { duration: 0.14 }
+            : undefined
+      }
     >
       <div className={`app-shell ${sidebarCompact ? "sidebar-compact" : ""}`}>
         {splashVisible && (
