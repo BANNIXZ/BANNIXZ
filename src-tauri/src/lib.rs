@@ -275,43 +275,120 @@ struct NvidiaMetrics {
     temperature_celsius: Option<f64>,
 }
 
-fn run_nvidia_helper(program: &str, launcher: bool, script: &std::path::Path) -> Option<NvidiaMetrics> {
-    let mut command = Command::new(program);
-    if launcher {
-        command.arg("-3");
-    }
-    let output = command
-        .arg(script)
-        .creation_flags(0x08000000)
-        .output()
-        .ok()?;
-
-    if !output.status.success() {
-        return None;
-    }
-
-    serde_json::from_slice::<NvidiaMetrics>(&output.stdout).ok()
+struct NvidiaMetricsWorker {
+    child: Child,
+    stdin: ChildStdin,
+    stdout: BufReader<ChildStdout>,
 }
 
-fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
+impl Drop for NvidiaMetricsWorker {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+static NVIDIA_METRICS_WORKER: OnceLock<Mutex<Option<NvidiaMetricsWorker>>> = OnceLock::new();
+
+fn start_nvidia_metrics_worker(app: &AppHandle) -> Option<NvidiaMetricsWorker> {
     let dev_script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../native/monitoring/python/nvidia_metrics.py");
     let bundled_script = app.path().resource_dir()
         .ok()
         .map(|directory| directory.join("nvidia_metrics.py"));
-
     let script = bundled_script
         .filter(|path| path.is_file())
         .unwrap_or(dev_script);
 
-    let result = if script.is_file() {
-        run_nvidia_helper("python", false, &script)
-            .or_else(|| run_nvidia_helper("py", true, &script))
-    } else {
-        None
+    if !script.is_file() {
+        eprintln!("[XEON] NVIDIA helper script was not found: {}", script.display());
+        return None;
+    }
+
+    for (program, launcher) in [("python", false), ("py", true)] {
+        let mut command = Command::new(program);
+        if launcher {
+            command.arg("-3");
+        }
+
+        let mut child = match command
+            .arg(&script)
+            .arg("--server")
+            .creation_flags(0x08000000)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+        {
+            Ok(child) => child,
+            Err(error) => {
+                eprintln!("[XEON] Could not start NVIDIA helper with {program}: {error}");
+                continue;
+            }
+        };
+
+        let Some(stdin) = child.stdin.take() else {
+            let _ = child.kill();
+            let _ = child.wait();
+            continue;
+        };
+        let Some(stdout) = child.stdout.take() else {
+            let _ = child.kill();
+            let _ = child.wait();
+            continue;
+        };
+
+        eprintln!("[XEON] Persistent NVIDIA metrics helper started with {program}.");
+        return Some(NvidiaMetricsWorker {
+            child,
+            stdin,
+            stdout: BufReader::new(stdout),
+        });
+    }
+
+    eprintln!("[XEON] Python was not found; NVIDIA metrics are unavailable.");
+    None
+}
+
+fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
+    let worker_lock = NVIDIA_METRICS_WORKER.get_or_init(|| Mutex::new(None));
+    let mut guard = worker_lock.lock().ok()?;
+
+    let worker_exited = match guard.as_mut() {
+        Some(worker) => worker.child.try_wait().ok().flatten().is_some(),
+        None => true,
     };
 
-    result
+    if worker_exited {
+        *guard = start_nvidia_metrics_worker(app);
+    }
+
+    let result = {
+        let worker = guard.as_mut()?;
+        worker.stdin.write_all(b"sample\\n")
+            .and_then(|_| worker.stdin.flush())
+            .and_then(|_| {
+                let mut line = String::new();
+                let bytes = worker.stdout.read_line(&mut line)?;
+                if bytes == 0 {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::UnexpectedEof,
+                        "NVIDIA metrics helper closed its output",
+                    ));
+                }
+                serde_json::from_str::<Option<NvidiaMetrics>>(&line)
+                    .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+            })
+    };
+
+    match result {
+        Ok(metrics) => metrics,
+        Err(error) => {
+            eprintln!("[XEON] Persistent NVIDIA metrics helper failed: {error}");
+            *guard = None;
+            None
+        }
+    }
 }
 
 #[derive(Clone, Deserialize, Default)]
