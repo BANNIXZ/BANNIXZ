@@ -97,15 +97,7 @@ export function PageContent({
             </div>
 
             <h1>
-              {activePage === "dashboard" ? (
-                <>
-                  Твой центр
-                  <br />
-                  <span>управления.</span>
-                </>
-              ) : (
-                currentPage.title
-              )}
+              {currentPage.title}
             </h1>
 
             <p className="page-subtitle">{currentPage.subtitle}</p>
