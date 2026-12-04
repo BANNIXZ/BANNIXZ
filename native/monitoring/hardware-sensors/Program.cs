@@ -198,6 +198,8 @@ try
 
         var windowsDiskTemperature =
             WindowsStorageTemperature.ReadFirstDeviceTemperature(out var windowsDiskSource);
+        var pawnioDeviceAccessible =
+            WindowsStorageTemperature.IsPawnIoDeviceAccessible(out var pawnioDeviceError);
 
         Console.WriteLine(JsonSerializer.Serialize(new
         {
@@ -205,7 +207,7 @@ try
             process_is_elevated = IsProcessElevated(),
             pawnio_installed = PawnIo.IsInstalled,
             pawnio_version = PawnIo.Version?.ToString(),
-            pawnio_device_accessible = WindowsStorageTemperature.IsPawnIoDeviceAccessible(out var pawnioDeviceError),
+            pawnio_device_accessible = pawnioDeviceAccessible,
             pawnio_device_open_error = pawnioDeviceError,
             hardware_count = all.Length,
             cpu_hardware_reports = all
