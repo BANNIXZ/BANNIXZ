@@ -52,9 +52,19 @@
   transition-timing-function: ease-out !important;
   box-shadow: none !important;
   text-shadow: none !important;
-  filter: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+
+:root[data-perf="balanced"] .banner-art,
+:root[data-perf="balanced"] .core-glow,
+:root[data-perf="balanced"] .system-card::after,
+:root[data-perf="balanced"] .banner-glow {
+  display: none !important;
+}
+
+:root[data-perf="balanced"] .welcome-banner {
+  background: linear-gradient(115deg, var(--surface) 0%, var(--bg-elevated) 75%);
 }
 
 :root[data-perf="balanced"] .theme-option:hover,
@@ -91,9 +101,19 @@
   scroll-behavior: auto !important;
   box-shadow: none !important;
   text-shadow: none !important;
-  filter: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+}
+
+:root[data-perf="low"] .banner-art,
+:root[data-perf="low"] .core-glow,
+:root[data-perf="low"] .system-card::after,
+:root[data-perf="low"] .banner-glow {
+  display: none !important;
+}
+
+:root[data-perf="low"] .welcome-banner {
+  background: linear-gradient(115deg, var(--surface) 0%, var(--bg-elevated) 75%);
 }
 
 :root[data-perf="low"] .theme-option:hover,
@@ -107,10 +127,6 @@
 
 :root[data-perf="low"] .core-logo:hover {
   transform: translate(-50%, -50%) !important;
-}
-
-:root[data-perf="low"] .startup-splash {
-  display: none !important;
 }
 
 /* Карточки графических профилей. */
@@ -312,10 +328,6 @@
 .startup-splash-balanced {
   --splash-duration: 800ms;
   --splash-exit-duration: 140ms;
-}
-
-.startup-splash-balanced .startup-splash-mark {
-  display: none;
 }
 
 .startup-splash-balanced .startup-splash-title {
