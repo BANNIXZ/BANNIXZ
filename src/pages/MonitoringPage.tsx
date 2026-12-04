@@ -89,10 +89,6 @@ export function MonitoringPage({
 
             if (temp) {
               detail += ` · ${temp}`;
-            } else if (metrics!.ram_temperature_status) {
-              detail += ` · ${metrics!.ram_temperature_status}`;
-            }
-
             status = "АКТИВЕН";
           } else if (isCpu && metrics) {
             status = "СБОР ДАННЫХ";
@@ -106,13 +102,6 @@ export function MonitoringPage({
             detail =
               `Используется ${formatGB(metrics!.ram_used_bytes)} ГБ из ` +
               `${formatGB(metrics!.ram_total_bytes)} ГБ`;
-
-            const temp = temperatureText(
-              metrics!.ram_temperature_celsius,
-              "Температура"
-            );
-
-            if (temp) detail += ` · ${temp}`;
 
             status = "АКТИВЕН";
           }
