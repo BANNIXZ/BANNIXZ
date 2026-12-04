@@ -45,9 +45,7 @@ function App() {
   const [sidebarCompact, setSidebarCompact] = useState(false);
   const [performanceMode, setPerformanceMode] =
     useState<PerformanceMode>(readPerformanceMode);
-  const [splashVisible, setSplashVisible] = useState(
-    () => readPerformanceMode() !== "low"
-  );
+  const [splashVisible, setSplashVisible] = useState(true);
 
   const [metricsRefreshMode, setMetricsRefreshMode] =
     useState<MetricsRefreshMode>(() => {
@@ -89,9 +87,6 @@ function App() {
       // localStorage может быть недоступен.
     }
 
-    if (performanceMode === "low") {
-      setSplashVisible(false);
-    }
   }, [performanceMode]);
 
   const { metrics, error: metricsError } =
