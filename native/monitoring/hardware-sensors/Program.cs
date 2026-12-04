@@ -64,7 +64,7 @@ static (double? CpuTemperature, double? DiskTemperature)
             x.Sensor.Name.Contains("Tdie", StringComparison.OrdinalIgnoreCase))?.Temperature
         ?? cpuSensors.FirstOrDefault(x =>
             x.Sensor.Name.Contains("Core Max", StringComparison.OrdinalIgnoreCase))?.Temperature
-        ?? (cpuSensors.Length > 0 ? cpuSensors.Max(x => x.Temperature!.Value) : null)
+        ?? (cpuSensors.Length > 0 ? (double?)cpuSensors.Max(x => x.Temperature!.Value) : null)
         ?? motherboardCpuSensors.FirstOrDefault(x =>
             x.Sensor.Name.Contains("CPU Package", StringComparison.OrdinalIgnoreCase))?.Temperature
         ?? motherboardCpuSensors.FirstOrDefault()?.Temperature;
