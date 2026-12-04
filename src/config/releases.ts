@@ -9,10 +9,24 @@ export type ReleaseEntry = {
   highlights: string[];
 };
 
-export const APP_VERSION = "2.1";
+export const APP_VERSION = "2.1.1";
 export const APP_CODENAME = "IRON CORE";
 
 export const releases: ReleaseEntry[] = [
+  {
+    version: "2.1.1",
+    codename: "IRON CORE · POLISH",
+    date: "04.12.2026",
+    status: "in-development",
+    summary: "Промежуточная сборка с более компактной главной страницей, стартовым экраном и профилями графики.",
+    highlights: [
+      "Убрана экспериментальная ветка нестабильного чтения датчиков памяти",
+      "Добавлен приветственный экран при запуске",
+      "Добавлены профили интерфейса Ultra, High, Balanced и Low",
+      "Упрощены анимации и уменьшена визуальная нагрузка",
+      "Компактнее главный экран и обновлены карточки температур CPU и накопителя"
+    ]
+  },
   {
     version: "2.0",
     codename: "IGNITION",
