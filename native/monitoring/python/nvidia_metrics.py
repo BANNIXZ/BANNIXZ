@@ -5,20 +5,25 @@ import subprocess
 import sys
 from pathlib import Path
 
+
 def find_nvidia_smi():
     found = shutil.which("nvidia-smi")
     if found:
         return found
+
     candidates = [
         Path(r"C:\Program Files\NVIDIA Corporation\NVSMI\nvidia-smi.exe"),
         Path(r"C:\Windows\System32\nvidia-smi.exe"),
     ]
+
     for candidate in candidates:
         if candidate.is_file():
             return str(candidate)
+
     return None
 
-def main():
+
+def read_metrics():
     executable = find_nvidia_smi()
     if not executable:
         raise RuntimeError("nvidia-smi.exe was not found. Install/update the NVIDIA driver.")
@@ -28,6 +33,7 @@ def main():
         "--query-gpu=name,utilization.gpu,memory.total,memory.used,temperature.gpu",
         "--format=csv,noheader,nounits",
     ]
+
     result = subprocess.run(
         command,
         capture_output=True,
@@ -53,14 +59,33 @@ def main():
             return None
         return float(value)
 
-    data = {
+    memory_total = number(row[2])
+    memory_used = number(row[3])
+
+    return {
         "name": row[0].strip(),
         "usage_percent": number(row[1]),
-        "memory_total_bytes": int(number(row[2]) * 1024 * 1024) if number(row[2]) is not None else None,
-        "memory_used_bytes": int(number(row[3]) * 1024 * 1024) if number(row[3]) is not None else None,
+        "memory_total_bytes": int(memory_total * 1024 * 1024) if memory_total is not None else None,
+        "memory_used_bytes": int(memory_used * 1024 * 1024) if memory_used is not None else None,
         "temperature_celsius": number(row[4]),
     }
-    print(json.dumps(data, ensure_ascii=False))
+
+
+def main():
+    if "--server" in sys.argv:
+        for request in sys.stdin:
+            if request.strip().lower() != "sample":
+                continue
+
+            try:
+                print(json.dumps(read_metrics(), ensure_ascii=False), flush=True)
+            except Exception as error:
+                print(str(error), file=sys.stderr, flush=True)
+                print("null", flush=True)
+        return
+
+    print(json.dumps(read_metrics(), ensure_ascii=False))
+
 
 if __name__ == "__main__":
     try:
