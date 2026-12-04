@@ -10,7 +10,7 @@ import {
   Zap,
 } from "lucide-react";
 import { navigation } from "../../config/navigation";
-import { APP_VERSION, APP_CODENAME } from "../../config/releases";
+import { APP_VERSION } from "../../config/releases";
 import type { PageId } from "../../types";
 
 type SidebarProps = {
@@ -104,21 +104,9 @@ function SidebarComponent({ activePage, sidebarCompact, onToggleCompact, onNavig
               <span>ВЕРСИЯ {APP_VERSION}</span>
             </div>
 
-            <strong>
-              {APP_CODENAME}.
-              <br />
-              Твой компьютер. Твои правила.
-            </strong>
+            <strong>Мониторинг компьютера</strong>
 
-            <p>
-              XEON HUB постепенно становится центром управления системой.
-            </p>
-
-            <div className="promo-progress">
-              <span />
-            </div>
-
-            <small>ЭТАП МОНИТОРИНГА</small>
+            <p>CPU, память, накопители и сеть в одном окне.</p>
           </div>
 
           <button
