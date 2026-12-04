@@ -16,7 +16,7 @@ int main() {
     std::cout << std::fixed << std::setprecision(2);
 
     for (int i = 0; i < 4; ++i) {
-        const int result = xeon_get_metrics_v2(
+        const int result = xeon_get_metrics_v3(
             &metrics,
             static_cast<std::uint32_t>(sizeof(metrics)),
             XEON_MONITORING_ABI_VERSION
