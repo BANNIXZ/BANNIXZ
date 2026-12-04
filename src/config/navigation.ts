@@ -84,7 +84,7 @@ export const pageInfo: Record<
   dashboard: {
     title: "Главная",
     subtitle: "Нагрузка и состояние оборудования.",
-    eyebrow: "ЦЕНТР УПРАВЛЕНИЯ",
+    eyebrow: "ОБЗОР КОМПЬЮТЕРА",
   },
   updates: {
     title: "Журнал обновлений",
