@@ -1,6 +1,6 @@
-
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
+import { MotionConfig } from "framer-motion";
 
 import { allNavItems, pageInfo } from "./config/navigation";
 import { useAppearance } from "./hooks/useAppearance";
@@ -13,13 +13,27 @@ import { Sidebar } from "./components/layout/Sidebar";
 import { Topbar } from "./components/layout/Topbar";
 import { PageContent } from "./components/layout/PageContent";
 import { SearchAndNotifications } from "./components/overlays/SearchAndNotifications";
-
-import type { PageId } from "./types";
 import { SplashScreen } from "./components/layout/SplashScreen";
 
+import type { PageId } from "./types";
+
 export type PerformanceMode = "ultra" | "high" | "balanced" | "low";
+
 function readPerformanceMode(): PerformanceMode {
-  try { const saved = localStorage.getItem("xeon-performance-mode"); if (saved === "ultra" || saved === "high" || saved === "balanced" || saved === "low") return saved; } catch { /* localStorage недоступен */ }
+  try {
+    const saved = localStorage.getItem("xeon-performance-mode");
+    if (
+      saved === "ultra" ||
+      saved === "high" ||
+      saved === "balanced" ||
+      saved === "low"
+    ) {
+      return saved;
+    }
+  } catch {
+    // localStorage может быть недоступен.
+  }
+
   return "high";
 }
 
@@ -29,37 +43,62 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [sidebarCompact, setSidebarCompact] = useState(false);
-  const [performanceMode, setPerformanceMode] = useState<PerformanceMode>(readPerformanceMode);
-  const [splashVisible, setSplashVisible] = useState(() => readPerformanceMode() !== "low");
+  const [performanceMode, setPerformanceMode] =
+    useState<PerformanceMode>(readPerformanceMode);
+  const [splashVisible, setSplashVisible] = useState(
+    () => readPerformanceMode() !== "low"
+  );
 
-  // Профиль частоты обновления мониторинга
   const [metricsRefreshMode, setMetricsRefreshMode] =
     useState<MetricsRefreshMode>(() => {
-      const saved = localStorage.getItem("xeon-metrics-refresh-mode");
-
-      return saved === "economy" ||
-        saved === "standard" ||
-        saved === "fast" ||
-        saved === "maximum"
-        ? saved
-        : "standard";
+      try {
+        const saved = localStorage.getItem("xeon-metrics-refresh-mode");
+        return saved === "economy" ||
+          saved === "standard" ||
+          saved === "fast" ||
+          saved === "maximum"
+          ? saved
+          : "standard";
+      } catch {
+        return "standard";
+      }
     });
 
   const appearance = useAppearance();
 
+  // Смена режима применяется синхронно: карточка, CSS и localStorage
+  // получают новое значение в одном пользовательском действии.
+  const applyPerformanceMode = useCallback((mode: PerformanceMode) => {
+    document.documentElement.dataset.perf = mode;
+
+    try {
+      localStorage.setItem("xeon-performance-mode", mode);
+    } catch {
+      // Продолжаем работу, даже если localStorage недоступен.
+    }
+
+    setPerformanceMode(mode);
+  }, []);
+
   useEffect(() => {
     document.documentElement.dataset.perf = performanceMode;
-    try { localStorage.setItem("xeon-performance-mode", performanceMode); } catch { /* localStorage недоступен */ }
-    if (performanceMode === "low") setSplashVisible(false);
+
+    try {
+      localStorage.setItem("xeon-performance-mode", performanceMode);
+    } catch {
+      // localStorage может быть недоступен.
+    }
+
+    if (performanceMode === "low") {
+      setSplashVisible(false);
+    }
   }, [performanceMode]);
 
-  // Получение показателей системы
   const { metrics, error: metricsError } =
     useSystemMetrics(metricsRefreshMode);
 
   const currentPage = pageInfo[activePage];
 
-  // Поиск по разделам приложения
   const searchResults = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
@@ -72,15 +111,17 @@ function App() {
     allNavItems.find((item) => item.id === activePage)?.icon ??
     allNavItems[0].icon;
 
-  // Сохранение выбранного профиля
   useEffect(() => {
-    localStorage.setItem(
-      "xeon-metrics-refresh-mode",
-      metricsRefreshMode
-    );
+    try {
+      localStorage.setItem(
+        "xeon-metrics-refresh-mode",
+        metricsRefreshMode
+      );
+    } catch {
+      // localStorage может быть недоступен.
+    }
   }, [metricsRefreshMode]);
 
-  // Горячие клавиши
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -99,11 +140,9 @@ function App() {
     };
 
     window.addEventListener("keydown", onKeyDown);
-
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Переход между страницами
   const openPage = useCallback((page: PageId) => {
     setActivePage(page);
     setSearchOpen(false);
@@ -117,12 +156,15 @@ function App() {
     }
   }, [openPage, searchResults]);
 
-  const handleSearchKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      openFirstSearchResult();
-    }
-  }, [openFirstSearchResult]);
+  const handleSearchKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLInputElement>) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        openFirstSearchResult();
+      }
+    },
+    [openFirstSearchResult]
+  );
 
   const toggleSidebarCompact = useCallback(() => {
     setSidebarCompact((value) => !value);
@@ -141,55 +183,71 @@ function App() {
   const closeSearch = useCallback(() => setSearchOpen(false), []);
   const finishSplash = useCallback(() => setSplashVisible(false), []);
 
-  const appearanceProps = useMemo(() => ({
+  // Намеренно не мемоизируем этот объект: SettingsPage обёрнута в memo,
+  // и старый объект props не должен удерживать предыдущий профиль.
+  const appearanceProps = {
     ...appearance,
     metricsRefreshMode,
     setMetricsRefreshMode,
     performanceMode,
-    setPerformanceMode,
-  }), [appearance.theme, appearance.setTheme, appearance.accent, appearance.setAccent, appearance.font, appearance.setFont, appearance.textScale, appearance.setTextScale, appearance.rainbowAccent, appearance.setRainbowAccent, metricsRefreshMode, setMetricsRefreshMode]);
+    setPerformanceMode: applyPerformanceMode,
+  };
 
   return (
-    <div className={`app-shell ${sidebarCompact ? "sidebar-compact" : ""}`}>
-      {splashVisible && <SplashScreen mode={performanceMode} onComplete={finishSplash} />}
-      <Sidebar
-        activePage={activePage}
-        sidebarCompact={sidebarCompact}
-        onToggleCompact={toggleSidebarCompact}
-        onNavigate={openPage}
-      />
+    <MotionConfig
+      reducedMotion={
+        performanceMode === "balanced" || performanceMode === "low"
+          ? "always"
+          : "never"
+      }
+    >
+      <div className={`app-shell ${sidebarCompact ? "sidebar-compact" : ""}`}>
+        {splashVisible && (
+          <SplashScreen
+            mode={performanceMode}
+            onComplete={finishSplash}
+          />
+        )}
 
-      <main className="main-area">
-        <Topbar
-          title={currentPage.title}
-          notificationsOpen={notificationsOpen}
-          onSearchClick={openSearch}
-          onNotificationsToggle={toggleNotifications}
-        />
-
-        <SearchAndNotifications
-          searchOpen={searchOpen}
-          searchQuery={searchQuery}
-          searchResults={searchResults}
-          notificationsOpen={notificationsOpen}
-          onQueryChange={setSearchQuery}
-          onSearchKeyDown={handleSearchKeyDown}
-          onNavigate={openPage}
-          onCloseSearch={closeSearch}
-        />
-
-        <PageContent
-          performanceMode={performanceMode}
+        <Sidebar
           activePage={activePage}
-          currentPage={currentPage}
-          activePageIcon={ActivePageIcon}
+          sidebarCompact={sidebarCompact}
+          onToggleCompact={toggleSidebarCompact}
           onNavigate={openPage}
-          appearance={appearanceProps}
-          metrics={metrics}
-          metricsError={metricsError}
         />
-      </main>
-    </div>
+
+        <main className="main-area">
+          <Topbar
+            title={currentPage.title}
+            notificationsOpen={notificationsOpen}
+            onSearchClick={openSearch}
+            onNotificationsToggle={toggleNotifications}
+          />
+
+          <SearchAndNotifications
+            searchOpen={searchOpen}
+            searchQuery={searchQuery}
+            searchResults={searchResults}
+            notificationsOpen={notificationsOpen}
+            onQueryChange={setSearchQuery}
+            onSearchKeyDown={handleSearchKeyDown}
+            onNavigate={openPage}
+            onCloseSearch={closeSearch}
+          />
+
+          <PageContent
+            performanceMode={performanceMode}
+            activePage={activePage}
+            currentPage={currentPage}
+            activePageIcon={ActivePageIcon}
+            onNavigate={openPage}
+            appearance={appearanceProps}
+            metrics={metrics}
+            metricsError={metricsError}
+          />
+        </main>
+      </div>
+    </MotionConfig>
   );
 }
 
