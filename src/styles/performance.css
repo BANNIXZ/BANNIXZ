@@ -81,11 +81,11 @@
 }
 
 :root[data-perf="balanced"] .startup-splash-content {
-  animation: splash-arrive .18s ease-out both !important;
+  animation: splash-arrive .24s ease-out both !important;
 }
 
-:root[data-perf="balanced"] .startup-splash-leaving {
-  animation: splash-exit 140ms ease forwards !important;
+:root[data-perf="balanced"] .startup-splash.startup-splash-leaving {
+  animation: splash-exit 180ms ease forwards !important;
 }
 
 :root[data-perf="balanced"] .startup-splash-progress span {
