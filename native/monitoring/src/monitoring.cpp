@@ -331,7 +331,7 @@ extern "C" XEON_API int xeon_get_metrics(XeonMetrics* metrics) {
     return 0;
 }
 
-extern "C" XEON_API int xeon_get_metrics_v2(
+extern "C" XEON_API int xeon_get_metrics_v3(
     XeonMetrics* metrics,
     std::uint32_t metrics_size,
     std::uint32_t abi_version
