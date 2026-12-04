@@ -365,7 +365,7 @@ fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
 
     let result = {
         let worker = guard.as_mut()?;
-        worker.stdin.write_all(b"sample\\n")
+        worker.stdin.write_all(b"sample\n")
             .and_then(|_| worker.stdin.flush())
             .and_then(|_| {
                 let mut line = String::new();
