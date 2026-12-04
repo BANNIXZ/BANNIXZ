@@ -4,3 +4,5 @@
 @import "./styles/dashboard.css";
 @import "./styles/pages.css";
 @import "./styles/overlays-and-responsive.css";
+
+@import "./styles/performance.css";
