@@ -111,6 +111,11 @@ try
 
     if (server)
     {
+        // LibreHardwareMonitor can discover sensors asynchronously after Open().
+        // Warm up once before Rust requests the first sample.
+        await Task.Delay(TimeSpan.FromSeconds(5));
+        _ = ReadTemperatureSnapshot(computer);
+
         // Keep LibreHardwareMonitor open between CPU and storage temperature samples.
         string? request;
         while ((request = Console.ReadLine()) is not null)
