@@ -28,7 +28,8 @@ export function useAppearance() {
       (item) => item.value.toLowerCase() === accent.toLowerCase()
     );
 
-    root.dataset.perf = (() => { try { const saved = localStorage.getItem("xeon-performance-mode"); return saved === "ultra" || saved === "high" || saved === "balanced" || saved === "low" ? saved : "high"; } catch { return "high"; } })();
+    // data-perf управляется только App.tsx, чтобы смена темы или акцента
+    // не могла случайно вернуть предыдущий профиль производительности.
     root.dataset.theme = theme;
     root.dataset.accent = rainbowAccent ? "rainbow" : accentItem?.id ?? "amber";
     root.dataset.accentMode = rainbowAccent ? "rainbow" : "solid";
