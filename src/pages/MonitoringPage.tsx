@@ -53,6 +53,14 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
       ? metrics.disk_temperature_celsius
       : null;
 
+  const gpuTemperature =
+    metrics &&
+    metrics.gpu_temperature_valid &&
+    metrics.gpu_temperature_celsius !== null &&
+    Number.isFinite(metrics.gpu_temperature_celsius)
+      ? metrics.gpu_temperature_celsius
+      : null;
+
   return (
     <>
       <div className="section-heading">
@@ -128,12 +136,6 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                 `${formatGB(metrics!.gpu_dedicated_memory_total_bytes)} ГБ`;
             }
 
-            const temp = temperatureText(
-              metrics!.gpu_temperature_celsius,
-              "Температура"
-            );
-            if (temp) detail += ` · ${temp}`;
-
             status = "АКТИВЕН";
           } else if (isGpu && metrics?.gpu_valid) {
             detail = metrics.gpu_name || "Видеокарта обнаружена";
@@ -161,8 +163,13 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
             detail = "Активный физический сетевой адаптер не обнаружен";
           }
 
-          const temperature =
-            isCpu ? cpuTemperature : isDisk ? diskTemperature : null;
+          const temperature = isCpu
+            ? cpuTemperature
+            : isDisk
+              ? diskTemperature
+              : isGpu
+                ? gpuTemperature
+                : null;
 
           return (
             <div className="system-card" key={card.short}>
@@ -184,15 +191,25 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                 {detail}
               </div>
 
-              {(isCpu || isDisk) && (
+              {(isCpu || isDisk || isGpu) && (
                 <div
                   className={`system-card-temperature ${temperature !== null ? "is-available" : "is-unavailable"}`}
                   aria-label={
-                    isCpu ? "Температура процессора" : "Температура диска"
+                    isCpu
+                      ? "Температура процессора"
+                      : isDisk
+                        ? "Температура диска"
+                        : "Температура видеокарты"
                   }
                 >
                   <Thermometer size={14} />
-                  <span>{isCpu ? "Температура CPU" : "Температура диска"}</span>
+                  <span>
+                    {isCpu
+                      ? "Температура CPU"
+                      : isDisk
+                        ? "Температура диска"
+                        : "Температура GPU"}
+                  </span>
                   <strong>
                     {temperature !== null
                       ? `${temperature.toFixed(0)}°C`
