@@ -139,6 +139,7 @@ function App() {
   }, []);
 
   const closeSearch = useCallback(() => setSearchOpen(false), []);
+  const finishSplash = useCallback(() => setSplashVisible(false), []);
 
   const appearanceProps = useMemo(() => ({
     ...appearance,
@@ -150,7 +151,7 @@ function App() {
 
   return (
     <div className={`app-shell ${sidebarCompact ? "sidebar-compact" : ""}`}>
-      {splashVisible && <SplashScreen mode={performanceMode} onComplete={() => setSplashVisible(false)} />}
+      {splashVisible && <SplashScreen mode={performanceMode} onComplete={finishSplash} />}
       <Sidebar
         activePage={activePage}
         sidebarCompact={sidebarCompact}
