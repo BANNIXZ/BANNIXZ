@@ -14,6 +14,7 @@ const statusLabels = {
 
 const releaseIcons = [Rocket, ShieldCheck, Activity, Wrench, Sparkles, Cpu];
 
+// Release patches are nested in their main version instead of appearing as separate timeline rows.
 const totalVersions = releases.reduce(
   (total, release) => total + 1 + (release.patches?.length ?? 0),
   0
