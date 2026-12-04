@@ -205,6 +205,8 @@ try
             process_is_elevated = IsProcessElevated(),
             pawnio_installed = PawnIo.IsInstalled,
             pawnio_version = PawnIo.Version?.ToString(),
+            pawnio_device_accessible = WindowsStorageTemperature.IsPawnIoDeviceAccessible(out var pawnioDeviceError),
+            pawnio_device_open_error = pawnioDeviceError,
             hardware_count = all.Length,
             cpu_hardware_reports = all
                 .Where(hardware => hardware.HardwareType == HardwareType.Cpu)
@@ -252,6 +254,9 @@ finally
 internal static class WindowsStorageTemperature
 {
     private const uint NoAccessRequired = 0;
+    private const uint GenericRead = 0x80000000;
+    private const uint GenericWrite = 0x40000000;
+    private const uint FileAttributeNormal = 0x00000080;
     private const uint FileShareRead = 0x00000001;
     private const uint FileShareWrite = 0x00000002;
     private const uint OpenExisting = 3;
@@ -281,6 +286,21 @@ internal static class WindowsStorageTemperature
         uint outputBufferSize,
         out uint bytesReturned,
         IntPtr overlapped);
+
+    public static bool IsPawnIoDeviceAccessible(out int lastError)
+    {
+        using var handle = CreateFileW(
+            @"\\?\GLOBALROOT\Device\PawnIO",
+            GenericRead | GenericWrite,
+            FileShareRead | FileShareWrite,
+            IntPtr.Zero,
+            OpenExisting,
+            FileAttributeNormal,
+            IntPtr.Zero);
+
+        lastError = handle.IsInvalid ? Marshal.GetLastWin32Error() : 0;
+        return !handle.IsInvalid;
+    }
 
     public static double? ReadFirstDeviceTemperature(out string? source)
     {
