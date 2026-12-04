@@ -32,9 +32,6 @@ export type SystemMetrics = {
   ram_used_bytes: number;
   ram_usage_percent: number | null;
 
-  ram_temperature_celsius: number | null;
-  ram_temperature_valid: boolean;
-  ram_temperature_status: string | null;
 
   // ========================================
   // DISK

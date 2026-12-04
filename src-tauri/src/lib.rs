@@ -11,7 +11,7 @@ use std::{
 use std::os::windows::{ffi::OsStrExt, process::CommandExt};
 use tauri::{AppHandle, Manager};
 
-const NATIVE_ABI_VERSION: u32 = 2;
+const NATIVE_ABI_VERSION: u32 = 3;
 
 // Updated by the UI whenever the user changes the monitoring profile.
 static METRICS_REFRESH_INTERVAL_MS: AtomicU64 = AtomicU64::new(500);
@@ -55,12 +55,10 @@ struct NativeMetrics {
 
     cpu_temperature_celsius: f64,
     gpu_temperature_celsius: f64,
-    ram_temperature_celsius: f64,
     disk_temperature_celsius: f64,
 
     cpu_temperature_valid: u32,
     gpu_temperature_valid: u32,
-    ram_temperature_valid: u32,
     disk_temperature_valid: u32,
 }
 
@@ -95,17 +93,15 @@ impl Default for NativeMetrics {
             gpu_name: [0; 128],
             cpu_temperature_celsius: 0.0,
             gpu_temperature_celsius: 0.0,
-            ram_temperature_celsius: 0.0,
             disk_temperature_celsius: 0.0,
             cpu_temperature_valid: 0,
             gpu_temperature_valid: 0,
-            ram_temperature_valid: 0,
             disk_temperature_valid: 0,
         }
     }
 }
 
-const _: [(); 728] = [(); std::mem::size_of::<NativeMetrics>()];
+const _: [(); 720] = [(); std::mem::size_of::<NativeMetrics>()];
 
 type GetMetricsFn = unsafe extern "C" fn(*mut NativeMetrics, u32, u32) -> i32;
 
@@ -161,13 +157,13 @@ fn load_native_api(app: &AppHandle) -> Result<&'static NativeApi, String> {
 
                 let symbol = GetProcAddress(
                     module,
-                    b"xeon_get_metrics_v2\0".as_ptr().cast(),
+                    b"xeon_get_metrics_v3\0".as_ptr().cast(),
                 );
 
                 if symbol.is_null() {
                     FreeLibrary(module);
                     errors.push(format!(
-                        "{} does not export xeon_get_metrics_v2 (stale/incompatible DLL)",
+                        "{} does not export xeon_get_metrics_v3 (stale/incompatible DLL)",
                         path.display()
                     ));
                     continue;
@@ -205,9 +201,6 @@ struct SystemMetrics {
     ram_total_bytes: u64,
     ram_used_bytes: u64,
     ram_usage_percent: Option<f64>,
-    ram_temperature_celsius: Option<f64>,
-    ram_temperature_valid: bool,
-    ram_temperature_status: Option<String>,
 
     disk_total_bytes: u64,
     disk_free_bytes: u64,
@@ -324,8 +317,6 @@ fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
 #[derive(Clone, Deserialize, Default)]
 struct HardwareTemperatures {
     cpu_temperature_celsius: Option<f64>,
-    ram_temperature_celsius: Option<f64>,
-    ram_temperature_status: Option<String>,
     disk_temperature_celsius: Option<f64>,
 }
 
@@ -488,7 +479,6 @@ fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
     };
 
     let cpu_temp = temperature(native.cpu_temperature_valid, native.cpu_temperature_celsius);
-    let ram_temp = temperature(native.ram_temperature_valid, native.ram_temperature_celsius);
     let disk_temp = temperature(native.disk_temperature_valid, native.disk_temperature_celsius);
     let gpu_temp = temperature(native.gpu_temperature_valid, native.gpu_temperature_celsius);
 
@@ -500,10 +490,6 @@ fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
         ram_total_bytes: native.ram_total_bytes,
         ram_used_bytes: native.ram_used_bytes,
         ram_usage_percent: ram_percent,
-        ram_temperature_celsius: ram_temp,
-        ram_temperature_valid: ram_temp.is_some(),
-        ram_temperature_status: None,
-
         disk_total_bytes: native.disk_total_bytes,
         disk_free_bytes: disk_free,
         disk_used_bytes: disk_used,
@@ -644,12 +630,6 @@ fn update_temperature_cache(temperatures: HardwareTemperatures) {
                     .cpu_temperature_celsius
                     .filter(|v| v.is_finite() && (-20.0..=150.0).contains(v));
                 current.cpu_temperature_valid = current.cpu_temperature_celsius.is_some();
-
-                current.ram_temperature_celsius = temperatures
-                    .ram_temperature_celsius
-                    .filter(|v| v.is_finite() && (-20.0..=150.0).contains(v));
-                current.ram_temperature_valid = current.ram_temperature_celsius.is_some();
-                current.ram_temperature_status = temperatures.ram_temperature_status;
 
                 current.disk_temperature_celsius = temperatures
                     .disk_temperature_celsius

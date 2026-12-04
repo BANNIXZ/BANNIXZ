@@ -10,7 +10,6 @@ on:
       - work/monitoring-fix
     paths:
       - "native/monitoring/hardware-sensors/**"
-      - "native/monitoring/pawnio/**"
       - ".github/workflows/build-hardware-sensors.yml"
   workflow_dispatch:
 
