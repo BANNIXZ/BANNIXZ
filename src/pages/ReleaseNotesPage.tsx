@@ -21,9 +21,8 @@ function ReleaseNotesPageComponent() {
         <div className="release-hero-grid" />
         <div className="release-hero-orb"><Code2 size={34} /></div>
         <div className="release-hero-copy">
-          <span className="release-kicker"><Sparkles size={13} /> DEVELOPMENT LOG</span>
-          <h2>Каждая версия —<br /><span>новая глава.</span></h2>
-          <p>История развития XEON HUB, заметные изменения и следующие этапы проекта.</p>
+          <h2>История обновлений</h2>
+          <p>Что изменилось в XEON HUB и что ещё готовится.</p>
           <div className="release-current">
             <span className="release-current-version">v{APP_VERSION}</span>
             <span><strong>{APP_CODENAME}</strong><small>ТЕКУЩАЯ ВЕРСИЯ</small></span>
