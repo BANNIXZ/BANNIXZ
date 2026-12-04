@@ -15,6 +15,7 @@ import {
 import { accents, fonts, themes, textScales } from "../config/appearance";
 import type { FontId, ThemeId } from "../types";
 import type { MetricsRefreshMode } from "../hooks/useSystemMetrics";
+import type { PerformanceMode } from "../App";
 
 type Props = {
   theme: ThemeId;
@@ -28,6 +29,8 @@ type Props = {
   rainbowAccent: boolean;
   setRainbowAccent: (value: boolean) => void;
 
+  performanceMode: PerformanceMode;
+  setPerformanceMode: (value: PerformanceMode) => void;
   metricsRefreshMode: MetricsRefreshMode;
   setMetricsRefreshMode: (value: MetricsRefreshMode) => void;
 };
@@ -79,6 +82,8 @@ function SettingsPageComponent(props: Props) {
     setTextScale,
     rainbowAccent,
     setRainbowAccent,
+    performanceMode,
+    setPerformanceMode,
     metricsRefreshMode,
     setMetricsRefreshMode,
   } = props;
@@ -257,6 +262,20 @@ function SettingsPageComponent(props: Props) {
               {textScale === item.id && <Check size={14} />}
             </button>
           ))}
+        </div>
+      </section>
+
+      {/* Производительность интерфейса */}
+      <section className="settings-section">
+        <div className="settings-section-heading"><div className="settings-card-icon"><Gauge size={20} /></div><div><h2>Производительность интерфейса</h2><p>Настрой количество визуальных эффектов под возможности компьютера. Режим применяется сразу.</p></div><span className="settings-live"><i />АКТИВНО</span></div>
+        <div className="settings-subheading"><strong>Профиль графики</strong><span>4 РЕЖИМА</span></div>
+        <div className="performance-profiles-grid">
+          {([
+            { id: "ultra", title: "Максимальный", tag: "ULTRA", description: "Полные анимации, свечение и размытие" },
+            { id: "high", title: "Высокий", tag: "HIGH", description: "Плавные переходы без тяжёлого blur" },
+            { id: "balanced", title: "Средний", tag: "BALANCED", description: "Короткое появление и быстрые fade" },
+            { id: "low", title: "Низкий", tag: "POTATO", description: "Без анимаций, теней и размытия" },
+          ] as const).map((profile) => <button key={profile.id} type="button" className={`performance-profile-card ${performanceMode === profile.id ? "performance-profile-card-active" : ""}`} aria-pressed={performanceMode === profile.id} onClick={() => setPerformanceMode(profile.id)}><span className="performance-profile-tag">{profile.tag}</span><strong>{profile.title}</strong><small>{profile.description}</small>{performanceMode === profile.id && <Check size={16} className="performance-profile-check" />}</button>)}
         </div>
       </section>
 
