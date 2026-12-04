@@ -326,7 +326,7 @@ internal static class WindowsStorageTemperature
                 continue;
 
             source = $"Windows PhysicalDrive{diskIndex}";
-            return Math.Round(temperature, 1);
+            return Math.Round((double)temperature, 1);
         }
 
         return null;
