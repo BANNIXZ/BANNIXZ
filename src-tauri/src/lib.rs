@@ -207,6 +207,7 @@ struct SystemMetrics {
     ram_usage_percent: Option<f64>,
     ram_temperature_celsius: Option<f64>,
     ram_temperature_valid: bool,
+    ram_temperature_status: Option<String>,
 
     disk_total_bytes: u64,
     disk_free_bytes: u64,
@@ -324,6 +325,7 @@ fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
 struct HardwareTemperatures {
     cpu_temperature_celsius: Option<f64>,
     ram_temperature_celsius: Option<f64>,
+    ram_temperature_status: Option<String>,
     disk_temperature_celsius: Option<f64>,
 }
 
@@ -500,6 +502,7 @@ fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
         ram_usage_percent: ram_percent,
         ram_temperature_celsius: ram_temp,
         ram_temperature_valid: ram_temp.is_some(),
+        ram_temperature_status: None,
 
         disk_total_bytes: native.disk_total_bytes,
         disk_free_bytes: disk_free,
@@ -646,6 +649,7 @@ fn update_temperature_cache(temperatures: HardwareTemperatures) {
                     .ram_temperature_celsius
                     .filter(|v| v.is_finite() && (-20.0..=150.0).contains(v));
                 current.ram_temperature_valid = current.ram_temperature_celsius.is_some();
+                current.ram_temperature_status = temperatures.ram_temperature_status;
 
                 current.disk_temperature_celsius = temperatures
                     .disk_temperature_celsius
