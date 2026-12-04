@@ -732,3 +732,91 @@
 .monitoring-status.is-error .monitoring-status-dot {
   background: #ff6868;
 }
+
+/* Подверсии раскрываются внутри основной версии, а не занимают отдельную строку таймлайна. */
+.release-patches {
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.release-patches-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 8px 2px;
+  color: var(--text-secondary);
+  font-size: .78rem;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.release-patches-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.release-patches-toggle svg {
+  flex: 0 0 auto;
+  color: var(--accent);
+  transition: transform .18s ease;
+}
+
+.release-patches[open] > .release-patches-toggle svg {
+  transform: rotate(180deg);
+}
+
+.release-patches-toggle small {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  margin-left: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: .65rem;
+}
+
+.release-patches-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 0 0 18px;
+  margin: 0 0 2px 7px;
+  border-left: 1px solid var(--accent-border);
+}
+
+.release-patch-card {
+  min-width: 0;
+  padding: 17px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.release-patch-current {
+  border-color: var(--accent-border);
+  background: linear-gradient(130deg, rgba(var(--accent-rgb), .055), transparent 60%), var(--surface-2);
+}
+
+.release-patch-card .release-version {
+  font-size: 1.05rem;
+}
+
+.release-patch-card .release-summary {
+  margin-top: 9px;
+}
+
+@media (max-width: 700px) {
+  .release-patches-list {
+    padding-left: 12px;
+    margin-left: 5px;
+  }
+
+  .release-patch-card {
+    padding: 14px 12px;
+  }
+}
