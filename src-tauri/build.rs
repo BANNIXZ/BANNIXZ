@@ -3,20 +3,6 @@ use std::fs;
 use std::path::PathBuf;
 
 fn main() {
-    // Intel CPU temperature sensors use MSR reads through the already-installed
-    // PawnIO driver. Windows only permits this low-level access from an elevated
-    // process, so embed a manifest that asks for administrator rights at launch.
-    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        let manifest = PathBuf::from(
-            env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR is not set")
-        ).join("windows/app.manifest");
-        println!("cargo:rerun-if-changed={}", manifest.display());
-        println!(
-            "cargo:rustc-link-arg-bin=xeon-hub=/MANIFESTINPUT:{}",
-            manifest.display()
-        );
-        println!("cargo:rustc-link-arg-bin=xeon-hub=/MANIFEST:EMBED");
-    }
     println!("cargo:rerun-if-changed=../native/monitoring/CMakeLists.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/src/monitoring.cpp");
     println!("cargo:rerun-if-changed=../native/monitoring/include/monitoring.h");
