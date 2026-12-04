@@ -1,4 +1,4 @@
-import { Gauge, Terminal, Thermometer } from "lucide-react";
+import { Thermometer } from "lucide-react";
 import { systemCards } from "../config/modules";
 import type { SystemMetrics } from "../hooks/useSystemMetrics";
 
@@ -205,47 +205,13 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
         })}
       </div>
 
-      <div className="placeholder-panel">
-        <div className="placeholder-orbit">
-          <div className="placeholder-icon">
-            <Gauge size={28} />
-          </div>
-        </div>
-
-        <span className="section-kicker">НАТИВНЫЙ ДВИЖОК XEON</span>
-
-        <h2>Системный мониторинг XEON HUB</h2>
-
-        <p>
-          CPU, оперативная память, накопители и сеть
-          передаются через C++ DLL и Rust Core.
-          Показатели обновляются автоматически.
-          Доступность GPU и температур зависит от
-          подключённых источников данных.
-        </p>
-
-        {metricsError ? (
-          <div className="placeholder-status">
-            <span />
-            ОШИБКА ПОЛУЧЕНИЯ ДАННЫХ
-          </div>
-        ) : (
-          <div className="placeholder-status">
-            <span />
-            {metrics
-              ? "СИСТЕМНЫЕ ДАННЫЕ ПОЛУЧАЮТСЯ"
-              : "ОЖИДАНИЕ ОТВЕТА RUST CORE"}
-          </div>
-        )}
-
-        {metricsError && (
-          <p className="monitoring-error">{metricsError}</p>
-        )}
-
-        <div className="placeholder-footnote">
-          <Terminal size={16} />
-          ЛОКАЛЬНАЯ ОБРАБОТКА · C++ / RUST
-        </div>
+      <div className={`monitoring-status ${metricsError ? "is-error" : ""}`}>
+        <span className="monitoring-status-dot" />
+        {metricsError
+          ? `Ошибка получения данных: ${metricsError}`
+          : metrics
+            ? "Показатели обновляются автоматически."
+            : "Ожидание данных мониторинга."}
       </div>
     </>
   );
