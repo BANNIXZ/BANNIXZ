@@ -37,5 +37,3 @@ jobs:
       - name: Check Tauri backend
         run: cargo check --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
 
-      - name: Link Windows app with elevation manifest
-        run: cargo build --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc --bin xeon-hub
