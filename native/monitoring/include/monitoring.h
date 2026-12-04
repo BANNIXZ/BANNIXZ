@@ -9,7 +9,7 @@
 #define XEON_API __declspec(dllimport)
 #endif
 
-#define XEON_MONITORING_ABI_VERSION 2u
+#define XEON_MONITORING_ABI_VERSION 3u
 
 extern "C" {
 
@@ -53,12 +53,10 @@ struct XeonMetrics {
     // TEMPERATURES
     double cpu_temperature_celsius;
     double gpu_temperature_celsius;
-    double ram_temperature_celsius;
     double disk_temperature_celsius;
 
     std::uint32_t cpu_temperature_valid;
     std::uint32_t gpu_temperature_valid;
-    std::uint32_t ram_temperature_valid;
     std::uint32_t disk_temperature_valid;
 };
 
@@ -72,8 +70,10 @@ static_assert(offsetof(XeonMetrics, network_adapter_name) == 120,
 static_assert(offsetof(XeonMetrics, gpu_name) == 420,
               "Unexpected XEON GPU name offset");
 static_assert(offsetof(XeonMetrics, cpu_temperature_celsius) == 680,
-              "Unexpected XEON temperature offset");
-static_assert(sizeof(XeonMetrics) == 728,
+              "Unexpected XEON CPU temperature offset");
+static_assert(offsetof(XeonMetrics, disk_temperature_celsius) == 696,
+              "Unexpected XEON disk temperature offset");
+static_assert(sizeof(XeonMetrics) == 720,
               "Unexpected XEON metrics structure size");
 
 extern "C" {
@@ -83,7 +83,7 @@ XEON_API int xeon_get_metrics(XeonMetrics* metrics);
 
 // Versioned entry point: Rust supplies its structure size and ABI version.
 // An outdated or incompatible DLL fails explicitly instead of corrupting data.
-XEON_API int xeon_get_metrics_v2(
+XEON_API int xeon_get_metrics_v3(
     XeonMetrics* metrics,
     std::uint32_t metrics_size,
     std::uint32_t abi_version
