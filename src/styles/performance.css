@@ -321,13 +321,13 @@
 }
 
 .startup-splash-high {
-  --splash-duration: 1900ms;
+  --splash-duration: 2100ms;
   --splash-exit-duration: 320ms;
 }
 
 .startup-splash-balanced {
-  --splash-duration: 800ms;
-  --splash-exit-duration: 140ms;
+  --splash-duration: 1200ms;
+  --splash-exit-duration: 180ms;
 }
 
 .startup-splash-balanced .startup-splash-title {
@@ -438,5 +438,25 @@
 
   .banner-content h2 {
     font-size: clamp(1.9rem, 7vw, 2.4rem) !important;
+  }
+}
+
+/* Пять основных показателей в одной строке на широком окне. */
+@media (min-width: 1201px) {
+  .system-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 1200px) and (min-width: 901px) {
+  .system-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .system-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
