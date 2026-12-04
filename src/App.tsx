@@ -15,6 +15,13 @@ import { PageContent } from "./components/layout/PageContent";
 import { SearchAndNotifications } from "./components/overlays/SearchAndNotifications";
 
 import type { PageId } from "./types";
+import { SplashScreen } from "./components/layout/SplashScreen";
+
+export type PerformanceMode = "ultra" | "high" | "balanced" | "low";
+function readPerformanceMode(): PerformanceMode {
+  try { const saved = localStorage.getItem("xeon-performance-mode"); if (saved === "ultra" || saved === "high" || saved === "balanced" || saved === "low") return saved; } catch { /* localStorage недоступен */ }
+  return "high";
+}
 
 function App() {
   const [activePage, setActivePage] = useState<PageId>("dashboard");
@@ -22,6 +29,8 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [sidebarCompact, setSidebarCompact] = useState(false);
+  const [performanceMode, setPerformanceMode] = useState<PerformanceMode>(readPerformanceMode);
+  const [splashVisible, setSplashVisible] = useState(() => readPerformanceMode() !== "low");
 
   // Профиль частоты обновления мониторинга
   const [metricsRefreshMode, setMetricsRefreshMode] =
@@ -37,6 +46,12 @@ function App() {
     });
 
   const appearance = useAppearance();
+
+  useEffect(() => {
+    document.documentElement.dataset.perf = performanceMode;
+    try { localStorage.setItem("xeon-performance-mode", performanceMode); } catch { /* localStorage недоступен */ }
+    if (performanceMode === "low") setSplashVisible(false);
+  }, [performanceMode]);
 
   // Получение показателей системы
   const { metrics, error: metricsError } =
@@ -129,10 +144,13 @@ function App() {
     ...appearance,
     metricsRefreshMode,
     setMetricsRefreshMode,
+    performanceMode,
+    setPerformanceMode,
   }), [appearance.theme, appearance.setTheme, appearance.accent, appearance.setAccent, appearance.font, appearance.setFont, appearance.textScale, appearance.setTextScale, appearance.rainbowAccent, appearance.setRainbowAccent, metricsRefreshMode, setMetricsRefreshMode]);
 
   return (
     <div className={`app-shell ${sidebarCompact ? "sidebar-compact" : ""}`}>
+      {splashVisible && <SplashScreen mode={performanceMode} onComplete={() => setSplashVisible(false)} />}
       <Sidebar
         activePage={activePage}
         sidebarCompact={sidebarCompact}
@@ -160,6 +178,7 @@ function App() {
         />
 
         <PageContent
+          performanceMode={performanceMode}
           activePage={activePage}
           currentPage={currentPage}
           activePageIcon={ActivePageIcon}
