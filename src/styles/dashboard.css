@@ -607,3 +607,96 @@
   background: var(--green); 
 }
 
+/* XEON HUB 2.1.1 — компактные карточки без уменьшения основного шрифта. */
+.system-card {
+  container-type: normal;
+  display: flex;
+  min-height: 252px;
+  flex-direction: column;
+  padding: 16px 15px 14px;
+}
+
+.system-card-top {
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.sensor-pending {
+  font-size: .62rem;
+  letter-spacing: .045em;
+}
+
+.system-card-name {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+  font-size: .88rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.system-card-value {
+  display: block;
+  margin: 6px 0 11px;
+  font-size: 1.9rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.system-card-value small {
+  font-size: .68rem;
+}
+
+.system-card-bottom {
+  min-height: 0;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 7px;
+  padding-top: 9px;
+  font-size: .73rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.system-card-bottom > span:last-child {
+  min-width: 0;
+}
+
+.system-card-temperature {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+  padding-top: 8px;
+  font-size: .7rem;
+  line-height: 1.2;
+}
+
+.system-card-temperature > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.system-card-temperature strong,
+.system-card-temperature.is-unavailable strong {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: .7rem;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+@media (max-width: 650px) {
+  .system-card {
+    min-height: 238px;
+    padding: 13px 12px 12px;
+  }
+
+  .system-card-value {
+    font-size: 1.65rem;
+  }
+}
