@@ -12,6 +12,7 @@ fn main() {
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/README.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/hardware-sensors/THIRD-PARTY-NOTICES.txt");
+    println!("cargo:rerun-if-changed=windows-app-manifest.xml");
     println!("cargo:rerun-if-env-changed=PATH");
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR is not set"));
@@ -133,5 +134,13 @@ fn main() {
         bundle_dll.display()
     );
 
-    tauri_build::build();
+    // Request the highest privileges available to the current Windows user.
+    // Administrators receive the standard UAC consent prompt; standard users can
+    // still launch the dashboard without elevation.
+    let windows_attributes = tauri_build::WindowsAttributes::new()
+        .app_manifest(include_str!("windows-app-manifest.xml"));
+
+    tauri_build::try_build(
+        tauri_build::Attributes::new().windows_attributes(windows_attributes)
+    ).expect("Failed to build XEON HUB Tauri resources");
 }

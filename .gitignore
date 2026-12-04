@@ -14,3 +14,13 @@ Thumbs.db
 .vscode/
 
 *.zip
+
+# Local build and temporary files
+.vs/
+**/bin/
+**/obj/
+*.backup*
+*.bak
+*.tmp
+*.user
+*.suo
