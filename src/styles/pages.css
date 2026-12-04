@@ -698,3 +698,37 @@
   .release-entry-top { align-items:flex-start; flex-direction:column; }
   .release-highlights { grid-template-columns:1fr; gap:8px; }
 }
+
+/* Компактный статус вместо большой декоративной заглушки под датчиками. */
+.monitoring-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 15px;
+  margin-top: 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: .78rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.monitoring-status-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.monitoring-status.is-error {
+  border-color: rgba(255, 104, 104, .28);
+  color: var(--text-secondary);
+}
+
+.monitoring-status.is-error .monitoring-status-dot {
+  background: #ff6868;
+}
