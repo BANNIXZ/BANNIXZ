@@ -133,6 +133,8 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
             if (metrics.ram_temperature_celsius != null) {
               detail +=
                 ` · ${metrics.ram_temperature_celsius.toFixed(0)}°C`;
+            } else if (metrics.ram_temperature_status) {
+              detail += ` · ${metrics.ram_temperature_status}`;
             }
 
             status = "АКТИВЕН";
