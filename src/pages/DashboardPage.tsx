@@ -69,6 +69,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
           const isNetwork = card.short === "NET";
 
           let value = "—";
+          let unit = card.short;
           let detail = card.detail;
           let status = "ОЖИДАНИЕ";
 
@@ -148,8 +149,8 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
           if (isNetwork && metrics?.network_speed_valid &&
               metrics.network_download_bytes_per_sec != null &&
               metrics.network_upload_bytes_per_sec != null) {
-            value =
-              `${formatMBps(metrics.network_download_bytes_per_sec)} MB/s`;
+            value = formatMBps(metrics.network_download_bytes_per_sec);
+            unit = "MB/s";
 
             detail =
               `↓ ${formatMBps(metrics.network_download_bytes_per_sec)} MB/s · ` +
@@ -190,7 +191,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
               <div className="system-card-name">{card.name}</div>
 
               <div className="system-card-value">
-                {value} <small>{card.short}</small>
+                {value} <small>{unit}</small>
               </div>
 
               <div className="system-card-bottom">
