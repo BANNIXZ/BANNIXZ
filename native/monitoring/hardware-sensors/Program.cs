@@ -4,6 +4,7 @@ using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 using System.Text.Json;
 using LibreHardwareMonitor.Hardware;
+using LibreHardwareMonitor.PawnIo;
 
 static void UpdateHardware(IHardware hardware)
 {
@@ -202,6 +203,8 @@ try
         {
             status = "ok",
             process_is_elevated = IsProcessElevated(),
+            pawnio_installed = PawnIo.IsInstalled,
+            pawnio_version = PawnIo.Version?.ToString(),
             hardware_count = all.Length,
             cpu_hardware_reports = all
                 .Where(hardware => hardware.HardwareType == HardwareType.Cpu)
