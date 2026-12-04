@@ -1,4 +1,5 @@
 
+import { memo } from "react";
 import type { CSSProperties } from "react";
 import { motion } from "framer-motion";
 import {
@@ -66,7 +67,7 @@ const metricsProfiles = [
   },
 ] as const;
 
-export function SettingsPage(props: Props) {
+function SettingsPageComponent(props: Props) {
   const {
     theme,
     setTheme,
@@ -397,4 +398,4 @@ export function SettingsPage(props: Props) {
     </div>
   );
 }
-
+export const SettingsPage = memo(SettingsPageComponent);

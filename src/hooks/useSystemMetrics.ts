@@ -34,6 +34,7 @@ export type SystemMetrics = {
 
   ram_temperature_celsius: number | null;
   ram_temperature_valid: boolean;
+  ram_temperature_status: string | null;
 
   // ========================================
   // DISK
@@ -133,8 +134,12 @@ export function useSystemMetrics(refreshMode: MetricsRefreshMode) {
       }
     };
 
-    // Первый запрос сразу после запуска
-    void update();
+    // Передаём выбранный режим в Rust-сборщик, а затем сразу читаем кэш.
+    void invoke("set_metrics_refresh_interval", {
+      intervalMs: metricsRefreshIntervals[refreshMode],
+    }).then(update).catch((error) => {
+      if (mounted) setState((previous) => ({ ...previous, error: String(error) }));
+    });
 
     // Последующие запросы по выбранному профилю
     const interval = window.setInterval(() => {

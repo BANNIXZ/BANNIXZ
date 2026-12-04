@@ -1,0 +1,59 @@
+name: Fetch official signed PawnIO SMBus module
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches:
+      - work/monitoring-fix
+    paths:
+      - "native/monitoring/pawnio/**"
+      - ".github/workflows/build-pawnio-module.yml"
+  workflow_dispatch:
+
+jobs:
+  fetch-signed-module:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout XEON HUB
+        uses: actions/checkout@v4
+
+      - name: Download official signed SMBus I801 module
+        run: |
+          mkdir -p build/pawnio-signed
+          curl -fL "https://github.com/namazso/PawnIO.Modules/releases/download/0.2.11/release_0_2_11.zip" -o build/pawnio-modules.zip
+          unzip -q build/pawnio-modules.zip -d build/pawnio-modules
+          module="$(find build/pawnio-modules -type f -iname 'SmbusI801.bin' -print -quit)"
+          test -n "$module"
+          cp "$module" build/pawnio-signed/SmbusI801.bin
+          actual="$(sha256sum build/pawnio-signed/SmbusI801.bin | awk '{print $1}')"
+          expected="a0f7d066e7efda28c0e754c1f52dbd8dc280d388ba8575b514a80cb67490530c"
+          echo "Actual SHA256: $actual"
+          test "$actual" = "$expected"
+
+      - name: Vendor official signed module into source tree
+        run: |
+          mkdir -p native/monitoring/pawnio
+          cp build/pawnio-signed/SmbusI801.bin native/monitoring/pawnio/SmbusI801.bin
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add native/monitoring/pawnio/SmbusI801.bin
+          if git diff --cached --quiet; then
+            echo "Official signed SMBus module is already up to date."
+          else
+            git commit -m "chore(pawnio): vendor official signed SMBus I801 module"
+            git push origin HEAD:work/monitoring-fix
+          fi
+
+      - name: Upload official signed SMBus module
+        uses: actions/upload-artifact@v4
+        with:
+          name: official-pawnio-smbusi801-0.2.11
+          path: build/pawnio-signed/SmbusI801.bin
+          if-no-files-found: error
+          retention-days: 30

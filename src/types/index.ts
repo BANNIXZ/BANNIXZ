@@ -14,6 +14,7 @@ export type FontId =
 
 export type PageId =
   | "dashboard"
+  | "updates"
   | "monitoring"
   | "gaming"
   | "ai"

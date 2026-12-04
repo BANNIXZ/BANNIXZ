@@ -43,8 +43,10 @@ std::uint64_t g_lastNetworkIn = 0;
 std::uint64_t g_lastNetworkOut = 0;
 DWORD g_lastNetworkIndex = 0;
 ULONGLONG g_lastNetworkTime = 0;
+ULONGLONG g_lastNetworkSuccessTime = 0;
 std::uint64_t g_totalNetworkIn = 0;
 std::uint64_t g_totalNetworkOut = 0;
+wchar_t g_lastNetworkAdapterName[128]{};
 bool g_networkInitialized = false;
 
 void collect_cpu(XeonMetrics* metrics) {
@@ -175,25 +177,61 @@ void collect_disk_io(XeonMetrics* metrics) {
     metrics->disk_io_valid = 1;
 }
 
-void collect_network(XeonMetrics* metrics) {
-    ULONG tableSize = 0;
-    const DWORD sizeResult = GetIfTable(nullptr, &tableSize, FALSE);
-    if (sizeResult != ERROR_INSUFFICIENT_BUFFER || tableSize == 0)
-        return;
+void keep_recent_network_sample(XeonMetrics* metrics, ULONGLONG now) {
+    // A short Windows interface-table hiccup must not look like an internet outage.
+    // Keep the last known adapter for at most three seconds, but never reuse old speed.
+    if (g_lastNetworkSuccessTime != 0 &&
+        now >= g_lastNetworkSuccessTime &&
+        now - g_lastNetworkSuccessTime <= 3000 &&
+        g_lastNetworkAdapterName[0] != L'\0') {
+        metrics->network_valid = 1;
+        metrics->network_received_total_bytes = g_totalNetworkIn;
+        metrics->network_sent_total_bytes = g_totalNetworkOut;
+        wcsncpy_s(metrics->network_adapter_name,
+                  _countof(metrics->network_adapter_name),
+                  g_lastNetworkAdapterName, _TRUNCATE);
+    }
+}
 
-    std::vector<unsigned char> buffer(tableSize);
-    auto* table = reinterpret_cast<MIB_IFTABLE*>(buffer.data());
-    if (GetIfTable(table, &tableSize, FALSE) != NO_ERROR)
+void collect_network(XeonMetrics* metrics) {
+    const ULONGLONG now = GetTickCount64();
+
+    // Use the long-supported IP Helper API. Its MIB_IFROW types are available
+    // in older Windows SDKs and do not require NETIOAPI's newer table types.
+    ULONG bufferSize = 0;
+    DWORD result = GetIfTable(nullptr, &bufferSize, FALSE);
+
+    if (result != ERROR_INSUFFICIENT_BUFFER || bufferSize == 0) {
+        keep_recent_network_sample(metrics, now);
         return;
+    }
+
+    std::vector<unsigned char> tableBuffer(bufferSize);
+    auto* table = reinterpret_cast<PMIB_IFTABLE>(tableBuffer.data());
+    result = GetIfTable(table, &bufferSize, FALSE);
+
+    if (result != NO_ERROR) {
+        keep_recent_network_sample(metrics, now);
+        return;
+    }
 
     const MIB_IFROW* selected = nullptr;
+    const MIB_IFROW* previous = nullptr;
     std::uint64_t highestTraffic = 0;
 
     for (DWORD i = 0; i < table->dwNumEntries; ++i) {
         const MIB_IFROW& row = table->table[i];
-        if (row.dwType != MIB_IF_TYPE_ETHERNET ||
-            row.dwAdminStatus != MIB_IF_ADMIN_STATUS_UP)
+
+        if (row.dwOperStatus != MIB_IF_OPER_STATUS_OPERATIONAL ||
+            row.dwType == MIB_IF_TYPE_LOOPBACK ||
+            row.dwType == 131 /* IF_TYPE_TUNNEL */) {
             continue;
+        }
+
+        if (g_networkInitialized && row.dwIndex == g_lastNetworkIndex) {
+            previous = &row;
+            break;
+        }
 
         const std::uint64_t traffic =
             static_cast<std::uint64_t>(row.dwInOctets) +
@@ -205,55 +243,51 @@ void collect_network(XeonMetrics* metrics) {
         }
     }
 
-    if (!selected)
-        return;
+    if (previous)
+        selected = previous;
 
-    const ULONGLONG now = GetTickCount64();
-    const std::uint32_t currentIn = selected->dwInOctets;
-    const std::uint32_t currentOut = selected->dwOutOctets;
+    if (!selected) {
+        keep_recent_network_sample(metrics, now);
+        return;
+    }
+
+    const std::uint64_t currentIn =
+        static_cast<std::uint32_t>(selected->dwInOctets);
+    const std::uint64_t currentOut =
+        static_cast<std::uint32_t>(selected->dwOutOctets);
     const DWORD currentIndex = selected->dwIndex;
 
-    if (selected->dwDescrLen > 0) {
-        const int chars = MultiByteToWideChar(
-            CP_ACP, 0, reinterpret_cast<const char*>(selected->bDescr),
-            static_cast<int>(selected->dwDescrLen), nullptr, 0);
-
-        if (chars > 0) {
-            std::vector<wchar_t> description(static_cast<std::size_t>(chars) + 1, L'\0');
-            MultiByteToWideChar(
-                CP_ACP, 0, reinterpret_cast<const char*>(selected->bDescr),
-                static_cast<int>(selected->dwDescrLen), description.data(), chars);
-
-            wcsncpy_s(metrics->network_adapter_name,
-                      _countof(metrics->network_adapter_name),
-                      description.data(), _TRUNCATE);
-        }
+    if (selected->wszName[0] != L'\0') {
+        wcsncpy_s(g_lastNetworkAdapterName,
+                  _countof(g_lastNetworkAdapterName),
+                  selected->wszName, _TRUNCATE);
+        wcsncpy_s(metrics->network_adapter_name,
+                  _countof(metrics->network_adapter_name),
+                  selected->wszName, _TRUNCATE);
     }
 
     if (!g_networkInitialized || currentIndex != g_lastNetworkIndex) {
         g_totalNetworkIn = currentIn;
         g_totalNetworkOut = currentOut;
-        g_networkInitialized = true;
-        metrics->network_speed_valid = 0;
-    } else {
-        const std::uint32_t deltaIn32 =
-            currentIn - static_cast<std::uint32_t>(g_lastNetworkIn);
-        const std::uint32_t deltaOut32 =
-            currentOut - static_cast<std::uint32_t>(g_lastNetworkOut);
+    } else if (g_lastNetworkTime != 0 && now > g_lastNetworkTime) {
+        const double seconds =
+            static_cast<double>(now - g_lastNetworkTime) / 1000.0;
+        if (seconds > 0.0) {
+            // Unsigned 32-bit subtraction intentionally handles counter wrap.
+            const std::uint32_t deltaIn =
+                static_cast<std::uint32_t>(currentIn) -
+                static_cast<std::uint32_t>(g_lastNetworkIn);
+            const std::uint32_t deltaOut =
+                static_cast<std::uint32_t>(currentOut) -
+                static_cast<std::uint32_t>(g_lastNetworkOut);
 
-        g_totalNetworkIn += deltaIn32;
-        g_totalNetworkOut += deltaOut32;
-
-        if (g_lastNetworkTime != 0 && now > g_lastNetworkTime) {
-            const double seconds =
-                static_cast<double>(now - g_lastNetworkTime) / 1000.0;
-            if (seconds > 0.0) {
-                metrics->network_download_bytes_per_sec =
-                    static_cast<double>(deltaIn32) / seconds;
-                metrics->network_upload_bytes_per_sec =
-                    static_cast<double>(deltaOut32) / seconds;
-                metrics->network_speed_valid = 1;
-            }
+            g_totalNetworkIn += deltaIn;
+            g_totalNetworkOut += deltaOut;
+            metrics->network_download_bytes_per_sec =
+                static_cast<double>(deltaIn) / seconds;
+            metrics->network_upload_bytes_per_sec =
+                static_cast<double>(deltaOut) / seconds;
+            metrics->network_speed_valid = 1;
         }
     }
 
@@ -265,6 +299,8 @@ void collect_network(XeonMetrics* metrics) {
     g_lastNetworkOut = currentOut;
     g_lastNetworkIndex = currentIndex;
     g_lastNetworkTime = now;
+    g_lastNetworkSuccessTime = now;
+    g_networkInitialized = true;
 }
 
 void collect_gpu(XeonMetrics* metrics) {

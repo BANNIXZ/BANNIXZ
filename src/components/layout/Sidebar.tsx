@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { motion } from "framer-motion";
 import {
   ChevronDown,
@@ -9,6 +10,7 @@ import {
   Zap,
 } from "lucide-react";
 import { navigation } from "../../config/navigation";
+import { APP_VERSION, APP_CODENAME } from "../../config/releases";
 import type { PageId } from "../../types";
 
 type SidebarProps = {
@@ -18,7 +20,7 @@ type SidebarProps = {
   onNavigate: (page: PageId) => void;
 };
 
-export function Sidebar({ activePage, sidebarCompact, onToggleCompact, onNavigate }: SidebarProps) {
+function SidebarComponent({ activePage, sidebarCompact, onToggleCompact, onNavigate }: SidebarProps) {
   return (
       <aside className="sidebar">
         <div className="brand">
@@ -99,13 +101,13 @@ export function Sidebar({ activePage, sidebarCompact, onToggleCompact, onNavigat
               <span className="promo-icon">
                 <Zap size={16} />
               </span>
-              <span>ВЕРСИЯ 2.0.0</span>
+              <span>ВЕРСИЯ {APP_VERSION}</span>
             </div>
 
             <strong>
-              Твой компьютер.
+              {APP_CODENAME}.
               <br />
-              Твои правила.
+              Твой компьютер. Твои правила.
             </strong>
 
             <p>
@@ -116,7 +118,7 @@ export function Sidebar({ activePage, sidebarCompact, onToggleCompact, onNavigat
               <span />
             </div>
 
-            <small>ЭТАП ФУНДАМЕНТА</small>
+            <small>ЭТАП МОНИТОРИНГА</small>
           </div>
 
           <button
@@ -153,3 +155,4 @@ export function Sidebar({ activePage, sidebarCompact, onToggleCompact, onNavigat
       </aside>
   );
 }
+export const Sidebar = memo(SidebarComponent);

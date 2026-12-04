@@ -2,7 +2,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "XEON HUB",
-  "version": "0.1.0",
+  "version": "2.1.0",
   "identifier": "com.xeon.hub",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -37,7 +37,11 @@
     ],
     "resources": {
       "../native/monitoring/build/bin/xeon_monitoring.dll": "xeon_monitoring.dll",
-      "../native/monitoring/python/nvidia_metrics.py": "nvidia_metrics.py"
+      "../native/monitoring/python/nvidia_metrics.py": "nvidia_metrics.py",
+      "../native/monitoring/build/bin/hardware_sensors.exe": "hardware_sensors.exe",
+      "../native/monitoring/build/bin/THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt": "THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt",
+      "../native/monitoring/build/bin/THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
+      "../native/monitoring/build/bin/README.txt": "hardware-sensors-README.txt"
     },
     "windows": {
       "bundleVCRuntime": true,

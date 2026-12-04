@@ -87,7 +87,11 @@ export function MonitoringPage({
               "Температура"
             );
 
-            if (temp) detail += ` · ${temp}`;
+            if (temp) {
+              detail += ` · ${temp}`;
+            } else if (metrics!.ram_temperature_status) {
+              detail += ` · ${metrics!.ram_temperature_status}`;
+            }
 
             status = "АКТИВЕН";
           } else if (isCpu && metrics) {

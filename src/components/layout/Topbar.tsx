@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Bell, ChevronRight, Search } from "lucide-react";
 
 type TopbarProps = {
@@ -7,7 +8,7 @@ type TopbarProps = {
   onNotificationsToggle: () => void;
 };
 
-export function Topbar({ title, notificationsOpen, onSearchClick, onNotificationsToggle }: TopbarProps) {
+function TopbarComponent({ title, notificationsOpen, onSearchClick, onNotificationsToggle }: TopbarProps) {
   return (
         <header className="topbar">
           <div className="breadcrumbs">
@@ -48,3 +49,4 @@ export function Topbar({ title, notificationsOpen, onSearchClick, onNotification
         </header>
   );
 }
+export const Topbar = memo(TopbarComponent);

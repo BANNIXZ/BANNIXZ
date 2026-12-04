@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Bell, Search, X } from "lucide-react";
 import type { KeyboardEvent } from "react";
@@ -14,7 +15,7 @@ type Props = {
   onCloseSearch: () => void;
 };
 
-export function SearchAndNotifications({ searchOpen, searchQuery, searchResults, notificationsOpen, onQueryChange, onSearchKeyDown, onNavigate, onCloseSearch }: Props) {
+function SearchAndNotificationsComponent({ searchOpen, searchQuery, searchResults, notificationsOpen, onQueryChange, onSearchKeyDown, onNavigate, onCloseSearch }: Props) {
   return (
         <AnimatePresence>
           {searchOpen && (
@@ -123,3 +124,4 @@ export function SearchAndNotifications({ searchOpen, searchQuery, searchResults,
         </AnimatePresence>
   );
 }
+export const SearchAndNotifications = memo(SearchAndNotificationsComponent);

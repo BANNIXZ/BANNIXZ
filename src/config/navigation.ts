@@ -1,5 +1,5 @@
 import {
-  Activity, CircleHelp, FolderOpen, Gamepad2, LayoutDashboard,
+  Activity, CircleHelp, FolderOpen, Gamepad2, History, LayoutDashboard,
   Network, Settings2, ShieldCheck, Sparkles, Volume2, WandSparkles,
 } from "lucide-react";
 import type { NavItem, PageId } from "../types";
@@ -13,6 +13,12 @@ export const navigation: { title: string; items: NavItem[] }[] = [
         label: "Главная",
         icon: LayoutDashboard,
         description: "Обзор системы и быстрый доступ",
+      },
+      {
+        id: "updates",
+        label: "Журнал обновлений",
+        icon: History,
+        description: "Версии, изменения и дорожная карта XEON HUB",
       },
       {
         id: "monitoring",
@@ -79,6 +85,11 @@ export const pageInfo: Record<
     title: "Главная",
     subtitle: "Всё самое важное — в одном месте.",
     eyebrow: "ЦЕНТР УПРАВЛЕНИЯ",
+  },
+  updates: {
+    title: "Журнал обновлений",
+    subtitle: "История версий и развитие XEON HUB.",
+    eyebrow: "ИСТОРИЯ ПРОЕКТА",
   },
   monitoring: {
     title: "Мониторинг",
