@@ -134,6 +134,7 @@ try
                     cpu_temperature_celsius = sample.CpuTemperature,
                     ram_temperature_celsius = sample.RamTemperature,
                     ram_temperature_sensors = DimmTemperatureJson(),
+                    ram_temperature_status = PawnIoMemoryThermal.Status,
                     disk_temperature_celsius = sample.DiskTemperature
                 }));
             }
@@ -192,6 +193,7 @@ try
         cpu_temperature_celsius = temperatures.CpuTemperature,
         ram_temperature_celsius = temperatures.RamTemperature,
         ram_temperature_sensors = DimmTemperatureJson(),
+        ram_temperature_status = PawnIoMemoryThermal.Status,
         disk_temperature_celsius = temperatures.DiskTemperature
     }));
 }
