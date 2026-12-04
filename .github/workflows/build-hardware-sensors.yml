@@ -5,13 +5,43 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "native/monitoring/hardware-sensors/**"
+      - ".github/workflows/build-hardware-sensors.yml"
   push:
     branches:
+      - work/ui-performance-splash
       - work/monitoring-fix
+    paths:
     paths:
       - "native/monitoring/hardware-sensors/**"
       - ".github/workflows/build-hardware-sensors.yml"
   workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout XEON HUB
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish standalone hardware sensor helper
+        run: dotnet publish native/monitoring/hardware-sensors/HardwareSensors.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o artifacts/hardware-sensors
+
+      - name: Verify helper executable
+        shell: pwsh
+        run: |
+          if (!(Test-Path "artifacts/hardware-sensors/HardwareSensors.exe")) {
+            throw "HardwareSensors.exe was not produced"
+          }  workflow_dispatch:
 
 jobs:
   build:
