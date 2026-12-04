@@ -32,7 +32,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
       <section className="welcome-banner">
         <div className="banner-content">
           <h2>Обзор компьютера</h2>
-          <p>Загрузка процессора, память, видеокарта, диски и сеть — на главной.</p>
+          <p>Нагрузка CPU, RAM и GPU, состояние дисков и сети.</p>
           <button
             className="primary-button"
             onClick={() => openPage("monitoring")}
