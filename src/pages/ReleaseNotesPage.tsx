@@ -2,7 +2,7 @@ import { memo } from "react";
 import { motion } from "framer-motion";
 import {
   Activity, Check, Clock3, Code2, Cpu, Database, Gauge, History,
-  Rocket, ShieldCheck, Wrench,
+  Rocket, ShieldCheck, Sparkles, Wrench,
 } from "lucide-react";
 import { APP_CODENAME, APP_VERSION, releases } from "../config/releases";
 
