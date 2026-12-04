@@ -203,6 +203,14 @@ try
             status = "ok",
             process_is_elevated = IsProcessElevated(),
             hardware_count = all.Length,
+            cpu_hardware_reports = all
+                .Where(hardware => hardware.HardwareType == HardwareType.Cpu)
+                .Select(hardware => new
+                {
+                    hardware.Name,
+                    Report = hardware.GetReport()
+                })
+                .ToArray(),
             windows_storage_temperature_celsius = windowsDiskTemperature,
             windows_storage_temperature_source = windowsDiskSource,
             hardware = report
