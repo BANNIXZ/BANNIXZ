@@ -14,6 +14,9 @@ internal static class PawnIoMemoryThermal
     private const uint IoctlLoadBinary = DeviceType | (0x821u << 2);
     private const uint IoctlExecute = DeviceType | (0x841u << 2);
     private const int FunctionNameLength = 32;
+    // Keep a busy SMBus from freezing the complete temperature sample.
+    // Failed reads are retried on the next monitoring cycle.
+    private const int SmbusMutexTimeoutMs = 10;
     private const string ResourceName = "XEON.HardwareSensors.SmbusI801.bin";
     private const string SmbusMutexName = @"Global\Access_SMBUS.HTP.Method";
 
@@ -38,6 +41,51 @@ internal static class PawnIoMemoryThermal
         {
             lock (Sync)
                 return $"{lastDiagnostics}; last_smbus={lastSmbusError}";
+        }
+    }
+
+    public static string Status
+    {
+        get
+        {
+            lock (Sync)
+            {
+                if (CurrentReadings.Count > 0)
+                    return $"Датчиков DIMM: {CurrentReadings.Count}";
+
+                if (lastSmbusError == "global_smbus_mutex_timeout")
+                    return "Шина SMBus занята другим процессом; повторяем опрос";
+
+                if (lastDiagnostics == "not_started")
+                    return "Ожидание опроса датчиков памяти";
+
+                if (lastDiagnostics.StartsWith("pawnio_open_failed_win32_", StringComparison.Ordinal))
+                    return "PawnIO не открылся: драйвер недоступен";
+
+                if (lastDiagnostics.StartsWith("signed_smbusi801_resource_missing", StringComparison.Ordinal))
+                    return "Встроенный модуль Intel SMBus не найден";
+
+                if (lastDiagnostics.StartsWith("signed_smbusi801_load_failed_win32_", StringComparison.Ordinal))
+                    return "PawnIO не загрузил модуль Intel SMBus";
+
+                if (lastDiagnostics.StartsWith("smbusi801_identity_failed_win32_", StringComparison.Ordinal))
+                    return "Контроллер Intel SMBus не прошёл проверку";
+
+                if (lastDiagnostics.StartsWith("smbusi801_discovery_count_0", StringComparison.Ordinal))
+                    return "TSOD-датчики температуры памяти не обнаружены";
+
+                if (lastDiagnostics.StartsWith("dimm_tsod_read_failed", StringComparison.Ordinal))
+                    return "Датчики DIMM найдены, но чтение температуры не удалось";
+
+                if (lastDiagnostics.StartsWith("ok_dimm_tsod_count_", StringComparison.Ordinal))
+                    return $"Датчиков DIMM: {CurrentReadings.Count}";
+
+                if (lastDiagnostics.StartsWith("smbusi801_ready", StringComparison.Ordinal) ||
+                    lastDiagnostics.StartsWith("smbusi801_discovery_count_", StringComparison.Ordinal))
+                    return "Контроллер найден, идёт поиск датчиков DIMM";
+
+                return "Проверка датчиков памяти";
+            }
         }
     }
 
@@ -234,7 +282,7 @@ internal static class PawnIoMemoryThermal
 
             try
             {
-                ownsMutex = mutex.WaitOne(250);
+                ownsMutex = mutex.WaitOne(SmbusMutexTimeoutMs);
             }
             catch (AbandonedMutexException)
             {
