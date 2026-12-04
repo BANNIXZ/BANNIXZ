@@ -32,7 +32,6 @@ function SidebarComponent({ activePage, sidebarCompact, onToggleCompact, onNavig
             <strong>
               XEON<span> HUB</span>
             </strong>
-            <small>ЦЕНТР УПРАВЛЕНИЯ</small>
           </div>
 
           <button
