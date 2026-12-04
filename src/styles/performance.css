@@ -74,6 +74,14 @@
   animation: splash-arrive .18s ease-out both !important;
 }
 
+:root[data-perf="balanced"] .startup-splash-leaving {
+  animation: splash-exit 140ms ease forwards !important;
+}
+
+:root[data-perf="balanced"] .startup-splash-progress span {
+  animation: splash-progress var(--splash-duration) linear both !important;
+}
+
 /* LOW: полностью статичный интерфейс без CSS-анимаций и переходов. */
 :root[data-perf="low"] *,
 :root[data-perf="low"] *::before,
