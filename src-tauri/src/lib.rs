@@ -4,7 +4,7 @@ use std::{
     path::PathBuf,
     process::{Child, ChildStdin, ChildStdout, Command, Stdio},
     io::{BufRead, BufReader, Write},
-    sync::{atomic::{AtomicU64, Ordering}, Mutex, OnceLock, RwLock},
+    sync::{atomic::{AtomicBool, AtomicU64, Ordering}, Mutex, OnceLock, RwLock},
     thread,
     time::{Duration, Instant},
 };
@@ -334,6 +334,7 @@ impl Drop for HardwareSensorWorker {
 }
 
 static HARDWARE_SENSOR_WORKER: OnceLock<Mutex<Option<HardwareSensorWorker>>> = OnceLock::new();
+static TEMPERATURE_VALUES_LOGGED: AtomicBool = AtomicBool::new(false);
 
 fn start_hardware_sensor_worker(app: &AppHandle) -> Option<HardwareSensorWorker> {
     let mut candidates = Vec::<PathBuf>::new();
@@ -350,23 +351,27 @@ fn start_hardware_sensor_worker(app: &AppHandle) -> Option<HardwareSensorWorker>
 
     for path in candidates {
         if !path.is_file() {
+            eprintln!("[XEON] Temperature helper not found at: {}", path.display());
             continue;
         }
 
-        let mut child = match Command::new(path)
+        eprintln!("[XEON] Starting hardware temperature helper: {}", path.display());
+        let mut child = match Command::new(&path)
             .arg("--server")
             .creation_flags(0x08000000)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::null())
+            .stderr(Stdio::inherit())
             .spawn()
         {
             Ok(child) => child,
             Err(error) => {
-                eprintln!("[XEON] Could not start persistent hardware sensor helper: {error}");
+                eprintln!("[XEON] Could not start persistent hardware sensor helper {}: {error}", path.display());
                 continue;
             }
         };
+
+        eprintln!("[XEON] Hardware temperature helper process started.");
 
         let stdin = child.stdin.take()?;
         let stdout = child.stdout.take()?;
@@ -378,6 +383,7 @@ fn start_hardware_sensor_worker(app: &AppHandle) -> Option<HardwareSensorWorker>
         });
     }
 
+    eprintln!("[XEON] Hardware temperature helper executable was not found. CPU/disk temperatures cannot be read.");
     None
 }
 
@@ -413,7 +419,18 @@ fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> 
     };
 
     match result {
-        Ok(temperatures) => Some(temperatures),
+        Ok(temperatures) => {
+            if (temperatures.cpu_temperature_celsius.is_some() ||
+                temperatures.disk_temperature_celsius.is_some()) &&
+                !TEMPERATURE_VALUES_LOGGED.swap(true, Ordering::Relaxed) {
+                eprintln!(
+                    "[XEON] Temperature sensors are returning data: CPU={:?}°C, disk={:?}°C",
+                    temperatures.cpu_temperature_celsius,
+                    temperatures.disk_temperature_celsius
+                );
+            }
+            Some(temperatures)
+        }
         Err(error) => {
             eprintln!("[XEON] Persistent hardware sensor helper failed: {error}");
             *guard = None;
@@ -626,15 +643,17 @@ fn update_temperature_cache(temperatures: HardwareTemperatures) {
     if let Some(cache) = METRICS_CACHE.get() {
         if let Ok(mut guard) = cache.write() {
             if let Some(current) = guard.as_mut() {
-                current.cpu_temperature_celsius = temperatures
-                    .cpu_temperature_celsius
-                    .filter(|v| v.is_finite() && (-20.0..=150.0).contains(v));
-                current.cpu_temperature_valid = current.cpu_temperature_celsius.is_some();
+                if let Some(value) = temperatures.cpu_temperature_celsius
+                    .filter(|v| v.is_finite() && (-20.0..=150.0).contains(v)) {
+                    current.cpu_temperature_celsius = Some(value);
+                    current.cpu_temperature_valid = true;
+                }
 
-                current.disk_temperature_celsius = temperatures
-                    .disk_temperature_celsius
-                    .filter(|v| v.is_finite() && (-20.0..=150.0).contains(v));
-                current.disk_temperature_valid = current.disk_temperature_celsius.is_some();
+                if let Some(value) = temperatures.disk_temperature_celsius
+                    .filter(|v| v.is_finite() && (-20.0..=150.0).contains(v)) {
+                    current.disk_temperature_celsius = Some(value);
+                    current.disk_temperature_valid = true;
+                }
             }
         }
     }
