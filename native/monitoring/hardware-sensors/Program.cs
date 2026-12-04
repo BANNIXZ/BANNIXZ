@@ -245,6 +245,7 @@ internal static class WindowsStorageTemperature
     private const uint FileShareWrite = 0x00000002;
     private const uint OpenExisting = 3;
     private const uint IoctlStorageQueryProperty = 0x002D1400;
+    private const int StorageAdapterTemperatureProperty = 51;
     private const int StorageDeviceTemperatureProperty = 52;
     private const int PropertyStandardQuery = 0;
 
@@ -279,12 +280,11 @@ internal static class WindowsStorageTemperature
         // AdditionalParameters (at least one byte, padded to the native layout).
         var query = new byte[12];
         BinaryPrimitives.WriteInt32LittleEndian(
-            query.AsSpan(0, 4), StorageDeviceTemperatureProperty);
-        BinaryPrimitives.WriteInt32LittleEndian(
             query.AsSpan(4, 4), PropertyStandardQuery);
 
-        // Query physical devices directly; LHM may not expose some SATA/NVMe
-        // controllers as HardwareType.Storage.
+        // Query physical devices directly; LHM may not expose some NVMe
+        // controllers as HardwareType.Storage. Zero desired access is enough
+        // for property queries and avoids requesting raw disk read access.
         for (var diskIndex = 0; diskIndex < 16; diskIndex++)
         {
             using var handle = CreateFileW(
@@ -302,50 +302,88 @@ internal static class WindowsStorageTemperature
                 continue;
             }
 
-            var output = new byte[1024];
-            if (!DeviceIoControl(
-                handle,
-                IoctlStorageQueryProperty,
-                query,
-                (uint)query.Length,
-                output,
-                (uint)output.Length,
-                out var bytesReturned,
-                IntPtr.Zero))
+            // Query the disk/namespace first, then the storage adapter.
+            foreach (var property in new[]
             {
-                diagnostics.Add($"PhysicalDrive{diskIndex}: IOCTL error {Marshal.GetLastWin32Error()}");
-                continue;
-            }
-
-            // STORAGE_TEMPERATURE_DATA_DESCRIPTOR header = 24 bytes.
-            // InfoCount is at offset 12. Each STORAGE_TEMPERATURE_INFO is 16 bytes.
-            if (bytesReturned < 28)
-                continue;
-
-            var infoCount = BinaryPrimitives.ReadUInt16LittleEndian(
-                output.AsSpan(12, 2));
-
-            if (infoCount == 0)
+                (Id: StorageDeviceTemperatureProperty, Name: "DeviceTemperature"),
+                (Id: StorageAdapterTemperatureProperty, Name: "AdapterTemperature")
+            })
             {
-                diagnostics.Add($"PhysicalDrive{diskIndex}: no temperature sensors reported");
-                continue;
+                BinaryPrimitives.WriteInt32LittleEndian(
+                    query.AsSpan(0, 4), property.Id);
+
+                var output = new byte[1024];
+                if (!DeviceIoControl(
+                    handle,
+                    IoctlStorageQueryProperty,
+                    query,
+                    (uint)query.Length,
+                    output,
+                    (uint)output.Length,
+                    out var bytesReturned,
+                    IntPtr.Zero))
+                {
+                    diagnostics.Add($"PhysicalDrive{diskIndex} {property.Name}: IOCTL error {Marshal.GetLastWin32Error()}");
+                    continue;
+                }
+
+                // STORAGE_TEMPERATURE_DATA_DESCRIPTOR header = 24 bytes.
+                // Each STORAGE_TEMPERATURE_INFO record is 16 bytes.
+                if (bytesReturned < 24)
+                {
+                    diagnostics.Add($"PhysicalDrive{diskIndex} {property.Name}: short descriptor ({bytesReturned} bytes)");
+                    continue;
+                }
+
+                var infoCount = BinaryPrimitives.ReadUInt16LittleEndian(
+                    output.AsSpan(12, 2));
+
+                if (infoCount == 0)
+                {
+                    diagnostics.Add($"PhysicalDrive{diskIndex} {property.Name}: no temperature sensors");
+                    continue;
+                }
+
+                var requiredBytes = 24u + (uint)infoCount * 16u;
+                if (bytesReturned < requiredBytes)
+                {
+                    diagnostics.Add($"PhysicalDrive{diskIndex} {property.Name}: incomplete temperature data");
+                    continue;
+                }
+
+                double? firstValid = null;
+                ushort firstValidIndex = ushort.MaxValue;
+
+                for (var sensorIndex = 0; sensorIndex < infoCount; sensorIndex++)
+                {
+                    var offset = 24 + sensorIndex * 16;
+                    var index = BinaryPrimitives.ReadUInt16LittleEndian(
+                        output.AsSpan(offset, 2));
+                    var temperature = BinaryPrimitives.ReadInt16LittleEndian(
+                        output.AsSpan(offset + 2, 2));
+
+                    if (temperature == -1 || temperature < -20 || temperature > 150)
+                        continue;
+
+                    // Prefer index 0, which may represent the composite device value.
+                    if (!firstValid.HasValue || index == 0)
+                    {
+                        firstValid = temperature;
+                        firstValidIndex = index;
+                    }
+
+                    if (index == 0)
+                        break;
+                }
+
+                if (firstValid.HasValue)
+                {
+                    source = $"Windows PhysicalDrive{diskIndex} {property.Name} (sensor {firstValidIndex})";
+                    return Math.Round(firstValid.Value, 1);
+                }
+
+                diagnostics.Add($"PhysicalDrive{diskIndex} {property.Name}: sensor values unavailable");
             }
-
-            var temperatureOffset = 24 + 2; // first info record, Temperature field
-            if (bytesReturned < temperatureOffset + 2)
-                continue;
-
-            var temperature = BinaryPrimitives.ReadInt16LittleEndian(
-                output.AsSpan(temperatureOffset, 2));
-
-            if (temperature == -1 || temperature < -20 || temperature > 150)
-            {
-                diagnostics.Add($"PhysicalDrive{diskIndex}: temperature value unavailable ({temperature})");
-                continue;
-            }
-
-            source = $"Windows PhysicalDrive{diskIndex}";
-            return Math.Round((double)temperature, 1);
         }
 
         source = diagnostics.Count > 0
