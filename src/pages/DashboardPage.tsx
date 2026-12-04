@@ -4,7 +4,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Database,
-  Sparkles,
   Thermometer,
 } from "lucide-react";
 
@@ -31,51 +30,17 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
   return (
     <>
       <section className="welcome-banner">
-        <div className="banner-grid" />
-        <div className="banner-glow" />
-
         <div className="banner-content">
-          <div className="banner-tag">
-            <Sparkles size={14} />
-            ПЕРСОНАЛЬНЫЙ ЦЕНТР УПРАВЛЕНИЯ
-          </div>
-
-          <h2>
-            Одна система.
-            <br />
-            <span>Полный контроль.</span>
-          </h2>
-
-          <p>
-            Мониторинг, инструменты и интеллектуальные функции
-            <br className="desktop-break" /> в едином пространстве
-            для твоего компьютера.
-          </p>
-
+          <h2>Обзор компьютера</h2>
+          <p>Загрузка процессора, память, видеокарта, диски и сеть — на главной.</p>
           <button
             className="primary-button"
             onClick={() => openPage("monitoring")}
           >
-            Изучить мониторинг
+            Открыть мониторинг
             <ArrowUpRight size={18} />
           </button>
         </div>
-
-        <div className="banner-art" aria-hidden="true">
-          <div className="banner-ring ring-one" />
-          <div className="banner-ring ring-two" />
-          <div className="banner-ring ring-three" />
-          <div className="core-glow" />
-          <div className="core-logo">X</div>
-          <div className="orbit-label label-top">СИСТЕМА</div>
-          <div className="orbit-label label-bottom">УПРАВЛЕНИЕ</div>
-        </div>
-
-        <div className="banner-index">
-          <span>01</span> / 04
-        </div>
-
-        <div className="banner-rainbow" />
       </section>
 
       <div className="section-heading">
