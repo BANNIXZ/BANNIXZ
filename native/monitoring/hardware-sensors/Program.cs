@@ -1,3 +1,6 @@
+using System.Buffers.Binary;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 using System.Text.Json;
 using LibreHardwareMonitor.Hardware;
 
@@ -101,6 +104,11 @@ static (double? CpuTemperature, double? DiskTemperature)
         item.Sensor.Name.Contains("Temperature", StringComparison.OrdinalIgnoreCase))?.Temperature
         ?? targetDrive?.Temperatures.FirstOrDefault()?.Temperature;
 
+    // Второй независимый источник: штатный Windows storage IOCTL.
+    // Он может вернуть температуру NVMe даже когда LHM не распознал устройство.
+    if (!diskTemperature.HasValue)
+        diskTemperature = WindowsStorageTemperature.ReadFirstDeviceTemperature(out _);
+
     return (cpuTemperature, diskTemperature);
 }
 
@@ -180,10 +188,15 @@ try
             }).ToArray()
         }).ToArray();
 
+        var windowsDiskTemperature =
+            WindowsStorageTemperature.ReadFirstDeviceTemperature(out var windowsDiskSource);
+
         Console.WriteLine(JsonSerializer.Serialize(new
         {
             status = "ok",
             hardware_count = all.Length,
+            windows_storage_temperature_celsius = windowsDiskTemperature,
+            windows_storage_temperature_source = windowsDiskSource,
             hardware = report
         }, new JsonSerializerOptions { WriteIndented = true }));
         return;
@@ -214,4 +227,108 @@ catch (Exception exception)
 finally
 {
     computer.Close();
+}
+
+
+internal static class WindowsStorageTemperature
+{
+    private const uint GenericRead = 0x80000000;
+    private const uint FileShareRead = 0x00000001;
+    private const uint FileShareWrite = 0x00000002;
+    private const uint OpenExisting = 3;
+    private const uint IoctlStorageQueryProperty = 0x002D1400;
+    private const int StorageDeviceTemperatureProperty = 52;
+    private const int PropertyStandardQuery = 0;
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateFileW(
+        string fileName,
+        uint desiredAccess,
+        uint shareMode,
+        IntPtr securityAttributes,
+        uint creationDisposition,
+        uint flagsAndAttributes,
+        IntPtr templateFile);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeviceIoControl(
+        SafeFileHandle device,
+        uint controlCode,
+        byte[] inputBuffer,
+        uint inputBufferSize,
+        [Out] byte[] outputBuffer,
+        uint outputBufferSize,
+        out uint bytesReturned,
+        IntPtr overlapped);
+
+    public static double? ReadFirstDeviceTemperature(out string? source)
+    {
+        source = null;
+
+        // STORAGE_PROPERTY_QUERY: PropertyId (DWORD), QueryType (DWORD),
+        // AdditionalParameters (at least one byte, padded to the native layout).
+        var query = new byte[12];
+        BinaryPrimitives.WriteInt32LittleEndian(
+            query.AsSpan(0, 4), StorageDeviceTemperatureProperty);
+        BinaryPrimitives.WriteInt32LittleEndian(
+            query.AsSpan(4, 4), PropertyStandardQuery);
+
+        // Query physical devices directly; LHM may not expose some SATA/NVMe
+        // controllers as HardwareType.Storage.
+        for (var diskIndex = 0; diskIndex < 16; diskIndex++)
+        {
+            using var handle = CreateFileW(
+                $@"\\.\PhysicalDrive{diskIndex}",
+                GenericRead,
+                FileShareRead | FileShareWrite,
+                IntPtr.Zero,
+                OpenExisting,
+                0,
+                IntPtr.Zero);
+
+            if (handle.IsInvalid)
+                continue;
+
+            var output = new byte[1024];
+            if (!DeviceIoControl(
+                handle,
+                IoctlStorageQueryProperty,
+                query,
+                (uint)query.Length,
+                output,
+                (uint)output.Length,
+                out var bytesReturned,
+                IntPtr.Zero))
+            {
+                continue;
+            }
+
+            // STORAGE_TEMPERATURE_DATA_DESCRIPTOR header = 24 bytes.
+            // InfoCount is at offset 12. Each STORAGE_TEMPERATURE_INFO is 16 bytes.
+            if (bytesReturned < 28)
+                continue;
+
+            var infoCount = BinaryPrimitives.ReadUInt16LittleEndian(
+                output.AsSpan(12, 2));
+
+            if (infoCount == 0)
+                continue;
+
+            var temperatureOffset = 24 + 2; // first info record, Temperature field
+            if (bytesReturned < temperatureOffset + 2)
+                continue;
+
+            var temperature = BinaryPrimitives.ReadInt16LittleEndian(
+                output.AsSpan(temperatureOffset, 2));
+
+            if (temperature == -1 || temperature < -20 || temperature > 150)
+                continue;
+
+            source = $"Windows PhysicalDrive{diskIndex}";
+            return Math.Round(temperature, 1);
+        }
+
+        return null;
+    }
 }
