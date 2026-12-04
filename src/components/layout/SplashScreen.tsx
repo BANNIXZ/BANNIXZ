@@ -8,23 +8,19 @@ type Props = {
 };
 
 const splashTimings: Record<
-  Exclude<PerformanceMode, "low">,
+  PerformanceMode,
   { visibleMs: number; exitMs: number }
 > = {
   ultra: { visibleMs: 2600, exitMs: 360 },
-  high: { visibleMs: 1900, exitMs: 320 },
-  balanced: { visibleMs: 800, exitMs: 140 },
+  high: { visibleMs: 2100, exitMs: 320 },
+  balanced: { visibleMs: 1200, exitMs: 180 },
+  low: { visibleMs: 900, exitMs: 0 },
 };
 
 export function SplashScreen({ mode, onComplete }: Props) {
   const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
-    if (mode === "low") {
-      onComplete();
-      return;
-    }
-
     setLeaving(false);
 
     const timing = splashTimings[mode];
