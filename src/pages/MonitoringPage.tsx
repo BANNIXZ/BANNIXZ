@@ -15,10 +15,6 @@ function formatMBps(bytes: number) {
   return (bytes / 1024 ** 2).toFixed(2);
 }
 
-function temperatureText(value: number | null, label: string) {
-  return value !== null ? `${label}: ${value.toFixed(0)}°C` : "";
-}
-
 export function MonitoringPage({ metrics, metricsError }: Props) {
   const cpuAvailable = metrics?.cpu_usage_percent != null;
   const ramAvailable = metrics?.ram_usage_percent != null;
