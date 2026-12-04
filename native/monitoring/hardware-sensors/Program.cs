@@ -48,24 +48,43 @@ static (double? CpuTemperature, double? DiskTemperature)
         cpuSensors.FirstOrDefault(x =>
             x.Sensor.Name.Contains("CPU Package", StringComparison.OrdinalIgnoreCase))?.Temperature
         ?? cpuSensors.FirstOrDefault(x =>
+            x.Sensor.Name.Contains("Tctl", StringComparison.OrdinalIgnoreCase) ||
+            x.Sensor.Name.Contains("Tdie", StringComparison.OrdinalIgnoreCase))?.Temperature
+        ?? cpuSensors.FirstOrDefault(x =>
             x.Sensor.Name.Contains("Core Max", StringComparison.OrdinalIgnoreCase))?.Temperature
         ?? (cpuSensors.Length > 0 ? cpuSensors.Max(x => x.Temperature!.Value) : null);
 
+    // Некоторые SATA SSD не называются NVMe и раньше полностью пропускались.
+    // Собираем кандидатов только с реальными temperature-сенсорами, затем
+    // выбираем известный системный диск, NVMe или первый доступный накопитель.
     var storageHardware = all
         .Where(h => h.HardwareType == HardwareType.Storage)
+        .Select(h => new
+        {
+            Hardware = h,
+            Temperatures = AllHardware(new[] { h })
+                .SelectMany(item => item.Sensors)
+                .Select(sensor => new
+                {
+                    Sensor = sensor,
+                    Temperature = ValidTemperature(sensor)
+                })
+                .Where(item => item.Temperature.HasValue)
+                .ToArray()
+        })
+        .Where(item => item.Temperatures.Length > 0)
         .ToArray();
 
-    var targetDrive = storageHardware.FirstOrDefault(h =>
-        h.Name.Contains("Q2000MN", StringComparison.OrdinalIgnoreCase))
-        ?? storageHardware.FirstOrDefault(h =>
-            h.Name.Contains("NVMe", StringComparison.OrdinalIgnoreCase));
+    var targetDrive = storageHardware.FirstOrDefault(item =>
+        item.Hardware.Name.Contains("Q2000MN", StringComparison.OrdinalIgnoreCase))
+        ?? storageHardware.FirstOrDefault(item =>
+            item.Hardware.Name.Contains("NVMe", StringComparison.OrdinalIgnoreCase))
+        ?? storageHardware.FirstOrDefault();
 
-    double? diskTemperature = targetDrive is null
-        ? null
-        : AllHardware(new[] { targetDrive })
-            .SelectMany(h => h.Sensors)
-            .Select(ValidTemperature)
-            .FirstOrDefault(value => value.HasValue);
+    double? diskTemperature = targetDrive?.Temperatures.FirstOrDefault(item =>
+        item.Sensor.Name.Contains("Composite", StringComparison.OrdinalIgnoreCase) ||
+        item.Sensor.Name.Contains("Temperature", StringComparison.OrdinalIgnoreCase))?.Temperature
+        ?? targetDrive?.Temperatures.FirstOrDefault()?.Temperature;
 
     return (cpuTemperature, diskTemperature);
 }
