@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
+using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 using System.Text.Json;
 using LibreHardwareMonitor.Hardware;
@@ -19,6 +20,12 @@ static IEnumerable<IHardware> AllHardware(IEnumerable<IHardware> hardware)
         foreach (IHardware child in AllHardware(item.SubHardware))
             yield return child;
     }
+}
+
+static bool IsProcessElevated()
+{
+    using var identity = WindowsIdentity.GetCurrent();
+    return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
 }
 
 static double? ValidTemperature(ISensor sensor)
@@ -194,6 +201,7 @@ try
         Console.WriteLine(JsonSerializer.Serialize(new
         {
             status = "ok",
+            process_is_elevated = IsProcessElevated(),
             hardware_count = all.Length,
             windows_storage_temperature_celsius = windowsDiskTemperature,
             windows_storage_temperature_source = windowsDiskSource,
