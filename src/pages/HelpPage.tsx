@@ -11,17 +11,15 @@ function HelpPageComponent() {
         </div>
       </div>
 
-      <span className="section-kicker">ИНФОРМАЦИЯ О ПРОЕКТЕ</span>
       <h2>XEON HUB V{APP_VERSION}</h2>
       <p>
-        Персональный центр управления Windows. Сейчас проект развивает
-        аппаратный мониторинг, точность сенсоров и производительность
-        фоновых служб. Функции подключаются постепенно и проходят проверку.
+        Локальное приложение для мониторинга компьютера и системных
+        инструментов Windows. Часть разделов пока находится в разработке.
       </p>
 
       <div className="placeholder-status">
         <span />
-        {APP_CODENAME} · ACTIVE DEVELOPMENT
+        {APP_CODENAME} · В РАЗРАБОТКЕ
       </div>
 
       <div className="release-roadmap-note" style={{ marginTop: 24, textAlign: "left" }}>
@@ -34,7 +32,7 @@ function HelpPageComponent() {
 
       <div className="placeholder-footnote">
         <ShieldCheck size={14} />
-        ЛОКАЛЬНАЯ РАБОТА · БЕЗ ПОДМЕНЫ ДАННЫХ
+        ДАННЫЕ ОБРАБАТЫВАЮТСЯ ЛОКАЛЬНО
       </div>
     </div>
   );
