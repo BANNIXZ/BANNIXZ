@@ -28,6 +28,7 @@ export function useAppearance() {
       (item) => item.value.toLowerCase() === accent.toLowerCase()
     );
 
+    root.dataset.perf = (() => { try { const saved = localStorage.getItem("xeon-performance-mode"); return saved === "ultra" || saved === "high" || saved === "balanced" || saved === "low" ? saved : "high"; } catch { return "high"; } })();
     root.dataset.theme = theme;
     root.dataset.accent = rainbowAccent ? "rainbow" : accentItem?.id ?? "amber";
     root.dataset.accentMode = rainbowAccent ? "rainbow" : "solid";
