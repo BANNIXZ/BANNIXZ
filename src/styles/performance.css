@@ -415,9 +415,19 @@
 
 /* В лёгких профилях убираем весь вращающийся орбитальный декор,
    а не оставляем неподвижные голубые кольца. */
-:root[data-perf="balanced"] .placeholder-orbit,
-:root[data-perf="low"] .placeholder-orbit {
-  display: none !important;
+/* В Balanced и Low значок остаётся слева как обычная статичная иконка. */
+:root[data-perf="balanced"] .placeholder-panel,
+:root[data-perf="low"] .placeholder-panel {
+  display: grid !important;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  justify-items: start;
+  column-gap: 22px;
+  min-height: 220px;
+  padding: 30px 34px;
+  text-align: left;
+  background: var(--surface) !important;
 }
 
 :root[data-perf="balanced"] .placeholder-panel::before,
@@ -425,9 +435,85 @@
   display: none !important;
 }
 
-:root[data-perf="balanced"] .placeholder-panel,
-:root[data-perf="low"] .placeholder-panel {
-  background: var(--surface) !important;
+:root[data-perf="balanced"] .placeholder-orbit,
+:root[data-perf="low"] .placeholder-orbit {
+  display: grid !important;
+  grid-column: 1;
+  grid-row: 1 / span 5;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+
+:root[data-perf="balanced"] .placeholder-orbit::before,
+:root[data-perf="balanced"] .placeholder-orbit::after,
+:root[data-perf="low"] .placeholder-orbit::before,
+:root[data-perf="low"] .placeholder-orbit::after {
+  display: none !important;
+  animation: none !important;
+}
+
+:root[data-perf="balanced"] .placeholder-icon,
+:root[data-perf="low"] .placeholder-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+
+:root[data-perf="balanced"] .placeholder-panel h2,
+:root[data-perf="low"] .placeholder-panel h2,
+:root[data-perf="balanced"] .placeholder-panel > p,
+:root[data-perf="low"] .placeholder-panel > p,
+:root[data-perf="balanced"] .placeholder-panel > .placeholder-status,
+:root[data-perf="low"] .placeholder-panel > .placeholder-status,
+:root[data-perf="balanced"] .placeholder-panel > .placeholder-footnote,
+:root[data-perf="low"] .placeholder-panel > .placeholder-footnote,
+:root[data-perf="balanced"] .placeholder-panel > .release-roadmap-note,
+:root[data-perf="low"] .placeholder-panel > .release-roadmap-note {
+  grid-column: 2;
+}
+
+:root[data-perf="balanced"] .placeholder-panel h2,
+:root[data-perf="low"] .placeholder-panel h2 {
+  align-self: end;
+}
+
+:root[data-perf="balanced"] .placeholder-panel > p,
+:root[data-perf="low"] .placeholder-panel > p {
+  margin: 8px 0 14px;
+  max-width: 760px;
+  line-height: 1.6;
+}
+
+:root[data-perf="balanced"] .placeholder-panel > .release-roadmap-note,
+:root[data-perf="low"] .placeholder-panel > .release-roadmap-note {
+  width: 100%;
+  margin-top: 16px !important;
+}
+
+@media (max-width: 650px) {
+  :root[data-perf="balanced"] .placeholder-panel,
+  :root[data-perf="low"] .placeholder-panel {
+    grid-template-columns: 48px minmax(0, 1fr);
+    column-gap: 14px;
+    padding: 22px 18px;
+  }
+
+  :root[data-perf="balanced"] .placeholder-orbit,
+  :root[data-perf="low"] .placeholder-orbit {
+    width: 44px;
+    height: 44px;
+  }
+
+  :root[data-perf="balanced"] .placeholder-icon,
+  :root[data-perf="low"] .placeholder-icon {
+    width: 38px;
+    height: 38px;
+  }
 }
 
 @media (max-width: 650px) {
