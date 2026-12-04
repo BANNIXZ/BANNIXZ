@@ -44,6 +44,18 @@ static (double? CpuTemperature, double? DiskTemperature)
         .Where(x => x.Temperature.HasValue)
         .ToArray();
 
+    // Некоторые платы публикуют температуру процессора в разделе Motherboard,
+    // даже если LibreHardwareMonitor не показывает CPU Package в HardwareType.Cpu.
+    var motherboardCpuSensors = all
+        .Where(h => h.HardwareType == HardwareType.Motherboard)
+        .SelectMany(h => h.Sensors)
+        .Where(s =>
+            s.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase) ||
+            s.Name.Contains("Processor", StringComparison.OrdinalIgnoreCase))
+        .Select(s => new { Sensor = s, Temperature = ValidTemperature(s) })
+        .Where(x => x.Temperature.HasValue)
+        .ToArray();
+
     double? cpuTemperature =
         cpuSensors.FirstOrDefault(x =>
             x.Sensor.Name.Contains("CPU Package", StringComparison.OrdinalIgnoreCase))?.Temperature
@@ -52,7 +64,10 @@ static (double? CpuTemperature, double? DiskTemperature)
             x.Sensor.Name.Contains("Tdie", StringComparison.OrdinalIgnoreCase))?.Temperature
         ?? cpuSensors.FirstOrDefault(x =>
             x.Sensor.Name.Contains("Core Max", StringComparison.OrdinalIgnoreCase))?.Temperature
-        ?? (cpuSensors.Length > 0 ? cpuSensors.Max(x => x.Temperature!.Value) : null);
+        ?? (cpuSensors.Length > 0 ? cpuSensors.Max(x => x.Temperature!.Value) : null)
+        ?? motherboardCpuSensors.FirstOrDefault(x =>
+            x.Sensor.Name.Contains("CPU Package", StringComparison.OrdinalIgnoreCase))?.Temperature
+        ?? motherboardCpuSensors.FirstOrDefault()?.Temperature;
 
     // Некоторые SATA SSD не называются NVMe и раньше полностью пропускались.
     // Собираем кандидатов только с реальными temperature-сенсорами, затем
