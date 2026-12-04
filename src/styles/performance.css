@@ -380,3 +380,63 @@
     transition: none !important;
   }
 }
+
+/* Компактная шапка главной: карточки оборудования видны без лишней прокрутки. */
+.welcome-banner {
+  min-height: 190px !important;
+  padding: 26px 32px !important;
+  background: linear-gradient(115deg, var(--surface) 0%, var(--bg-elevated) 78%) !important;
+}
+
+.welcome-banner::before,
+.welcome-banner .banner-grid,
+.welcome-banner .banner-glow {
+  display: none !important;
+}
+
+.banner-content {
+  max-width: 860px !important;
+}
+
+.banner-content h2 {
+  margin: 0 0 10px !important;
+  font-size: clamp(2rem, 3vw, 2.7rem) !important;
+  line-height: 1.08 !important;
+}
+
+.banner-content p {
+  max-width: 680px !important;
+  line-height: 1.55 !important;
+}
+
+.banner-content .primary-button {
+  margin-top: 16px !important;
+}
+
+/* В лёгких профилях убираем весь вращающийся орбитальный декор,
+   а не оставляем неподвижные голубые кольца. */
+:root[data-perf="balanced"] .placeholder-orbit,
+:root[data-perf="low"] .placeholder-orbit {
+  display: none !important;
+}
+
+:root[data-perf="balanced"] .placeholder-panel::before,
+:root[data-perf="low"] .placeholder-panel::before {
+  display: none !important;
+}
+
+:root[data-perf="balanced"] .placeholder-panel,
+:root[data-perf="low"] .placeholder-panel {
+  background: var(--surface) !important;
+}
+
+@media (max-width: 650px) {
+  .welcome-banner {
+    min-height: 190px !important;
+    padding: 24px 20px !important;
+  }
+
+  .banner-content h2 {
+    font-size: clamp(1.9rem, 7vw, 2.4rem) !important;
+  }
+}
