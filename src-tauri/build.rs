@@ -7,11 +7,15 @@ fn main() {
     // PawnIO driver. Windows only permits this low-level access from an elevated
     // process, so embed a manifest that asks for administrator rights at launch.
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-        println!("cargo:rerun-if-changed=windows/app.manifest");
-        winres::WindowsResource::new()
-            .set_manifest_file("windows/app.manifest")
-            .compile()
-            .expect("Failed to embed XEON HUB administrator manifest");
+        let manifest = PathBuf::from(
+            env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR is not set")
+        ).join("windows/app.manifest");
+        println!("cargo:rerun-if-changed={}", manifest.display());
+        println!(
+            "cargo:rustc-link-arg-bin=xeon-hub=/MANIFESTINPUT:{}",
+            manifest.display()
+        );
+        println!("cargo:rustc-link-arg-bin=xeon-hub=/MANIFEST:EMBED");
     }
     println!("cargo:rerun-if-changed=../native/monitoring/CMakeLists.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/src/monitoring.cpp");
