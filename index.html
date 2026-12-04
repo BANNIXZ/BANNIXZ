@@ -26,6 +26,8 @@
           var accentMode = localStorage.getItem("xeon-accent-mode") || "solid";
           var font = localStorage.getItem("xeon-font") || "inter";
           var textScale = localStorage.getItem("xeon-text-scale") || "md";
+          var perfMode = localStorage.getItem("xeon-performance-mode") || "high";
+          if (["ultra", "high", "balanced", "low"].indexOf(perfMode) === -1) perfMode = "high";
 
           var themesBg = {
             violet: "#09090f",
@@ -54,6 +56,7 @@
           var isRainbow = accentMode === "rainbow";
           var accentId = accentsMap[(accent || "").toLowerCase()] || "amber";
 
+          root.dataset.perf = perfMode;
           root.dataset.theme = theme;
           root.dataset.font = font;
           root.dataset.textScale = textScale;
