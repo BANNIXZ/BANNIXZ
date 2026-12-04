@@ -127,24 +127,10 @@
         background: var(--initial-accent, #ffb454);
       }
 
-      #root:empty::before {
-        content: "XEON HUB";
-        position: fixed;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        color: var(--initial-accent, #ffb454);
+      /* До монтирования React оставляем чистый фон.
+         Единственная приветственная анимация — SplashScreen приложения. */
+      #root:empty {
         background: var(--initial-bg, #09090f);
-        font-family: "Geist", sans-serif;
-        font-size: 14px;
-        font-weight: 800;
-        letter-spacing: 0.3em;
-        animation: pulse 1.5s ease-in-out infinite;
-      }
-
-      @keyframes pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.4; }
       }
     </style>
   </head>
