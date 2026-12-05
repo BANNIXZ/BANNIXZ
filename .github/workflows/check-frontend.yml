@@ -19,6 +19,7 @@ on:
     branches:
       - work/ui-performance-splash
       - work/monitoring-fix
+      - chore/remove-ram-temperature-experiments
     paths:
       - "src/**"
       - "package.json"

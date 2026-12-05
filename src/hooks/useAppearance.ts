@@ -9,6 +9,37 @@ import {
   readSavedTheme,
 } from "../utils/appearance";
 
+export type InterfaceDensity = "comfortable" | "compact";
+export type MotionStyle = "fluid" | "precise" | "reduced";
+
+function readBooleanPreference(key: string, fallback: boolean): boolean {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved === null ? fallback : saved === "true";
+  } catch {
+    return fallback;
+  }
+}
+
+function readDensity(): InterfaceDensity {
+  try {
+    return localStorage.getItem("xeon-interface-density") === "compact"
+      ? "compact"
+      : "comfortable";
+  } catch {
+    return "comfortable";
+  }
+}
+
+function readMotionStyle(): MotionStyle {
+  try {
+    const saved = localStorage.getItem("xeon-motion-style");
+    return saved === "precise" || saved === "reduced" ? saved : "fluid";
+  } catch {
+    return "fluid";
+  }
+}
+
 export function useAppearance() {
   const [theme, setTheme] = useState<ThemeId>(readSavedTheme);
   const [accent, setAccent] = useState<string>(readSavedAccent);
@@ -21,6 +52,16 @@ export function useAppearance() {
       return false;
     }
   });
+  const [interfaceDensity, setInterfaceDensity] =
+    useState<InterfaceDensity>(readDensity);
+  const [motionStyle, setMotionStyle] =
+    useState<MotionStyle>(readMotionStyle);
+  const [ambientEffects, setAmbientEffects] = useState(() =>
+    readBooleanPreference("xeon-ambient-effects", true)
+  );
+  const [showStartupScreen, setShowStartupScreen] = useState(() =>
+    readBooleanPreference("xeon-show-startup-screen", true)
+  );
 
   useEffect(() => {
     const root = document.documentElement;
@@ -35,6 +76,9 @@ export function useAppearance() {
     root.dataset.accentMode = rainbowAccent ? "rainbow" : "solid";
     root.dataset.font = font;
     root.dataset.textScale = textScale;
+    root.dataset.density = interfaceDensity;
+    root.dataset.motionStyle = motionStyle;
+    root.dataset.effects = ambientEffects ? "on" : "off";
 
     if (rainbowAccent) {
       root.style.removeProperty("--accent");
@@ -55,10 +99,24 @@ export function useAppearance() {
       localStorage.setItem("xeon-font", font);
       localStorage.setItem("xeon-text-scale", textScale);
       localStorage.setItem("xeon-accent-mode", rainbowAccent ? "rainbow" : "solid");
+      localStorage.setItem("xeon-interface-density", interfaceDensity);
+      localStorage.setItem("xeon-motion-style", motionStyle);
+      localStorage.setItem("xeon-ambient-effects", String(ambientEffects));
+      localStorage.setItem("xeon-show-startup-screen", String(showStartupScreen));
     } catch {
       // Игнорируем недоступность localStorage.
     }
-  }, [theme, accent, font, textScale, rainbowAccent]);
+  }, [
+    theme,
+    accent,
+    font,
+    textScale,
+    rainbowAccent,
+    interfaceDensity,
+    motionStyle,
+    ambientEffects,
+    showStartupScreen,
+  ]);
 
   return {
     theme,
@@ -71,5 +129,13 @@ export function useAppearance() {
     setTextScale,
     rainbowAccent,
     setRainbowAccent,
+    interfaceDensity,
+    setInterfaceDensity,
+    motionStyle,
+    setMotionStyle,
+    ambientEffects,
+    setAmbientEffects,
+    showStartupScreen,
+    setShowStartupScreen,
   };
 }

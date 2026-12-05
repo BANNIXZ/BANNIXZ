@@ -7,6 +7,7 @@ import type {
   MetricsRefreshMode,
 } from "../../hooks/useSystemMetrics";
 import type { PerformanceMode } from "../../App";
+import type { InterfaceDensity, MotionStyle } from "../../hooks/useAppearance";
 
 import { DashboardPage } from "../../pages/DashboardPage";
 import { MonitoringPage } from "../../pages/MonitoringPage";
@@ -40,6 +41,16 @@ type Props = {
     setMetricsRefreshMode: (value: MetricsRefreshMode) => void;
     performanceMode: PerformanceMode;
     setPerformanceMode: (value: PerformanceMode) => void;
+    interfaceDensity: InterfaceDensity;
+    setInterfaceDensity: (value: InterfaceDensity) => void;
+    motionStyle: MotionStyle;
+    setMotionStyle: (value: MotionStyle) => void;
+    ambientEffects: boolean;
+    setAmbientEffects: (value: boolean) => void;
+    showStartupScreen: boolean;
+    setShowStartupScreen: (value: boolean) => void;
+    sidebarCompact: boolean;
+    setSidebarCompact: (value: boolean) => void;
   };
 };
 
@@ -69,14 +80,16 @@ export function PageContent({
       : { opacity: 1, y: 0 };
 
   const transition =
-    performanceMode === "low"
+    performanceMode === "low" || appearance.motionStyle === "reduced"
       ? { duration: 0 }
-      : performanceMode === "balanced"
-        ? { duration: 0.14, ease: "easeOut" as const }
-        : {
-            duration: performanceMode === "ultra" ? 0.48 : 0.34,
-            ease: [0.22, 1, 0.36, 1] as const,
-          };
+      : appearance.motionStyle === "precise"
+        ? { duration: 0.18, ease: "easeOut" as const }
+        : performanceMode === "balanced"
+          ? { duration: 0.14, ease: "easeOut" as const }
+          : {
+              duration: performanceMode === "ultra" ? 0.48 : 0.34,
+              ease: [0.22, 1, 0.36, 1] as const,
+            };
 
   return (
     <div className="page-content">

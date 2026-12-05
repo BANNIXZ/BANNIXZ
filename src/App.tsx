@@ -42,10 +42,22 @@ function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [sidebarCompact, setSidebarCompact] = useState(false);
+  const [sidebarCompact, setSidebarCompact] = useState(() => {
+    try {
+      return localStorage.getItem("xeon-sidebar-compact") === "true";
+    } catch {
+      return false;
+    }
+  });
   const [performanceMode, setPerformanceMode] =
     useState<PerformanceMode>(readPerformanceMode);
-  const [splashVisible, setSplashVisible] = useState(true);
+  const [splashVisible, setSplashVisible] = useState(() => {
+    try {
+      return localStorage.getItem("xeon-show-startup-screen") !== "false";
+    } catch {
+      return true;
+    }
+  });
 
   const [metricsRefreshMode, setMetricsRefreshMode] =
     useState<MetricsRefreshMode>(() => {
@@ -88,6 +100,14 @@ function App() {
     }
 
   }, [performanceMode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("xeon-sidebar-compact", String(sidebarCompact));
+    } catch {
+      // Продолжаем работу, даже если локальное хранилище недоступно.
+    }
+  }, [sidebarCompact]);
 
   const { metrics, error: metricsError } =
     useSystemMetrics(metricsRefreshMode);
@@ -186,21 +206,27 @@ function App() {
     setMetricsRefreshMode,
     performanceMode,
     setPerformanceMode: applyPerformanceMode,
+    sidebarCompact,
+    setSidebarCompact,
   };
 
   return (
     <MotionConfig
       reducedMotion={
-        performanceMode === "balanced" || performanceMode === "low"
+        performanceMode === "balanced" ||
+        performanceMode === "low" ||
+        appearance.motionStyle === "reduced"
           ? "always"
           : "never"
       }
       transition={
-        performanceMode === "low"
+        performanceMode === "low" || appearance.motionStyle === "reduced"
           ? { duration: 0 }
-          : performanceMode === "balanced"
-            ? { duration: 0.14 }
-            : undefined
+          : appearance.motionStyle === "precise"
+            ? { duration: 0.16, ease: "easeOut" }
+            : performanceMode === "balanced"
+              ? { duration: 0.14 }
+              : { duration: 0.32, ease: [0.22, 1, 0.36, 1] }
       }
     >
       <div className={`app-shell ${sidebarCompact ? "sidebar-compact" : ""}`}>

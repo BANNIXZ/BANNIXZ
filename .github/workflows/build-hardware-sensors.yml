@@ -15,6 +15,7 @@ on:
     branches:
       - work/ui-performance-splash
       - work/monitoring-fix
+      - chore/remove-ram-temperature-experiments
     paths:
       - "native/monitoring/hardware-sensors/**"
       - ".github/workflows/build-hardware-sensors.yml"
