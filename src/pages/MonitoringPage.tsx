@@ -196,7 +196,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                   : null;
 
           return (
-            <motion.div
+            <div
               className={`system-card ${expandedCards[card.short] ? "is-expanded" : ""}`}
               role="button"
               tabIndex={0}
@@ -279,7 +279,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </div>
           );
         })}
       </div>
