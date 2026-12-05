@@ -60,6 +60,11 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
       ? metrics.gpu_temperature_celsius
       : null;
 
+  const ramTemperature =
+    metrics?.memory_temperatures_celsius.length
+      ? Math.max(...metrics.memory_temperatures_celsius.map((sensor) => sensor.value))
+      : null;
+
   return (
     <>
       <div className="section-heading">
@@ -114,7 +119,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
             detail =
               `Свободно ${formatGB(metrics!.disk_free_bytes)} / ` +
               `${formatGB(metrics!.disk_total_bytes)} ГБ · ` +
-              `Чт ${read} / Зап ${write} MB/s`;
+              `Чт ${read} / Зап ${write} МБ/с`;
 
             status = "АКТИВЕН";
           } else if (isDisk && metrics) {
@@ -146,10 +151,10 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
 
           if (isNetwork && networkSpeedAvailable) {
             value =
-              `${formatMBps(metrics!.network_download_bytes_per_sec!)} MB/s`;
+              `${formatMBps(metrics!.network_download_bytes_per_sec!)} МБ/с`;
             detail =
-              `↓ ${formatMBps(metrics!.network_download_bytes_per_sec!)} MB/s · ` +
-              `↑ ${formatMBps(metrics!.network_upload_bytes_per_sec!)} MB/s`;
+              `↓ ${formatMBps(metrics!.network_download_bytes_per_sec!)} МБ/с · ` +
+              `↑ ${formatMBps(metrics!.network_upload_bytes_per_sec!)} МБ/с`;
             detail +=
               ` · RX ${formatGB(metrics!.network_received_total_bytes)} / ` +
               `TX ${formatGB(metrics!.network_sent_total_bytes)} ГБ`;
@@ -164,11 +169,13 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
 
           const temperature = isCpu
             ? cpuTemperature
-            : isDisk
-              ? diskTemperature
-              : isGpu
-                ? gpuTemperature
-                : null;
+            : isRam
+              ? ramTemperature
+              : isDisk
+                ? diskTemperature
+                : isGpu
+                  ? gpuTemperature
+                  : null;
 
           return (
             <div className={`system-card ${expandedCards[card.short] ? "is-expanded" : ""}`}
@@ -209,12 +216,14 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                 {detail}
               </div>
 
-              {(isCpu || isDisk || isGpu) && (
+              {(isCpu || isRam || isDisk || isGpu) && (
                 <div
                   className={`system-card-temperature ${temperature !== null ? "is-available" : "is-unavailable"}`}
                   aria-label={
                     isCpu
                       ? "Температура процессора"
+                      : isRam
+                      ? "Температура оперативной памяти"
                       : isDisk
                         ? "Температура диска"
                         : "Температура видеокарты"
@@ -224,9 +233,11 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                   <span>
                     {isCpu
                       ? "Температура CPU"
-                      : isDisk
-                        ? "Температура диска"
-                        : "Температура GPU"}
+                      : isRam
+                        ? "Температура RAM"
+                        : isDisk
+                          ? "Температура диска"
+                          : "Температура GPU"}
                   </span>
                   <strong>
                     {temperature !== null
