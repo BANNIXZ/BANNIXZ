@@ -770,23 +770,24 @@
 }
 
 .system-card-expanded-shell {
-  display: grid;
-  grid-template-rows: 0fr;
   width: 100%;
   min-width: 0;
+  max-height: 0;
   margin-top: 0;
+  overflow: hidden;
   opacity: 0;
-  transform: translateY(-4px);
+  transform: translateY(-5px);
   pointer-events: none;
   transition:
-    grid-template-rows .42s cubic-bezier(.22, 1, .36, 1),
-    opacity .24s ease,
-    transform .32s cubic-bezier(.22, 1, .36, 1),
-    margin-top .42s cubic-bezier(.22, 1, .36, 1);
+    max-height .38s cubic-bezier(.22, 1, .36, 1),
+    opacity .22s ease,
+    transform .28s cubic-bezier(.22, 1, .36, 1),
+    margin-top .38s cubic-bezier(.22, 1, .36, 1);
+  will-change: max-height, opacity;
 }
 
 .system-card-expanded-shell.is-open {
-  grid-template-rows: 1fr;
+  max-height: 1200px;
   margin-top: 10px;
   opacity: 1;
   transform: translateY(0);
@@ -794,8 +795,8 @@
 }
 
 .system-card-expanded-clip {
-  min-height: 0;
-  overflow: hidden;
+  width: 100%;
+  min-width: 0;
 }
 
 .system-card.is-expanded .system-card-expand svg {
@@ -1013,5 +1014,48 @@
 @media (max-width: 650px) {
   .hardware-sensor-list {
     grid-template-columns: 1fr;
+  }
+}
+
+
+/* Не даём длинным значениям скорости сжимать текст карточки. */
+.system-card-bottom {
+  min-width: 0;
+  align-items: flex-start;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.system-card-bottom > span:not(.pending-dot) {
+  display: block;
+  min-width: 0;
+  flex: 1 1 0%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.hardware-sensor-row {
+  min-width: 0;
+}
+
+.hardware-sensor-row > span {
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.hardware-sensor-row > b {
+  max-width: 58%;
+  flex: 0 1 auto;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .system-card-expanded-shell,
+  .system-card-expand svg {
+    transition: none !important;
   }
 }
