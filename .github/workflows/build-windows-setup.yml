@@ -1,0 +1,91 @@
+name: Build and publish XEON HUB Windows setup
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xeon-windows-setup-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Windows NSIS installer
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build XEON HUB and NSIS setup
+        run: npm run tauri build
+
+      - name: Verify installer and create SHA-256 checksum
+        shell: pwsh
+        run: |
+          $bundleDir = "src-tauri/target/release/bundle/nsis"
+          $setups = @(Get-ChildItem -Path $bundleDir -Filter "*-setup.exe" -File)
+          if ($setups.Count -ne 1) {
+            throw "Expected exactly one NSIS setup in $bundleDir; found $($setups.Count)"
+          }
+          $setup = $setups[0]
+          $hash = (Get-FileHash -Path $setup.FullName -Algorithm SHA256).Hash
+          "$hash *$($setup.Name)" | Set-Content -Path "SHA256SUMS.txt" -Encoding ascii
+          Write-Host "Installer: $($setup.FullName)"
+          Write-Host "SHA-256: $hash"
+
+      - name: Upload setup build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XEON-HUB-v2.1.1-Windows-Setup
+          path: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub release from main
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.1.1
+          target_commitish: ${{ github.sha }}
+          name: XEON HUB v2.1.1 — IRON CORE
+          body: |
+            Первый официальный установщик XEON HUB для Windows.
+
+            - Локальный мониторинг CPU, RAM, GPU, дисков и сети.
+            - Температура CPU проверена на Intel Xeon E5-2640 v4.
+            - Для администратора Windows показывает запрос UAC при запуске, чтобы открыть доступ к защищённым датчикам.
+            - Установщик собран GitHub Actions из исходников этого релиза.
+            - SHA-256 установщика находится в приложенном файле SHA256SUMS.txt.
+          draft: false
+          prerelease: false
+          make_latest: true
+          files: |
+            src-tauri/target/release/bundle/nsis/*-setup.exe
+            SHA256SUMS.txt
+          fail_on_unmatched_files: true

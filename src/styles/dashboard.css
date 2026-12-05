@@ -1,0 +1,702 @@
+/* ===== АРТ В БАННЕРЕ ===== */
+.banner-art {
+  position: absolute;
+  top: 50%;
+  right: 7%;
+  width: 320px;
+  height: 320px;
+  transform: translateY(-50%);
+}
+
+/* Общие стили для всех колец */
+.banner-ring { 
+  position: absolute; 
+  top: 50%; 
+  left: 50%; 
+  border: 1px solid rgba(var(--accent-rgb),.2); 
+  border-radius: 50%; 
+  transform: translate(-50%, -50%); 
+}
+
+/* Кольцо 1 (150px) — летит один спутник */
+.ring-one { 
+  width: 150px; 
+  height: 150px; 
+  box-shadow: 0 0 40px rgba(var(--accent-rgb),.08); 
+  animation: orbit-spin 20s linear infinite;
+}
+
+.ring-one::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+  transform: translateX(-50%);
+}
+
+/* Кольцо 2 (220px) — пунктир + спутник, крутится в обратную сторону */
+.ring-two { 
+  width: 220px; 
+  height: 220px; 
+  border-style: dashed; 
+  opacity: .7; 
+  animation: orbit-spin 40s linear infinite reverse; 
+}
+
+.ring-two::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 14px var(--accent);
+  transform: translateX(-50%);
+}
+
+/* Кольцо 3 (290px) — самый большой + спутник */
+.ring-three { 
+  width: 290px; 
+  height: 290px; 
+  opacity: .4; 
+  animation: orbit-spin 60s linear infinite;
+}
+
+.ring-three::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 18px var(--accent);
+  transform: translateX(-50%);
+}
+
+/* Свечение под X */
+.core-glow {
+  position: absolute;
+  top: 50%; 
+  left: 50%;
+  width: 110px; 
+  height: 110px;
+  border-radius: 50%;
+  background: var(--accent);
+  filter: blur(45px);
+  opacity: .25;
+  transform: translate(-50%, -50%);
+  animation: glow-breathe 4s ease-in-out infinite;
+}
+
+/* 
+  Сама X. 
+  Дышит (scale 1 → 1.04) и при ховере раздувается сильнее + усиливает свечение.
+*/
+.core-logo {
+  position: absolute;
+  top: 50%; 
+  left: 50%;
+  display: grid;
+  width: 86px; 
+  height: 86px;
+  place-items: center;
+  border: 1px solid var(--accent-border);
+  border-radius: 26px;
+  background: linear-gradient(145deg, var(--surface-3), var(--surface));
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1;
+  text-shadow: 0 0 25px var(--accent-glow);
+  box-shadow: 0 15px 45px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08);
+  transform: translate(-50%, -50%);
+  animation: logo-breathe 3.5s ease-in-out infinite;
+  transition: transform .3s var(--ease), box-shadow .3s var(--ease), color .3s ease;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.core-logo:hover {
+  animation-play-state: paused;
+  transform: translate(-50%, -50%) scale(1.12) rotate(-3deg);
+  box-shadow: 
+    0 20px 60px rgba(0,0,0,.5),
+    0 0 60px rgba(var(--accent-rgb), .6),
+    inset 0 1px 0 rgba(255,255,255,.15);
+  color: #fff;
+  text-shadow: 0 0 40px var(--accent), 0 0 60px rgba(var(--accent-rgb), .8);
+}
+
+/* 
+  Убираем старые статичные точки из JSX (если ещё не удалил из App.tsx).
+  На всякий случай — скрываем их, чтобы не мешали.
+*/
+.banner-orbit-dot {
+  display: none;
+}
+
+.dot-one { 
+  top: 40px; 
+  left: 65px; 
+}
+
+.dot-two { 
+  right: 30px; 
+  bottom: 85px; 
+  width: 8px; 
+  height: 8px; 
+  opacity: .8; 
+}
+
+.orbit-label {
+  position: absolute;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: .12em;
+}
+
+.label-top { 
+  top: 20px; 
+  right: 20px; 
+}
+
+.label-bottom { 
+  bottom: 22px; 
+  left: 18px; 
+}
+
+.banner-index {
+  position: absolute;
+  right: 25px; 
+  bottom: 22px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: .05em;
+}
+
+.banner-index span { 
+  color: var(--accent); 
+  font-weight: 600; 
+}
+
+/* 
+  Полоса под баннером — статичный градиент в акцентном цвете.
+  Прозрачный → accent → прозрачный. Не двигается, только "дышит" opacity.
+*/
+.banner-rainbow {
+  position: absolute;
+  right: 0; 
+  bottom: 0; 
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.9;
+  filter: drop-shadow(0 0 8px var(--accent-glow));
+  animation: banner-breathe 4s ease-in-out infinite;
+}
+
+@keyframes banner-breathe {
+  0%, 100% { opacity: 0.55; }
+  50%      { opacity: 1; }
+}
+
+/* =========================================================
+   ЗАГОЛОВКИ СЕКЦИЙ
+   ========================================================= */
+.section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 40px 0 18px;
+}
+
+.section-kicker {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+
+.section-heading h3 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -.04em;
+}
+
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color .2s ease;
+}
+
+.text-button:hover { color: var(--accent); }
+
+.module-count {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: .1em;
+}
+
+/* =========================================================
+   КАРТОЧКИ СИСТЕМЫ
+   ========================================================= */
+.system-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.system-card {
+  position: relative;
+  min-width: 0;
+  padding: 18px 18px 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: linear-gradient(145deg, rgba(255,255,255,.02), transparent 65%), var(--surface);
+  box-shadow: var(--shadow-card);
+  transition: transform .25s var(--ease), border-color .25s ease, background .25s ease;
+}
+
+.system-card::after {
+  position: absolute;
+  top: -35px; 
+  right: -35px;
+  width: 100px; 
+  height: 100px;
+  border-radius: 50%;
+  background: var(--accent);
+  content: "";
+  filter: blur(55px);
+  opacity: 0;
+  transition: opacity .25s ease;
+}
+
+.system-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-border);
+  background: var(--surface-2);
+}
+
+.system-card:hover::after { opacity: .15; }
+
+.system-card-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.system-icon {
+  display: grid;
+  width: 38px; 
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.sensor-pending {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 500;
+  letter-spacing: .08em;
+}
+
+.system-card-name {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.system-card-value {
+  position: relative;
+  z-index: 1;
+  margin: 5px 0 14px;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 2.1rem;
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -.06em;
+}
+
+.system-card-value small {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: .06em;
+}
+
+.system-card-bottom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.pending-dot {
+  width: 6px; 
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+
+/* =========================================================
+   МОДУЛИ
+   ========================================================= */
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.module-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 110px;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition: transform .25s var(--ease), border-color .25s ease, background .25s ease;
+}
+
+.module-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-border);
+  background: var(--surface-2);
+}
+
+.module-icon {
+  display: grid;
+  width: 48px; 
+  height: 48px;
+  flex: 0 0 48px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.module-icon.violet { 
+  color: #b49aff; 
+  background: rgba(169,138,255,.1); 
+  border-color: rgba(169,138,255,.18); 
+}
+
+.module-icon.blue { 
+  color: #70b8ff; 
+  background: rgba(112,184,255,.1); 
+  border-color: rgba(112,184,255,.18); 
+}
+
+.module-icon.orange { 
+  color: #ffb454; 
+  background: rgba(255,180,84,.1); 
+  border-color: rgba(255,180,84,.18); 
+}
+
+.module-icon.green { 
+  color: #70d9a1; 
+  background: rgba(112,217,161,.1); 
+  border-color: rgba(112,217,161,.18); 
+}
+
+/* Иконки в "Инструменты Windows" красятся циклично */
+.settings-page .module-grid .module-card:nth-child(1) .module-icon {
+  color: #b49aff;
+  background: rgba(169,138,255,.1);
+  border-color: rgba(169,138,255,.18);
+}
+
+.settings-page .module-grid .module-card:nth-child(2) .module-icon {
+  color: #70b8ff;
+  background: rgba(112,184,255,.1);
+  border-color: rgba(112,184,255,.18);
+}
+
+.settings-page .module-grid .module-card:nth-child(3) .module-icon {
+  color: #ffb454;
+  background: rgba(255,180,84,.1);
+  border-color: rgba(255,180,84,.18);
+}
+
+.settings-page .module-grid .module-card:nth-child(4) .module-icon {
+  color: #70d9a1;
+  background: rgba(112,217,161,.1);
+  border-color: rgba(112,217,161,.18);
+}
+
+.module-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.module-copy strong {
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.module-copy > span {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.module-copy small {
+  margin-top: 4px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: .05em;
+}
+
+.module-arrow {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+  transition: color .2s ease, transform .2s ease;
+}
+
+.module-card:hover .module-arrow {
+  color: var(--accent);
+  transform: translate(3px, -3px);
+}
+
+/* =========================================================
+   ПЛАШКА "ФУНДАМЕНТ"
+   ========================================================= */
+.foundation-strip {
+  display: flex;
+  min-height: 80px;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  margin-top: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(var(--accent-rgb),.06), transparent 75%), var(--surface);
+}
+
+.foundation-icon {
+  display: grid;
+  width: 40px; 
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border: 1px solid var(--accent-border);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.foundation-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.foundation-copy strong { 
+  color: var(--text); 
+  font-size: 0.9rem; 
+  font-weight: 700; 
+}
+
+.foundation-copy span { 
+  color: var(--text-muted); 
+  font-size: 0.78rem; 
+  line-height: 1.55; 
+}
+
+.foundation-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid rgba(112,217,161,.2);
+  border-radius: 8px;
+  background: rgba(112,217,161,.08);
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+}
+
+.foundation-status i { 
+  width: 6px; 
+  height: 6px; 
+  border-radius: 50%; 
+  background: var(--green); 
+}
+
+/* XEON HUB 2.1.1 — компактные карточки без уменьшения основного шрифта. */
+.system-card {
+  container-type: normal;
+  display: flex;
+  min-height: 252px;
+  flex-direction: column;
+  padding: 16px 15px 14px;
+}
+
+.system-card-top {
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.sensor-pending {
+  font-size: .62rem;
+  letter-spacing: .045em;
+}
+
+.system-card-name {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+  font-size: .88rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.system-card-value {
+  display: block;
+  margin: 6px 0 11px;
+  font-size: 1.9rem;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.system-card-value small {
+  font-size: .68rem;
+}
+
+.system-card-bottom {
+  min-height: 0;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 7px;
+  padding-top: 9px;
+  font-size: .73rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.system-card-bottom > span:last-child {
+  min-width: 0;
+}
+
+.system-card-temperature {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  margin-top: 9px;
+  padding-top: 8px;
+  font-size: .7rem;
+  line-height: 1.2;
+}
+
+.system-card-temperature > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.system-card-temperature strong,
+.system-card-temperature.is-unavailable strong {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: .7rem;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+@media (max-width: 650px) {
+  .system-card {
+    min-height: 238px;
+    padding: 13px 12px 12px;
+  }
+
+  .system-card-value {
+    font-size: 1.65rem;
+  }
+}

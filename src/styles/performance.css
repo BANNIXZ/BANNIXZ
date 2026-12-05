@@ -1,0 +1,662 @@
+/* XEON HUB — профили производительности и стартовый экран */
+
+:root {
+  --motion-ease: cubic-bezier(.16, 1, .3, 1);
+}
+
+/* Профиль ULTRA: полный набор эффектов и наиболее плавные переходы. */
+:root[data-perf="ultra"] .topbar,
+:root[data-perf="ultra"] .settings-section,
+:root[data-perf="ultra"] .system-card,
+:root[data-perf="ultra"] .module-card {
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+:root[data-perf="ultra"] .settings-section,
+:root[data-perf="ultra"] .system-card,
+:root[data-perf="ultra"] .module-card {
+  box-shadow:
+    0 12px 34px rgba(0, 0, 0, .2),
+    0 0 28px rgba(var(--accent-rgb), .045);
+}
+
+:root[data-perf="ultra"] .performance-profile-card-active {
+  box-shadow:
+    inset 0 0 0 1px rgba(var(--accent-rgb), .16),
+    0 10px 30px rgba(var(--accent-rgb), .12);
+}
+
+/* HIGH: плавно, но без тяжёлого размытия и крупных свечений. */
+:root[data-perf="high"] .topbar,
+:root[data-perf="high"] .settings-section,
+:root[data-perf="high"] .system-card,
+:root[data-perf="high"] .module-card {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+:root[data-perf="high"] .settings-section,
+:root[data-perf="high"] .system-card,
+:root[data-perf="high"] .module-card {
+  box-shadow: 0 7px 20px rgba(0, 0, 0, .12);
+}
+
+/* BALANCED: только короткие fade-переходы, без вращений и движения карточек. */
+:root[data-perf="balanced"] *,
+:root[data-perf="balanced"] *::before,
+:root[data-perf="balanced"] *::after {
+  animation: none !important;
+  transition-property: opacity !important;
+  transition-duration: 140ms !important;
+  transition-timing-function: ease-out !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+:root[data-perf="balanced"] .banner-art,
+:root[data-perf="balanced"] .core-glow,
+:root[data-perf="balanced"] .system-card::after,
+:root[data-perf="balanced"] .banner-glow {
+  display: none !important;
+}
+
+:root[data-perf="balanced"] .welcome-banner {
+  background: linear-gradient(115deg, var(--surface) 0%, var(--bg-elevated) 75%);
+}
+
+:root[data-perf="balanced"] .theme-option:hover,
+:root[data-perf="balanced"] .accent-option:hover,
+:root[data-perf="balanced"] .metrics-profile-card:hover,
+:root[data-perf="balanced"] .performance-profile-card:hover,
+:root[data-perf="balanced"] .module-card:hover,
+:root[data-perf="balanced"] .system-card:hover {
+  transform: none !important;
+}
+
+:root[data-perf="balanced"] .core-logo:hover {
+  transform: translate(-50%, -50%) !important;
+}
+
+:root[data-perf="balanced"] .startup-splash-content {
+  animation: splash-arrive .24s ease-out both !important;
+}
+
+:root[data-perf="balanced"] .startup-splash.startup-splash-leaving {
+  animation: splash-exit 180ms ease forwards !important;
+}
+
+:root[data-perf="balanced"] .startup-splash-progress span {
+  animation: splash-progress var(--splash-duration) linear both !important;
+}
+
+/* LOW: полностью статичный интерфейс без CSS-анимаций и переходов. */
+:root[data-perf="low"] *,
+:root[data-perf="low"] *::before,
+:root[data-perf="low"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+:root[data-perf="low"] .banner-art,
+:root[data-perf="low"] .core-glow,
+:root[data-perf="low"] .system-card::after,
+:root[data-perf="low"] .banner-glow {
+  display: none !important;
+}
+
+:root[data-perf="low"] .welcome-banner {
+  background: linear-gradient(115deg, var(--surface) 0%, var(--bg-elevated) 75%);
+}
+
+:root[data-perf="low"] .theme-option:hover,
+:root[data-perf="low"] .accent-option:hover,
+:root[data-perf="low"] .metrics-profile-card:hover,
+:root[data-perf="low"] .performance-profile-card:hover,
+:root[data-perf="low"] .module-card:hover,
+:root[data-perf="low"] .system-card:hover {
+  transform: none !important;
+}
+
+:root[data-perf="low"] .core-logo:hover {
+  transform: translate(-50%, -50%) !important;
+}
+
+/* Карточки графических профилей. */
+.performance-profiles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.performance-profile-card {
+  position: relative;
+  display: flex;
+  min-height: 132px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform .22s var(--motion-ease),
+    border-color .22s ease,
+    background-color .22s ease;
+}
+
+.performance-profile-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-border);
+}
+
+.performance-profile-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.performance-profile-card-active {
+  border-color: var(--accent);
+  background:
+    linear-gradient(130deg, rgba(var(--accent-rgb), .12), transparent 70%),
+    var(--surface);
+}
+
+.performance-profile-tag {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.performance-profile-card strong {
+  font-size: .95rem;
+}
+
+.performance-profile-card small {
+  color: var(--text-muted);
+  font-size: .76rem;
+  line-height: 1.5;
+}
+
+.performance-profile-check {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  color: var(--accent);
+}
+
+/* Температуры CPU и накопителя показываются отдельной строкой карточки. */
+.system-card-temperature {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: .72rem;
+  line-height: 1.35;
+}
+
+.system-card-temperature svg {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.system-card-temperature strong {
+  margin-left: auto;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: .76rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.system-card-temperature.is-unavailable strong {
+  color: var(--text-faint);
+  font-size: .64rem;
+  letter-spacing: .04em;
+}
+
+/* Стартовый экран: без огромного размытого круга и без анимации filter. */
+.startup-splash {
+  --splash-duration: 2600ms;
+  --splash-exit-duration: 360ms;
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--bg, #09090f);
+  color: var(--text);
+  opacity: 1;
+}
+
+.startup-splash-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: splash-arrive .62s var(--motion-ease) both;
+}
+
+.startup-splash-mark {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  margin-bottom: 24px;
+  border: 1px solid var(--accent-border);
+  border-radius: 22px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.startup-splash-title {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 10vw, 7.5rem);
+  font-weight: 850;
+  letter-spacing: -.09em;
+  line-height: 1;
+}
+
+.startup-splash-caption {
+  margin-top: 18px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: .76rem;
+  font-weight: 700;
+  letter-spacing: .42em;
+}
+
+.startup-splash-progress {
+  width: 190px;
+  height: 2px;
+  margin-top: 38px;
+  overflow: hidden;
+  background: var(--border);
+}
+
+.startup-splash-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: var(--accent);
+  animation: splash-progress var(--splash-duration) linear both;
+}
+
+.startup-splash-leaving {
+  pointer-events: none;
+  animation: splash-exit var(--splash-exit-duration) ease forwards;
+}
+
+.startup-splash-ultra {
+  --splash-duration: 2600ms;
+  --splash-exit-duration: 360ms;
+}
+
+.startup-splash-ultra .startup-splash-mark {
+  box-shadow: 0 0 42px var(--accent-glow);
+}
+
+.startup-splash-ultra .startup-splash-title {
+  text-shadow: 0 0 34px var(--accent-glow);
+}
+
+.startup-splash-high {
+  --splash-duration: 2100ms;
+  --splash-exit-duration: 320ms;
+}
+
+.startup-splash-balanced {
+  --splash-duration: 1200ms;
+  --splash-exit-duration: 180ms;
+}
+
+.startup-splash-balanced .startup-splash-title {
+  font-size: clamp(3rem, 8vw, 5rem);
+}
+
+.startup-splash-balanced .startup-splash-caption {
+  margin-top: 12px;
+  font-size: .64rem;
+}
+
+.startup-splash-balanced .startup-splash-progress {
+  width: 130px;
+  margin-top: 22px;
+}
+
+@keyframes splash-arrive {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes splash-exit {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes splash-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (max-width: 640px) {
+  .performance-profiles-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup-splash,
+  .startup-splash * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Компактная шапка главной: карточки оборудования видны без лишней прокрутки. */
+.welcome-banner {
+  min-height: 190px !important;
+  padding: 26px 32px !important;
+  background: linear-gradient(115deg, var(--surface) 0%, var(--bg-elevated) 78%) !important;
+}
+
+.welcome-banner::before,
+.welcome-banner .banner-grid,
+.welcome-banner .banner-glow {
+  display: none !important;
+}
+
+.banner-content {
+  max-width: 860px !important;
+}
+
+.banner-content h2 {
+  margin: 0 0 10px !important;
+  font-size: clamp(2rem, 3vw, 2.7rem) !important;
+  line-height: 1.08 !important;
+}
+
+.banner-content p {
+  max-width: 680px !important;
+  line-height: 1.55 !important;
+}
+
+.banner-content .primary-button {
+  margin-top: 16px !important;
+}
+
+/* В лёгких профилях убираем весь вращающийся орбитальный декор,
+   а не оставляем неподвижные голубые кольца. */
+/* В Balanced и Low круг остаётся слева.
+   Убираем только голубой фон/свечение справа и вращающиеся внешние орбиты. */
+:root[data-perf="balanced"] .placeholder-panel,
+:root[data-perf="low"] .placeholder-panel {
+  display: grid !important;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  justify-items: start;
+  column-gap: 24px;
+  min-height: 230px;
+  padding: 30px 34px;
+  text-align: left;
+  background: var(--surface) !important;
+}
+
+:root[data-perf="balanced"] .placeholder-panel::before,
+:root[data-perf="low"] .placeholder-panel::before {
+  display: none !important;
+}
+
+:root[data-perf="balanced"] .placeholder-orbit,
+:root[data-perf="low"] .placeholder-orbit {
+  display: grid !important;
+  grid-column: 1;
+  grid-row: 1 / span 5;
+  width: 88px;
+  height: 88px;
+  margin: 0;
+  border: 1px solid var(--accent-border);
+  border-radius: 50%;
+  background: rgba(var(--accent-rgb), .045);
+  box-shadow: none;
+}
+
+:root[data-perf="balanced"] .placeholder-orbit::before,
+:root[data-perf="balanced"] .placeholder-orbit::after,
+:root[data-perf="low"] .placeholder-orbit::before,
+:root[data-perf="low"] .placeholder-orbit::after {
+  display: none !important;
+  animation: none !important;
+}
+
+:root[data-perf="balanced"] .placeholder-icon,
+:root[data-perf="low"] .placeholder-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 17px;
+}
+
+:root[data-perf="balanced"] .placeholder-panel h2,
+:root[data-perf="low"] .placeholder-panel h2,
+:root[data-perf="balanced"] .placeholder-panel > p,
+:root[data-perf="low"] .placeholder-panel > p,
+:root[data-perf="balanced"] .placeholder-panel > .placeholder-status,
+:root[data-perf="low"] .placeholder-panel > .placeholder-status,
+:root[data-perf="balanced"] .placeholder-panel > .placeholder-footnote,
+:root[data-perf="low"] .placeholder-panel > .placeholder-footnote,
+:root[data-perf="balanced"] .placeholder-panel > .release-roadmap-note,
+:root[data-perf="low"] .placeholder-panel > .release-roadmap-note {
+  grid-column: 2;
+}
+
+:root[data-perf="balanced"] .placeholder-panel h2,
+:root[data-perf="low"] .placeholder-panel h2 {
+  align-self: end;
+}
+
+:root[data-perf="balanced"] .placeholder-panel > p,
+:root[data-perf="low"] .placeholder-panel > p {
+  margin: 8px 0 14px;
+  max-width: 760px;
+  line-height: 1.6;
+}
+
+:root[data-perf="balanced"] .placeholder-panel > .release-roadmap-note,
+:root[data-perf="low"] .placeholder-panel > .release-roadmap-note {
+  width: 100%;
+  margin-top: 16px !important;
+}
+
+@media (max-width: 650px) {
+  :root[data-perf="balanced"] .placeholder-panel,
+  :root[data-perf="low"] .placeholder-panel {
+    grid-template-columns: 68px minmax(0, 1fr);
+    column-gap: 16px;
+    padding: 22px 18px;
+  }
+
+  :root[data-perf="balanced"] .placeholder-orbit,
+  :root[data-perf="low"] .placeholder-orbit {
+    width: 64px;
+    height: 64px;
+  }
+
+  :root[data-perf="balanced"] .placeholder-icon,
+  :root[data-perf="low"] .placeholder-icon {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 650px) {
+  .welcome-banner {
+    min-height: 190px !important;
+    padding: 24px 20px !important;
+  }
+
+  .banner-content h2 {
+    font-size: clamp(1.9rem, 7vw, 2.4rem) !important;
+  }
+}
+
+/* Пять основных показателей в одной строке на широком окне. */
+@media (min-width: 1201px) {
+  .system-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 1200px) and (min-width: 901px) {
+  .system-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .system-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Карточки мониторинга: масштабируем содержимое относительно ширины самой карточки,
+   чтобы длинные названия и крупный системный шрифт не ломали строки. */
+.system-card {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(12px, 6.5cqw, 18px);
+}
+
+.system-card-top {
+  gap: 6px;
+  margin-bottom: clamp(12px, 6cqw, 18px);
+}
+
+.sensor-pending {
+  min-width: 0;
+  font-size: clamp(.52rem, 3.7cqw, .66rem);
+  letter-spacing: .035em;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.system-card-name {
+  display: -webkit-box;
+  min-height: 2.5em;
+  overflow: hidden;
+  font-size: clamp(.72rem, 5.2cqw, .9rem);
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.system-card-value {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  margin: 7px 0 12px;
+  font-size: clamp(1.12rem, 10.2cqw, 1.85rem);
+  line-height: 1.12;
+  letter-spacing: -.055em;
+  white-space: nowrap;
+}
+
+.system-card-value small {
+  flex: 0 0 auto;
+  font-size: clamp(.58rem, 3.8cqw, .72rem);
+}
+
+.system-card-bottom {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 3.6em;
+  align-items: flex-start;
+  gap: 7px;
+  padding-top: 10px;
+  font-size: clamp(.64rem, 4.1cqw, .76rem);
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+
+.system-card-bottom .pending-dot {
+  margin-top: .42em;
+}
+
+.system-card-temperature {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 3px 7px;
+  min-width: 0;
+  margin-top: 10px;
+  padding-top: 9px;
+  font-size: clamp(.64rem, 4.1cqw, .74rem);
+  line-height: 1.25;
+}
+
+.system-card-temperature svg {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.system-card-temperature > span {
+  grid-column: 2;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.system-card-temperature strong,
+.system-card-temperature.is-unavailable strong {
+  grid-column: 2;
+  justify-self: start;
+  max-width: 100%;
+  margin: 0;
+  font-size: clamp(.62rem, 3.8cqw, .72rem);
+  letter-spacing: .025em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 650px) {
+  .system-card {
+    padding: 12px;
+  }
+
+  .system-card-value {
+    font-size: clamp(1.1rem, 8.5cqw, 1.55rem);
+  }
+}

@@ -1,0 +1,8 @@
+/* Главная точка входа стилей. Порядок импортов сохраняет исходную каскадность. */
+@import "./styles/tokens.css";
+@import "./styles/shell.css";
+@import "./styles/dashboard.css";
+@import "./styles/pages.css";
+@import "./styles/overlays-and-responsive.css";
+
+@import "./styles/performance.css";

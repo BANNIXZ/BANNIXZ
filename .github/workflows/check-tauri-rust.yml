@@ -1,0 +1,39 @@
+name: Check XEON Tauri backend
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src-tauri/**"
+      - "native/monitoring/**"
+      - ".github/workflows/check-tauri-rust.yml"
+  push:
+    branches:
+      - work/ui-performance-splash
+      - work/monitoring-fix
+    paths:
+      - "src-tauri/**"
+      - "native/monitoring/**"
+      - ".github/workflows/check-tauri-rust.yml"
+  workflow_dispatch:
+
+jobs:
+  cargo-check:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout XEON HUB
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Check Tauri backend
+        run: cargo check --manifest-path src-tauri/Cargo.toml --target x86_64-pc-windows-msvc
+
