@@ -26,7 +26,12 @@ export default defineConfig(() => ({
       : undefined,
     watch: {
       // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
+      ignored: [
+        "**/src-tauri/**",
+        "**/native/monitoring/hardware-sensors/obj/**",
+        "**/native/monitoring/hardware-sensors/bin/**",
+        "**/native/monitoring/build/**",
+      ],
     },
   },
 }));
