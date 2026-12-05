@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { ChevronDown, Thermometer } from "lucide-react";
 import { systemCards } from "../config/modules";
 import type { SystemMetrics } from "../hooks/useSystemMetrics";
@@ -267,25 +266,8 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                 </div>
               )}
 
-              <motion.div
-                className="system-card-expanded-shell"
-                initial={false}
-                animate={{
-                  height: expandedCards[card.short] ? "auto" : 0,
-                  opacity: expandedCards[card.short] ? 1 : 0,
-                  y: expandedCards[card.short] ? 0 : -5,
-                  marginTop: expandedCards[card.short] ? 10 : 0,
-                }}
-                transition={{
-                  height: { duration: 0.56, ease: [0.4, 0, 0.2, 1] },
-                  opacity: { duration: 0.34, ease: "easeOut" },
-                  y: { duration: 0.40, ease: [0.4, 0, 0.2, 1] },
-                  marginTop: { duration: 0.56, ease: [0.4, 0, 0.2, 1] },
-                }}
-                style={{
-                  overflow: "hidden",
-                  pointerEvents: expandedCards[card.short] ? "auto" : "none",
-                }}
+              <div
+                className={`system-card-expanded-shell ${expandedCards[card.short] ? "is-open" : ""}`}
                 aria-hidden={!expandedCards[card.short]}
               >
                 <div className="system-card-expanded-clip">
@@ -296,7 +278,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                     />
                   </div>
                 </div>
-              </motion.div>
+              </div>
             </motion.div>
           );
         })}
