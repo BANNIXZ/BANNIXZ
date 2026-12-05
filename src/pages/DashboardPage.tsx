@@ -56,6 +56,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
         {systemCards.map((card, index) => {
           const Icon = card.icon;
           const isCpu = card.short === "CPU";
+          const isBoard = card.short === "BOARD";
           const isRam = card.short === "RAM";
           const isDisk = card.short === "DISK";
           const isGpu = card.short === "GPU";
@@ -79,6 +80,22 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
             value = `${metrics.ram_usage_percent.toFixed(1)}%`;
             detail = `${formatGB(metrics.ram_used_bytes)} / ${formatGB(metrics.ram_total_bytes)} ГБ занято`;
             status = "АКТИВЕН";
+          }
+
+          if (isBoard && metrics) {
+            const temperatures = metrics.motherboard_temperatures_celsius;
+            const fans = metrics.motherboard_fan_speeds_rpm;
+            const voltages = metrics.motherboard_voltages_v;
+            const maximumTemperature = temperatures.length
+              ? Math.max(...temperatures.map((sensor) => sensor.value))
+              : null;
+            const sensorsCount = temperatures.length + fans.length + voltages.length;
+            value = maximumTemperature === null
+              ? `${sensorsCount}`
+              : `${maximumTemperature.toFixed(1)}°C`;
+            unit = maximumTemperature === null ? "ДАТЧИКОВ" : "";
+            detail = `${temperatures.length} температур · ${fans.length} вентиляторов · ${voltages.length} напряжений`;
+            status = sensorsCount > 0 ? "АКТИВЕН" : "НЕТ ДАННЫХ";
           }
 
           if (isDisk && metrics?.disk_valid && metrics.disk_usage_percent != null) {
@@ -194,7 +211,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
               {expandedCards[card.short] && (
                 <div className="system-card-expanded">
                   <HardwareDetails
-                    kind={card.short as "CPU" | "RAM" | "GPU" | "DISK" | "NET"}
+                    kind={card.short as "CPU" | "RAM" | "GPU" | "DISK" | "NET" | "BOARD"}
                     metrics={metrics}
                   />
                 </div>
