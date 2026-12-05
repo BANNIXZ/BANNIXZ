@@ -232,6 +232,15 @@ struct SystemMetrics {
     gpu_memory_valid: bool,
     gpu_temperature_celsius: Option<f64>,
     gpu_temperature_valid: bool,
+    gpu_memory_utilization_percent: Option<f64>,
+    gpu_graphics_clock_mhz: Option<f64>,
+    gpu_memory_clock_mhz: Option<f64>,
+    gpu_power_watts: Option<f64>,
+    gpu_power_limit_watts: Option<f64>,
+    gpu_fan_speed_percent: Option<f64>,
+    gpu_pcie_rx_bytes_per_sec: Option<f64>,
+    gpu_pcie_tx_bytes_per_sec: Option<f64>,
+    gpu_performance_state: Option<u32>,
 
     cpu_core_temperatures_celsius: Vec<SensorReading>,
     cpu_core_frequencies_mhz: Vec<SensorReading>,
@@ -281,13 +290,23 @@ fn temperature(flag: u32, value: f64) -> Option<f64> {
     }
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, Default)]
+#[serde(default)]
 struct NvidiaMetrics {
     name: String,
     usage_percent: Option<f64>,
+    memory_utilization_percent: Option<f64>,
     memory_total_bytes: Option<u64>,
     memory_used_bytes: Option<u64>,
     temperature_celsius: Option<f64>,
+    graphics_clock_mhz: Option<f64>,
+    memory_clock_mhz: Option<f64>,
+    power_watts: Option<f64>,
+    power_limit_watts: Option<f64>,
+    fan_speed_percent: Option<f64>,
+    pcie_rx_bytes_per_sec: Option<f64>,
+    pcie_tx_bytes_per_sec: Option<f64>,
+    performance_state: Option<u32>,
 }
 
 struct NvidiaMetricsWorker {
@@ -425,6 +444,7 @@ struct HardwareTemperatures {
     memory_temperatures_celsius: Vec<SensorReading>,
     memory_timings_ns: Vec<SensorReading>,
     memory_module_capacities_bytes: Vec<SensorReading>,
+    memory_modules: Vec<String>,
     motherboard_temperatures_celsius: Vec<SensorReading>,
     motherboard_fan_speeds_rpm: Vec<SensorReading>,
     motherboard_voltages_v: Vec<SensorReading>,
@@ -680,6 +700,15 @@ fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
         gpu_memory_valid,
         gpu_temperature_celsius: gpu_temp,
         gpu_temperature_valid: gpu_temp.is_some(),
+        gpu_memory_utilization_percent: None,
+        gpu_graphics_clock_mhz: None,
+        gpu_memory_clock_mhz: None,
+        gpu_power_watts: None,
+        gpu_power_limit_watts: None,
+        gpu_fan_speed_percent: None,
+        gpu_pcie_rx_bytes_per_sec: None,
+        gpu_pcie_tx_bytes_per_sec: None,
+        gpu_performance_state: None,
 
         cpu_core_temperatures_celsius: Vec::new(),
         cpu_core_frequencies_mhz: Vec::new(),
@@ -689,6 +718,7 @@ fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
         memory_temperatures_celsius: Vec::new(),
         memory_timings_ns: Vec::new(),
         memory_module_capacities_bytes: Vec::new(),
+        memory_modules: Vec::new(),
         motherboard_temperatures_celsius: Vec::new(),
         motherboard_fan_speeds_rpm: Vec::new(),
         motherboard_voltages_v: Vec::new(),
@@ -770,6 +800,19 @@ fn update_gpu_cache(gpu: NvidiaMetrics) {
                     current.gpu_temperature_celsius = Some(value);
                     current.gpu_temperature_valid = true;
                 }
+                current.gpu_memory_utilization_percent = gpu.memory_utilization_percent
+                    .filter(|v| v.is_finite())
+                    .map(|v| v.clamp(0.0, 100.0));
+                current.gpu_graphics_clock_mhz = gpu.graphics_clock_mhz.filter(|v| v.is_finite() && *v >= 0.0);
+                current.gpu_memory_clock_mhz = gpu.memory_clock_mhz.filter(|v| v.is_finite() && *v >= 0.0);
+                current.gpu_power_watts = gpu.power_watts.filter(|v| v.is_finite() && *v >= 0.0);
+                current.gpu_power_limit_watts = gpu.power_limit_watts.filter(|v| v.is_finite() && *v >= 0.0);
+                current.gpu_fan_speed_percent = gpu.fan_speed_percent
+                    .filter(|v| v.is_finite())
+                    .map(|v| v.clamp(0.0, 100.0));
+                current.gpu_pcie_rx_bytes_per_sec = gpu.pcie_rx_bytes_per_sec.filter(|v| v.is_finite() && *v >= 0.0);
+                current.gpu_pcie_tx_bytes_per_sec = gpu.pcie_tx_bytes_per_sec.filter(|v| v.is_finite() && *v >= 0.0);
+                current.gpu_performance_state = gpu.performance_state.filter(|v| *v <= 15);
             }
         }
     }
@@ -799,6 +842,7 @@ fn update_temperature_cache(temperatures: HardwareTemperatures) {
                 current.memory_temperatures_celsius = temperatures.memory_temperatures_celsius;
                 current.memory_timings_ns = temperatures.memory_timings_ns;
                 current.memory_module_capacities_bytes = temperatures.memory_module_capacities_bytes;
+                current.memory_modules = temperatures.memory_modules;
                 current.motherboard_temperatures_celsius = temperatures.motherboard_temperatures_celsius;
                 current.motherboard_fan_speeds_rpm = temperatures.motherboard_fan_speeds_rpm;
                 current.motherboard_voltages_v = temperatures.motherboard_voltages_v;
