@@ -399,8 +399,18 @@ try
                 var sample = ReadHardwareSnapshot(computer);
                 Console.WriteLine(JsonSerializer.Serialize(new
                 {
-                    cpu_temperature_celsius = sample.CpuTemperature,
-                    disk_temperature_celsius = sample.DiskTemperature
+                    cpu_temperature_celsius = sample.CpuTemperatureCelsius,
+                    disk_temperature_celsius = sample.DiskTemperatureCelsius,
+                    cpu_core_temperatures_celsius = sample.CpuCoreTemperaturesCelsius,
+                    cpu_core_frequencies_mhz = sample.CpuCoreFrequenciesMhz,
+                    cpu_thread_loads_percent = sample.CpuThreadLoadsPercent,
+                    cpu_voltages_v = sample.CpuVoltagesV,
+                    motherboard_temperatures_celsius = sample.MotherboardTemperaturesCelsius,
+                    motherboard_fan_speeds_rpm = sample.MotherboardFanSpeedsRpm,
+                    motherboard_voltages_v = sample.MotherboardVoltagesV,
+                    drive_temperatures_celsius = sample.DriveTemperaturesCelsius,
+                    drive_health = sample.DriveHealth,
+                    drive_power_on_hours = sample.DrivePowerOnHours
                 }));
             }
             catch (Exception exception)
