@@ -772,26 +772,11 @@
 .system-card-expanded-shell {
   width: 100%;
   min-width: 0;
-  max-height: 0;
   margin-top: 0;
-  overflow: hidden;
-  opacity: 0;
-  transform: translateY(-5px);
-  pointer-events: none;
-  transition:
-    max-height .38s cubic-bezier(.22, 1, .36, 1),
-    opacity .22s ease,
-    transform .28s cubic-bezier(.22, 1, .36, 1),
-    margin-top .38s cubic-bezier(.22, 1, .36, 1);
-  will-change: max-height, opacity;
 }
 
 .system-card-expanded-shell.is-open {
-  max-height: 1200px;
   margin-top: 10px;
-  opacity: 1;
-  transform: translateY(0);
-  pointer-events: auto;
 }
 
 .system-card-expanded-clip {
