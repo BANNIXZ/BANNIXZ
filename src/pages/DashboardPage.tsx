@@ -11,6 +11,7 @@ import {
 import { quickModules, systemCards } from "../config/modules";
 import type { PageId } from "../types";
 import type { SystemMetrics } from "../hooks/useSystemMetrics";
+import { HardwareDetails } from "../components/HardwareDetails";
 
 type Props = {
   onNavigate: (page: PageId) => void;
@@ -185,8 +186,10 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
 
               {expandedCards[card.short] && (
                 <div className="system-card-expanded">
-                  <strong>РАСШИРЕННЫЕ ДАТЧИКИ</strong>
-                  <span>Дополнительные показатели подключим на следующем этапе.</span>
+                  <HardwareDetails
+                    kind={card.short as "CPU" | "RAM" | "GPU" | "DISK" | "NET"}
+                    metrics={metrics}
+                  />
                 </div>
               )}
             </motion.div>
