@@ -226,6 +226,7 @@ struct SystemMetrics {
     gpu_dedicated_memory_total_bytes: u64,
     gpu_dedicated_memory_used_bytes: u64,
     gpu_shared_memory_used_bytes: u64,
+    gpu_shared_memory_valid: bool,
     gpu_dedicated_memory_usage_percent: Option<f64>,
     gpu_valid: bool,
     gpu_usage_valid: bool,
@@ -621,6 +622,12 @@ fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
     };
 
     let gpu_memory_valid = native.gpu_memory_valid != 0;
+    let gpu_shared_memory_valid = native.gpu_shared_memory_used_bytes != u64::MAX;
+    let gpu_shared_memory_used = if gpu_shared_memory_valid {
+        native.gpu_shared_memory_used_bytes
+    } else {
+        0
+    };
     let gpu_total = if gpu_memory_valid {
         native.gpu_dedicated_memory_total_bytes
     } else {
@@ -690,11 +697,8 @@ fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
         gpu_usage_percent: percentage(native.gpu_usage_valid, native.gpu_usage_percent),
         gpu_dedicated_memory_total_bytes: gpu_total,
         gpu_dedicated_memory_used_bytes: gpu_used,
-        gpu_shared_memory_used_bytes: if gpu_memory_valid {
-            native.gpu_shared_memory_used_bytes
-        } else {
-            0
-        },
+        gpu_shared_memory_used_bytes: gpu_shared_memory_used,
+        gpu_shared_memory_valid,
         gpu_dedicated_memory_usage_percent: gpu_memory_percent,
         gpu_valid: native.gpu_valid != 0,
         gpu_usage_valid: native.gpu_usage_valid != 0,
@@ -773,6 +777,8 @@ fn update_native_cache(snapshot: SystemMetrics) {
                 current.network_adapter_name = snapshot.network_adapter_name;
                 current.network_valid = snapshot.network_valid;
                 current.network_speed_valid = snapshot.network_speed_valid;
+                current.gpu_shared_memory_used_bytes = snapshot.gpu_shared_memory_used_bytes;
+                current.gpu_shared_memory_valid = snapshot.gpu_shared_memory_valid;
             }
         }
     }
