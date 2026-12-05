@@ -528,7 +528,7 @@ fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> 
     let retry_lock = HARDWARE_SENSOR_RETRY_AFTER.get_or_init(|| Mutex::new(None));
     let mut retry_guard = retry_lock.lock().ok()?;
 
-    if retry_guard.is_some_and(|retry_after| Instant::now() < retry_after) {
+    if retry_guard.as_ref().is_some_and(|retry_after| Instant::now() < *retry_after) {
         return None;
     }
 
