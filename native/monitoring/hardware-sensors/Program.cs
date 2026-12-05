@@ -370,10 +370,14 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         .Distinct(StringComparer.OrdinalIgnoreCase)
         .ToArray();
 
-    var memorySensors = dimmHardware
+    // Температурные датчики некоторых модулей могут быть опубликованы драйвером
+    // не на узле DIMM. Сначала собираем все Memory-узлы, а не только DIMM.
+    var memorySensors = memoryHardware
         .SelectMany(h => h.Sensors.Select(sensor => new
         {
             HardwareName = h.Name,
+            Identifier = h.Identifier.ToString(),
+            IsDimm = h.Identifier.ToString().Contains("dimm", StringComparison.OrdinalIgnoreCase),
             Sensor = sensor
         }))
         .ToArray();
@@ -598,6 +602,18 @@ try
         // intervals. Wait for those retries before the first full sample.
         await Task.Delay(TimeSpan.FromSeconds(12));
         _ = ReadHardwareSnapshot(computer);
+
+        // Диагностика памяти: показывает, какие DIMM/Memory-узлы и датчики
+        // реально обнаружил LibreHardwareMonitor на этом компьютере.
+        foreach (var memoryHardwareItem in AllHardware(computer.Hardware)
+            .Where(h => h.HardwareType == HardwareType.Memory))
+        {
+            Console.Error.WriteLine(
+                $"[XEON][RAM] {memoryHardwareItem.Name} | {memoryHardwareItem.Identifier}");
+            foreach (var sensor in memoryHardwareItem.Sensors)
+                Console.Error.WriteLine(
+                    $"[XEON][RAM]   {sensor.SensorType}: {sensor.Name} = {sensor.Value?.ToString() ?? "null"}");
+        }
 
         // Keep LibreHardwareMonitor open between CPU and storage temperature samples.
         string? request;
