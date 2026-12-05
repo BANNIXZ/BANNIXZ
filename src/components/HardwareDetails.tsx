@@ -1,7 +1,7 @@
 import type { SystemMetrics, SensorReading } from "../hooks/useSystemMetrics";
 
 type Props = {
-  kind: "CPU" | "RAM" | "GPU" | "DISK" | "NET";
+  kind: "CPU" | "RAM" | "GPU" | "DISK" | "NET" | "BOARD";
   metrics: SystemMetrics | null;
 };
 
@@ -43,6 +43,15 @@ function SensorGroup({
   );
 }
 
+function SensorValue({ label, value, unit = "" }: { label: string; value: number | null; unit?: string }) {
+  return (
+    <div className="hardware-sensor-row">
+      <span>{label}</span>
+      <b>{value == null ? "—" : `${value.toFixed(1)} ${unit}`.trim()}</b>
+    </div>
+  );
+}
+
 export function HardwareDetails({ kind, metrics }: Props) {
   if (!metrics) {
     return <div className="hardware-details-empty">Ожидание данных датчиков…</div>;
@@ -51,21 +60,32 @@ export function HardwareDetails({ kind, metrics }: Props) {
   if (kind === "CPU") {
     return (
       <div className="hardware-details">
-        <strong className="hardware-details-heading">ПРОЦЕССОР И МАТЕРИНСКАЯ ПЛАТА</strong>
+        <strong className="hardware-details-heading">ПРОЦЕССОР</strong>
         <SensorGroup title="Температуры ядер" readings={metrics.cpu_core_temperatures_celsius} unit="°C" />
         <SensorGroup title="Частоты ядер" readings={metrics.cpu_core_frequencies_mhz} unit="МГц" digits={0} />
         <SensorGroup title="Загрузка потоков" readings={metrics.cpu_thread_loads_percent} unit="%" />
-        <SensorGroup title="Напряжения ядер процессора" readings={metrics.cpu_voltages_v} unit="В" digits={3} />
-        <SensorGroup title="Потребляемая мощность CPU" readings={metrics.cpu_power_w} unit="Вт" digits={2} />
-        <SensorGroup title="Температуры материнской платы" readings={metrics.motherboard_temperatures_celsius} unit="°C" />
-        <SensorGroup title="Скорость вентиляторов" readings={metrics.motherboard_fan_speeds_rpm} unit="об/мин" digits={0} />
-        <SensorGroup title="Напряжения материнской платы" readings={metrics.motherboard_voltages_v} unit="В" digits={3} />
+        <SensorGroup title="Напряжения ядер" readings={metrics.cpu_voltages_v} unit="В" digits={3} />
+        <SensorGroup title="Потребляемая мощность" readings={metrics.cpu_power_w} unit="Вт" digits={2} />
         {metrics.cpu_core_temperatures_celsius.length === 0 &&
           metrics.cpu_core_frequencies_mhz.length === 0 &&
-          metrics.cpu_power_w.length === 0 &&
-          metrics.motherboard_temperatures_celsius.length === 0 &&
-          metrics.motherboard_fan_speeds_rpm.length === 0 && (
-            <div className="hardware-details-empty">Дополнительные датчики процессора и платы не обнаружены.</div>
+          metrics.cpu_power_w.length === 0 && (
+            <div className="hardware-details-empty">Дополнительные датчики процессора не обнаружены.</div>
+          )}
+      </div>
+    );
+  }
+
+  if (kind === "BOARD") {
+    return (
+      <div className="hardware-details">
+        <strong className="hardware-details-heading">МАТЕРИНСКАЯ ПЛАТА И КОНТРОЛЛЕРЫ</strong>
+        <SensorGroup title="Температуры платы и контроллеров" readings={metrics.motherboard_temperatures_celsius} unit="°C" />
+        <SensorGroup title="Скорость вентиляторов" readings={metrics.motherboard_fan_speeds_rpm} unit="об/мин" digits={0} />
+        <SensorGroup title="Напряжения" readings={metrics.motherboard_voltages_v} unit="В" digits={3} />
+        {metrics.motherboard_temperatures_celsius.length === 0 &&
+          metrics.motherboard_fan_speeds_rpm.length === 0 &&
+          metrics.motherboard_voltages_v.length === 0 && (
+            <div className="hardware-details-empty">Контроллер материнской платы не передал дополнительные датчики.</div>
           )}
       </div>
     );
@@ -75,7 +95,7 @@ export function HardwareDetails({ kind, metrics }: Props) {
     const used = metrics.ram_used_bytes;
     const total = metrics.ram_total_bytes;
     const available = Math.max(0, total - used);
-    const modulesDetected = metrics.memory_module_capacities_bytes.length > 0;
+    const modulesDetected = metrics.memory_modules.length > 0;
     const temperaturesDetected = metrics.memory_temperatures_celsius.length > 0;
 
     return (
@@ -85,21 +105,31 @@ export function HardwareDetails({ kind, metrics }: Props) {
         <div className="hardware-sensor-row"><span>Всего доступно системе</span><b>{formatGB(total)}</b></div>
         <div className="hardware-sensor-row"><span>Свободно</span><b>{formatGB(available)}</b></div>
         <div className="hardware-sensor-row"><span>Загрузка памяти</span><b>{metrics.ram_usage_percent == null ? "—" : `${metrics.ram_usage_percent.toFixed(1)} %`}</b></div>
+        {modulesDetected && (
+          <div className="hardware-sensor-group">
+            <strong>Обнаруженные планки</strong>
+            <div className="hardware-sensor-list">
+              {metrics.memory_modules.map((module, index) => (
+                <div className="hardware-sensor-row" key={`${module}-${index}`}><span>{module}</span><b>SPD</b></div>
+              ))}
+            </div>
+          </div>
+        )}
         <SensorGroup
-          title="Объём обнаруженных модулей"
+          title="Объём модулей по SPD"
           readings={metrics.memory_module_capacities_bytes}
           unit="ГБ"
           digits={2}
           divisor={1024 ** 3}
         />
-        <SensorGroup title="Температуры модулей ОЗУ" readings={metrics.memory_temperatures_celsius} unit="°C" />
+        <SensorGroup title="Температуры модулей" readings={metrics.memory_temperatures_celsius} unit="°C" />
         <SensorGroup title="Тайминги памяти (SPD)" readings={metrics.memory_timings_ns} unit="нс" digits={2} />
         <div className="hardware-details-empty">
           {temperaturesDetected
-            ? "Температурные датчики модулей RAM обнаружены."
+            ? "Температурные датчики модулей обнаружены."
             : modulesDetected
-              ? "Планки RAM обнаружены, но их температурные датчики отсутствуют или недоступны через SMBus."
-              : "Модули не обнаружены через SPD/SMBus. Это не мешает Windows показывать общий объём и загрузку RAM."}
+              ? "Планки обнаружены через SPD, но датчик температуры не найден или недоступен."
+              : "SPD/SMBus не обнаружил планки. Общий объём и загрузка памяти читаются через Windows."}
         </div>
       </div>
     );
@@ -108,24 +138,30 @@ export function HardwareDetails({ kind, metrics }: Props) {
   if (kind === "GPU") {
     return (
       <div className="hardware-details">
-        <strong className="hardware-details-heading">ВИДЕОКАРТА</strong>
+        <strong className="hardware-details-heading">ВИДЕОКАРТА NVIDIA</strong>
         <div className="hardware-sensor-row"><span>Модель</span><b>{metrics.gpu_name || "Не обнаружена"}</b></div>
-        <div className="hardware-sensor-row"><span>Загрузка видеокарты</span><b>{metrics.gpu_usage_percent == null ? "—" : `${metrics.gpu_usage_percent.toFixed(1)} %`}</b></div>
-        <div className="hardware-sensor-row"><span>Температура</span><b>{metrics.gpu_temperature_celsius == null ? "—" : `${metrics.gpu_temperature_celsius.toFixed(0)} °C`}</b></div>
+        <SensorValue label="Загрузка видеокарты" value={metrics.gpu_usage_percent} unit="%" />
+        <SensorValue label="Температура" value={metrics.gpu_temperature_celsius} unit="°C" />
+        <SensorValue label="Частота графического ядра" value={metrics.gpu_graphics_clock_mhz} unit="МГц" />
+        <SensorValue label="Частота видеопамяти" value={metrics.gpu_memory_clock_mhz} unit="МГц" />
+        <SensorValue label="Потребляемая мощность" value={metrics.gpu_power_watts} unit="Вт" />
+        <SensorValue label="Лимит мощности" value={metrics.gpu_power_limit_watts} unit="Вт" />
+        <SensorValue label="Скорость вентилятора" value={metrics.gpu_fan_speed_percent} unit="%" />
+        <SensorValue label="Загрузка контроллера памяти" value={metrics.gpu_memory_utilization_percent} unit="%" />
         <div className="hardware-sensor-row">
-          <span>Выделенная видеопамять (VRAM)</span>
+          <span>Выделенная видеопамять</span>
           <b>{metrics.gpu_dedicated_memory_total_bytes > 0
             ? `${formatGB(metrics.gpu_dedicated_memory_used_bytes)} / ${formatGB(metrics.gpu_dedicated_memory_total_bytes)}`
             : "—"}</b>
         </div>
+        <SensorValue label="Загрузка видеопамяти" value={metrics.gpu_dedicated_memory_usage_percent} unit="%" />
+        <SensorValue label="Общая память GPU" value={metrics.gpu_shared_memory_used_bytes / 1024 ** 3} unit="ГБ" />
         <div className="hardware-sensor-row">
-          <span>Загрузка VRAM</span>
-          <b>{metrics.gpu_dedicated_memory_usage_percent == null ? "—" : `${metrics.gpu_dedicated_memory_usage_percent.toFixed(1)} %`}</b>
+          <span>Состояние производительности</span>
+          <b>{metrics.gpu_performance_state == null ? "—" : `P${metrics.gpu_performance_state}`}</b>
         </div>
-        <div className="hardware-sensor-row">
-          <span>Общая память видеокарты</span>
-          <b>{metrics.gpu_shared_memory_used_bytes > 0 ? formatGB(metrics.gpu_shared_memory_used_bytes) : "—"}</b>
-        </div>
+        <SensorValue label="PCIe: приём видеокарты" value={metrics.gpu_pcie_rx_bytes_per_sec == null ? null : metrics.gpu_pcie_rx_bytes_per_sec / 1024 ** 2} unit="МБ/с" />
+        <SensorValue label="PCIe: передача видеокарты" value={metrics.gpu_pcie_tx_bytes_per_sec == null ? null : metrics.gpu_pcie_tx_bytes_per_sec / 1024 ** 2} unit="МБ/с" />
       </div>
     );
   }
