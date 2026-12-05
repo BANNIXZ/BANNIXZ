@@ -615,6 +615,31 @@ try
                     $"[XEON][RAM]   {sensor.SensorType}: {sensor.Name} = {sensor.Value?.ToString() ?? "null"}");
         }
 
+        Console.Error.WriteLine($"[XEON][RAM] Process elevated: {IsProcessElevated()}");
+        try
+        {
+            var ramReportLines = computer.GetReport()
+                .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Where(line =>
+                    line.Contains("Memory Report", StringComparison.OrdinalIgnoreCase) ||
+                    line.Contains("Error while detecting memory", StringComparison.OrdinalIgnoreCase) ||
+                    line.Contains("DIMM", StringComparison.OrdinalIgnoreCase) ||
+                    line.Contains("SPD", StringComparison.OrdinalIgnoreCase) ||
+                    line.Contains("SMBus", StringComparison.OrdinalIgnoreCase))
+                .Take(40)
+                .ToArray();
+
+            foreach (var line in ramReportLines)
+                Console.Error.WriteLine($"[XEON][RAM][REPORT] {line}");
+
+            if (ramReportLines.Length == 0)
+                Console.Error.WriteLine("[XEON][RAM][REPORT] LHM did not include a Memory Report section.");
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine($"[XEON][RAM][REPORT] Could not read LHM report: {error.Message}");
+        }
+
         // Keep LibreHardwareMonitor open between CPU and storage temperature samples.
         string? request;
         while ((request = Console.ReadLine()) is not null)
