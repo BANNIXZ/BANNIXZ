@@ -766,7 +766,14 @@
 }
 
 .system-card-expand svg {
-  transition: transform .2s ease;
+  transition: transform .42s cubic-bezier(.22, 1, .36, 1);
+}
+
+.system-card-expanded-shell {
+  width: 100%;
+  min-width: 0;
+  transform-origin: top center;
+  will-change: height, opacity;
 }
 
 .system-card.is-expanded .system-card-expand svg {
@@ -883,7 +890,7 @@
 }
 
 .system-card-expand svg {
-  transition: transform .2s ease;
+  transition: transform .42s cubic-bezier(.22, 1, .36, 1);
 }
 
 .system-card.is-expanded .system-card-expand svg {
