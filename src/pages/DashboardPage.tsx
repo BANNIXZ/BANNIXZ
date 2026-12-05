@@ -205,8 +205,26 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
                 </div>
               )}
 
-              <div
-                className={`system-card-expanded-shell ${expandedCards[card.short] ? "is-open" : ""}`}
+              <motion.div
+                className="system-card-expanded-shell"
+                initial={false}
+                animate={{
+                  height: expandedCards[card.short] ? "auto" : 0,
+                  opacity: expandedCards[card.short] ? 1 : 0,
+                  marginTop: expandedCards[card.short] ? 10 : 0,
+                }}
+                transition={{
+                  height: { duration: 0.62, ease: [0.65, 0, 0.35, 1] },
+                  opacity: { duration: 0.26, ease: "easeInOut" },
+                  marginTop: { duration: 0.62, ease: [0.65, 0, 0.35, 1] },
+                }}
+                style={{
+                  display: "block",
+                  flex: "0 0 auto",
+                  minHeight: 0,
+                  overflow: "hidden",
+                  pointerEvents: expandedCards[card.short] ? "auto" : "none",
+                }}
                 aria-hidden={!expandedCards[card.short]}
               >
                 <div className="system-card-expanded-clip">
@@ -217,7 +235,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
                     />
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </div>
           );
         })}
