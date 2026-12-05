@@ -653,6 +653,7 @@ try
         var report = all.Select(hardware => new
         {
             hardware.Name,
+            Identifier = hardware.Identifier.ToString(),
             hardware.HardwareType,
             Sensors = hardware.Sensors.Select(sensor => new
             {
@@ -687,7 +688,9 @@ try
                 .ToArray(),
             windows_storage_temperature_celsius = windowsDiskTemperature,
             windows_storage_temperature_source = windowsDiskSource,
-            hardware = report
+            hardware = report,
+            // Includes MemoryGroup's own report and any SMBus/SPD detection exception.
+            computer_report = computer.GetReport()
         }, new JsonSerializerOptions { WriteIndented = true }));
         return;
     }
