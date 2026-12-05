@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronDown, Thermometer } from "lucide-react";
 import { systemCards } from "../config/modules";
 import type { SystemMetrics } from "../hooks/useSystemMetrics";
+import { HardwareDetails } from "../components/HardwareDetails";
 
 type Props = {
   metrics: SystemMetrics | null;
@@ -237,8 +238,10 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
 
               {expandedCards[card.short] && (
                 <div className="system-card-expanded">
-                  <strong>РАСШИРЕННЫЕ ДАТЧИКИ</strong>
-                  <span>Дополнительные показатели подключим на следующем этапе.</span>
+                  <HardwareDetails
+                    kind={card.short as "CPU" | "RAM" | "GPU" | "DISK" | "NET"}
+                    metrics={metrics}
+                  />
                 </div>
               )}
             </div>
