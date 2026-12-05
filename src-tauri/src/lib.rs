@@ -409,6 +409,7 @@ struct SensorReading {
 }
 
 #[derive(Clone, Serialize, Deserialize, Default)]
+#[serde(default)]
 struct HardwareTemperatures {
     cpu_temperature_celsius: Option<f64>,
     disk_temperature_celsius: Option<f64>,
