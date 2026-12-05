@@ -232,6 +232,17 @@ struct SystemMetrics {
     gpu_memory_valid: bool,
     gpu_temperature_celsius: Option<f64>,
     gpu_temperature_valid: bool,
+
+    cpu_core_temperatures_celsius: Vec<SensorReading>,
+    cpu_core_frequencies_mhz: Vec<SensorReading>,
+    cpu_thread_loads_percent: Vec<SensorReading>,
+    cpu_voltages_v: Vec<SensorReading>,
+    motherboard_temperatures_celsius: Vec<SensorReading>,
+    motherboard_fan_speeds_rpm: Vec<SensorReading>,
+    motherboard_voltages_v: Vec<SensorReading>,
+    drive_temperatures_celsius: Vec<SensorReading>,
+    drive_health: Vec<SensorReading>,
+    drive_power_on_hours: Vec<SensorReading>,
 }
 
 fn wide_string(buffer: &[u16]) -> Option<String> {
@@ -391,10 +402,26 @@ fn query_nvidia_metrics(app: &AppHandle) -> Option<NvidiaMetrics> {
     }
 }
 
-#[derive(Clone, Deserialize, Default)]
+#[derive(Clone, Serialize, Deserialize, Default)]
+struct SensorReading {
+    name: String,
+    value: f64,
+}
+
+#[derive(Clone, Serialize, Deserialize, Default)]
 struct HardwareTemperatures {
     cpu_temperature_celsius: Option<f64>,
     disk_temperature_celsius: Option<f64>,
+    cpu_core_temperatures_celsius: Vec<SensorReading>,
+    cpu_core_frequencies_mhz: Vec<SensorReading>,
+    cpu_thread_loads_percent: Vec<SensorReading>,
+    cpu_voltages_v: Vec<SensorReading>,
+    motherboard_temperatures_celsius: Vec<SensorReading>,
+    motherboard_fan_speeds_rpm: Vec<SensorReading>,
+    motherboard_voltages_v: Vec<SensorReading>,
+    drive_temperatures_celsius: Vec<SensorReading>,
+    drive_health: Vec<SensorReading>,
+    drive_power_on_hours: Vec<SensorReading>,
 }
 
 struct HardwareSensorWorker {
@@ -644,6 +671,17 @@ fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
         gpu_memory_valid,
         gpu_temperature_celsius: gpu_temp,
         gpu_temperature_valid: gpu_temp.is_some(),
+
+        cpu_core_temperatures_celsius: Vec::new(),
+        cpu_core_frequencies_mhz: Vec::new(),
+        cpu_thread_loads_percent: Vec::new(),
+        cpu_voltages_v: Vec::new(),
+        motherboard_temperatures_celsius: Vec::new(),
+        motherboard_fan_speeds_rpm: Vec::new(),
+        motherboard_voltages_v: Vec::new(),
+        drive_temperatures_celsius: Vec::new(),
+        drive_health: Vec::new(),
+        drive_power_on_hours: Vec::new(),
     })
 }
 
@@ -739,6 +777,17 @@ fn update_temperature_cache(temperatures: HardwareTemperatures) {
                     current.disk_temperature_celsius = Some(value);
                     current.disk_temperature_valid = true;
                 }
+
+                current.cpu_core_temperatures_celsius = temperatures.cpu_core_temperatures_celsius;
+                current.cpu_core_frequencies_mhz = temperatures.cpu_core_frequencies_mhz;
+                current.cpu_thread_loads_percent = temperatures.cpu_thread_loads_percent;
+                current.cpu_voltages_v = temperatures.cpu_voltages_v;
+                current.motherboard_temperatures_celsius = temperatures.motherboard_temperatures_celsius;
+                current.motherboard_fan_speeds_rpm = temperatures.motherboard_fan_speeds_rpm;
+                current.motherboard_voltages_v = temperatures.motherboard_voltages_v;
+                current.drive_temperatures_celsius = temperatures.drive_temperatures_celsius;
+                current.drive_health = temperatures.drive_health;
+                current.drive_power_on_hours = temperatures.drive_power_on_hours;
             }
         }
     }
