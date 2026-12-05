@@ -96,6 +96,10 @@ export type SystemMetrics = {
   cpu_core_frequencies_mhz: SensorReading[];
   cpu_thread_loads_percent: SensorReading[];
   cpu_voltages_v: SensorReading[];
+  cpu_power_w: SensorReading[];
+  memory_temperatures_celsius: SensorReading[];
+  memory_timings_ns: SensorReading[];
+  memory_module_capacities_bytes: SensorReading[];
   motherboard_temperatures_celsius: SensorReading[];
   motherboard_fan_speeds_rpm: SensorReading[];
   motherboard_voltages_v: SensorReading[];
