@@ -8,6 +8,7 @@ import {
   MemoryStick,
   Monitor,
   Network,
+  Server,
   Settings2,
   Sparkles,
   Terminal,
@@ -20,6 +21,12 @@ export const systemCards = [
     name: "Процессор",
     short: "CPU",
     icon: Cpu,
+    detail: "Ожидает подключения датчиков",
+  },
+  {
+    name: "Материнская плата",
+    short: "BOARD",
+    icon: Server,
     detail: "Ожидает подключения датчиков",
   },
   {
