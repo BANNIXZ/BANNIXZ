@@ -198,8 +198,6 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
 
           return (
             <motion.div
-              layout
-              transition={{ layout: { duration: 0.72, ease: [0.4, 0, 0.2, 1] } }}
               className={`system-card ${expandedCards[card.short] ? "is-expanded" : ""}`}
               role="button"
               tabIndex={0}
@@ -279,10 +277,10 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                   marginTop: expandedCards[card.short] ? 10 : 0,
                 }}
                 transition={{
-                  height: { duration: 0.72, ease: [0.4, 0, 0.2, 1] },
-                  opacity: { duration: 0.46, ease: [0.4, 0, 0.2, 1] },
-                  y: { duration: 0.58, ease: [0.4, 0, 0.2, 1] },
-                  marginTop: { duration: 0.72, ease: [0.4, 0, 0.2, 1] },
+                  height: { duration: 0.48, ease: [0.4, 0, 0.2, 1] },
+                  opacity: { duration: 0.28, ease: "easeOut" },
+                  y: { duration: 0.34, ease: [0.4, 0, 0.2, 1] },
+                  marginTop: { duration: 0.48, ease: [0.4, 0, 0.2, 1] },
                 }}
                 style={{
                   overflow: "hidden",
