@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import {
+  ChevronDown,
   ArrowRight,
   ArrowUpRight,
   Database,
@@ -24,6 +26,7 @@ function formatMBps(bytesPerSecond: number) {
 }
 
 export function DashboardPage({ onNavigate, metrics }: Props) {
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
   return (
     <>
       <section className="welcome-banner">
@@ -130,7 +133,23 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
 
           return (
             <motion.div
-              className="system-card"
+              className={`system-card ${expandedCards[card.short] ? "is-expanded" : ""}`}
+              role="button"
+              tabIndex={0}
+              aria-expanded={Boolean(expandedCards[card.short])}
+              onClick={() => setExpandedCards((current) => ({
+                ...current,
+                [card.short]: !current[card.short],
+              }))}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setExpandedCards((current) => ({
+                    ...current,
+                    [card.short]: !current[card.short],
+                  }));
+                }
+              }}
               key={card.short}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
@@ -138,7 +157,10 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
             >
               <div className="system-card-top">
                 <div className="system-icon"><Icon size={20} /></div>
-                <span className="sensor-pending">{status}</span>
+                <div className="system-card-controls">
+                  <span className="sensor-pending">{status}</span>
+                  <span className="system-card-expand" aria-hidden="true"><ChevronDown size={16} /></span>
+                </div>
               </div>
 
               <div className="system-card-name">{card.name}</div>
@@ -158,6 +180,13 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
                   <Thermometer size={14} />
                   <span>{isCpu ? "Температура CPU" : isDisk ? "Температура диска" : "Температура GPU"}</span>
                   <strong>{temperature !== null ? `${temperature.toFixed(0)}°C` : "НЕТ ДАННЫХ"}</strong>
+                </div>
+              )}
+
+              {expandedCards[card.short] && (
+                <div className="system-card-expanded">
+                  <strong>РАСШИРЕННЫЕ ДАТЧИКИ</strong>
+                  <span>Дополнительные показатели подключим на следующем этапе.</span>
                 </div>
               )}
             </motion.div>

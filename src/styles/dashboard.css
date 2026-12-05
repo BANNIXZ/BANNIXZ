@@ -700,3 +700,228 @@
     font-size: 1.65rem;
   }
 }
+
+/* XEON HUB 2.1.1 — карточки среднего размера и раскрытие датчиков */
+.system-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.system-card {
+  min-height: 0;
+  padding: 14px 16px 12px;
+}
+
+.system-card-top {
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.system-card-value {
+  margin: 5px 0 8px;
+}
+
+.system-card-bottom {
+  padding-top: 7px;
+  line-height: 1.35;
+}
+
+.system-card-temperature {
+  margin-top: 7px;
+  padding-top: 7px;
+}
+
+.system-card-controls {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.system-card-expand {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+
+.system-card-expand:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.system-card-expand:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.system-card-expand svg {
+  transition: transform .2s ease;
+}
+
+.system-card.is-expanded .system-card-expand svg {
+  transform: rotate(180deg);
+}
+
+.system-card.is-expanded {
+  grid-column: span 2;
+  min-height: 220px;
+}
+
+.system-card-expanded {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: .75rem;
+  line-height: 1.45;
+}
+
+.system-card-expanded strong {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: .62rem;
+  letter-spacing: .08em;
+}
+
+@media (max-width: 1100px) {
+  .system-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .system-card.is-expanded {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 650px) {
+  .system-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .system-card {
+    min-height: 0;
+    padding: 13px 13px 11px;
+  }
+
+  .system-card.is-expanded {
+    grid-column: span 1;
+    min-height: 0;
+  }
+}
+
+/* XEON HUB: medium sensor cards */
+.system-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.system-card {
+  min-height: 205px;
+  padding: 14px 16px 12px;
+}
+
+.system-card-top {
+  margin-bottom: 10px;
+}
+
+.system-card-value {
+  margin: 5px 0 8px;
+}
+
+.system-card-bottom {
+  flex: 0 0 auto;
+  padding-top: 7px;
+  line-height: 1.35;
+}
+
+.system-card-temperature {
+  margin-top: 7px;
+  padding-top: 7px;
+}
+
+.system-card-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.system-card-expand {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.system-card-expand:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.system-card-expand svg {
+  transition: transform .2s ease;
+}
+
+.system-card.is-expanded .system-card-expand svg {
+  transform: rotate(180deg);
+}
+
+.system-card.is-expanded {
+  grid-column: span 2;
+  min-height: 230px;
+}
+
+.system-card-expanded {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: .75rem;
+}
+
+@media (max-width: 1100px) {
+  .system-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .system-card.is-expanded {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 650px) {
+  .system-grid {
+    grid-template-columns: 1fr;
+  }
+  .system-card.is-expanded {
+    grid-column: span 1;
+  }
+}

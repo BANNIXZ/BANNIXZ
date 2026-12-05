@@ -1,4 +1,5 @@
-import { Thermometer } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown, Thermometer } from "lucide-react";
 import { systemCards } from "../config/modules";
 import type { SystemMetrics } from "../hooks/useSystemMetrics";
 
@@ -16,6 +17,7 @@ function formatMBps(bytes: number) {
 }
 
 export function MonitoringPage({ metrics, metricsError }: Props) {
+  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
   const cpuAvailable = metrics?.cpu_usage_percent != null;
   const ramAvailable = metrics?.ram_usage_percent != null;
   const diskAvailable =
@@ -168,12 +170,31 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                 : null;
 
           return (
-            <div className="system-card" key={card.short}>
+            <div className={`system-card ${expandedCards[card.short] ? "is-expanded" : ""}`}
+              role="button"
+              tabIndex={0}
+              aria-expanded={Boolean(expandedCards[card.short])}
+              onClick={() => setExpandedCards((current) => ({
+                ...current,
+                [card.short]: !current[card.short],
+              }))}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setExpandedCards((current) => ({
+                    ...current,
+                    [card.short]: !current[card.short],
+                  }));
+                }
+              }} key={card.short}>
               <div className="system-card-top">
                 <div className="system-icon">
                   <Icon size={20} />
                 </div>
-                <span className="sensor-pending">{status}</span>
+                <div className="system-card-controls">
+                  <span className="sensor-pending">{status}</span>
+                  <span className="system-card-expand" aria-hidden="true"><ChevronDown size={16} /></span>
+                </div>
               </div>
 
               <div className="system-card-name">{card.name}</div>
@@ -211,6 +232,13 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                       ? `${temperature.toFixed(0)}°C`
                       : "НЕТ ДАННЫХ"}
                   </strong>
+                </div>
+              )}
+
+              {expandedCards[card.short] && (
+                <div className="system-card-expanded">
+                  <strong>РАСШИРЕННЫЕ ДАТЧИКИ</strong>
+                  <span>Дополнительные показатели подключим на следующем этапе.</span>
                 </div>
               )}
             </div>
