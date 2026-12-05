@@ -122,14 +122,16 @@ export function HardwareDetails({ kind, metrics }: Props) {
           digits={2}
           divisor={1024 ** 3}
         />
-        <SensorGroup title="Температуры модулей" readings={metrics.memory_temperatures_celsius} unit="°C" />
+        {temperaturesDetected
+          ? <SensorGroup title="Температуры модулей" readings={metrics.memory_temperatures_celsius} unit="°C" />
+          : <div className="hardware-sensor-row"><span>Температура модулей ОЗУ</span><b>НЕТ ДОСТУПНОГО ДАТЧИКА</b></div>}
         <SensorGroup title="Тайминги памяти (SPD)" readings={metrics.memory_timings_ns} unit="нс" digits={2} />
         <div className="hardware-details-empty">
           {temperaturesDetected
             ? "Температурные датчики модулей обнаружены."
             : modulesDetected
-              ? "Планки обнаружены через SPD, но датчик температуры не найден или недоступен."
-              : "SPD/SMBus не обнаружил планки. Общий объём и загрузка памяти читаются через Windows."}
+              ? "Планки обнаружены через SPD, но встроенный датчик температуры не найден или недоступен через SMBus."
+              : "Windows показывает общий объём и загрузку ОЗУ, но SPD/SMBus пока не обнаружил отдельные планки. Без доступного термодатчика на DIMM реальную температуру модулей получить нельзя."}
         </div>
       </div>
     );
@@ -156,10 +158,18 @@ export function HardwareDetails({ kind, metrics }: Props) {
         </div>
         <SensorValue label="Загрузка видеопамяти" value={metrics.gpu_dedicated_memory_usage_percent} unit="%" />
         <SensorValue
-          label="Общая память GPU"
-          value={metrics.gpu_shared_memory_used_bytes > 0 ? metrics.gpu_shared_memory_used_bytes / 1024 ** 3 : null}
+          label="Занято общей памяти RAM видеокартой"
+          value={metrics.gpu_shared_memory_valid ? metrics.gpu_shared_memory_used_bytes / 1024 ** 3 : null}
           unit="ГБ"
         />
+        <div className="hardware-details-empty">
+          Общая память — это системная оперативная память, которую Windows выделяет видеокарте. Это не физическая видеопамять GTX 1660 Ti.
+          {!metrics.gpu_shared_memory_valid
+            ? " Счётчик GPU Adapter Memory в Windows недоступен."
+            : metrics.gpu_shared_memory_used_bytes === 0
+              ? " Сейчас видеокарта не использует общую память RAM."
+              : ""}
+        </div>
         <div className="hardware-sensor-row">
           <span>Состояние производительности</span>
           <b>{metrics.gpu_performance_state == null ? "—" : `P${metrics.gpu_performance_state}`}</b>
