@@ -55,7 +55,7 @@ export function HardwareDetails({ kind, metrics }: Props) {
         <SensorGroup title="Температуры ядер" readings={metrics.cpu_core_temperatures_celsius} unit="°C" />
         <SensorGroup title="Частоты ядер" readings={metrics.cpu_core_frequencies_mhz} unit="МГц" digits={0} />
         <SensorGroup title="Загрузка потоков" readings={metrics.cpu_thread_loads_percent} unit="%" />
-        <SensorGroup title="Напряжения ядер CPU" readings={metrics.cpu_voltages_v} unit="В" digits={3} />
+        <SensorGroup title="Напряжения ядер процессора" readings={metrics.cpu_voltages_v} unit="В" digits={3} />
         <SensorGroup title="Потребляемая мощность CPU" readings={metrics.cpu_power_w} unit="Вт" digits={2} />
         <SensorGroup title="Температуры материнской платы" readings={metrics.motherboard_temperatures_celsius} unit="°C" />
         <SensorGroup title="Скорость вентиляторов" readings={metrics.motherboard_fan_speeds_rpm} unit="об/мин" digits={0} />
@@ -92,7 +92,7 @@ export function HardwareDetails({ kind, metrics }: Props) {
           digits={2}
           divisor={1024 ** 3}
         />
-        <SensorGroup title="Температуры модулей RAM" readings={metrics.memory_temperatures_celsius} unit="°C" />
+        <SensorGroup title="Температуры модулей ОЗУ" readings={metrics.memory_temperatures_celsius} unit="°C" />
         <SensorGroup title="Тайминги памяти (SPD)" readings={metrics.memory_timings_ns} unit="нс" digits={2} />
         <div className="hardware-details-empty">
           {temperaturesDetected
@@ -110,7 +110,7 @@ export function HardwareDetails({ kind, metrics }: Props) {
       <div className="hardware-details">
         <strong className="hardware-details-heading">ВИДЕОКАРТА</strong>
         <div className="hardware-sensor-row"><span>Модель</span><b>{metrics.gpu_name || "Не обнаружена"}</b></div>
-        <div className="hardware-sensor-row"><span>Загрузка GPU</span><b>{metrics.gpu_usage_percent == null ? "—" : `${metrics.gpu_usage_percent.toFixed(1)} %`}</b></div>
+        <div className="hardware-sensor-row"><span>Загрузка видеокарты</span><b>{metrics.gpu_usage_percent == null ? "—" : `${metrics.gpu_usage_percent.toFixed(1)} %`}</b></div>
         <div className="hardware-sensor-row"><span>Температура</span><b>{metrics.gpu_temperature_celsius == null ? "—" : `${metrics.gpu_temperature_celsius.toFixed(0)} °C`}</b></div>
         <div className="hardware-sensor-row">
           <span>Выделенная видеопамять (VRAM)</span>
@@ -123,7 +123,7 @@ export function HardwareDetails({ kind, metrics }: Props) {
           <b>{metrics.gpu_dedicated_memory_usage_percent == null ? "—" : `${metrics.gpu_dedicated_memory_usage_percent.toFixed(1)} %`}</b>
         </div>
         <div className="hardware-sensor-row">
-          <span>Общая память GPU</span>
+          <span>Общая память видеокарты</span>
           <b>{metrics.gpu_shared_memory_used_bytes > 0 ? formatGB(metrics.gpu_shared_memory_used_bytes) : "—"}</b>
         </div>
       </div>
