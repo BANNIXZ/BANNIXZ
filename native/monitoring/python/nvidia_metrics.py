@@ -81,6 +81,44 @@ def load_nvml():
         ]
         library.nvmlDeviceGetTemperature.restype = ctypes.c_int
 
+        library.nvmlDeviceGetClockInfo.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_uint,
+            ctypes.POINTER(ctypes.c_uint),
+        ]
+        library.nvmlDeviceGetClockInfo.restype = ctypes.c_int
+
+        library.nvmlDeviceGetPowerUsage.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(ctypes.c_uint),
+        ]
+        library.nvmlDeviceGetPowerUsage.restype = ctypes.c_int
+
+        library.nvmlDeviceGetPowerManagementLimit.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(ctypes.c_uint),
+        ]
+        library.nvmlDeviceGetPowerManagementLimit.restype = ctypes.c_int
+
+        library.nvmlDeviceGetFanSpeed.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(ctypes.c_uint),
+        ]
+        library.nvmlDeviceGetFanSpeed.restype = ctypes.c_int
+
+        library.nvmlDeviceGetPcieThroughput.argtypes = [
+            ctypes.c_void_p,
+            ctypes.c_uint,
+            ctypes.POINTER(ctypes.c_uint),
+        ]
+        library.nvmlDeviceGetPcieThroughput.restype = ctypes.c_int
+
+        library.nvmlDeviceGetPerformanceState.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(ctypes.c_uint),
+        ]
+        library.nvmlDeviceGetPerformanceState.restype = ctypes.c_int
+
         if library.nvmlInit_v2() != 0:
             return None
 
@@ -118,12 +156,44 @@ def read_nvml_metrics():
         handle, 0, ctypes.byref(temperature)
     ) == 0
 
+    def read_uint(function_name, *arguments):
+        function = getattr(library, function_name, None)
+        if function is None:
+            return None
+        value = ctypes.c_uint()
+        try:
+            status = function(handle, *arguments, ctypes.byref(value))
+        except (OSError, TypeError):
+            return None
+        return value.value if status == 0 else None
+
+    # NVML clock types: graphics=0, memory=2.
+    graphics_clock = read_uint("nvmlDeviceGetClockInfo", 0)
+    memory_clock = read_uint("nvmlDeviceGetClockInfo", 2)
+    power_mw = read_uint("nvmlDeviceGetPowerUsage")
+    power_limit_mw = read_uint("nvmlDeviceGetPowerManagementLimit")
+    fan_speed = read_uint("nvmlDeviceGetFanSpeed")
+    performance_state = read_uint("nvmlDeviceGetPerformanceState")
+
+    # NVML PCIe counters: TX=0, RX=1. The API reports KB/s.
+    pcie_tx_kib = read_uint("nvmlDeviceGetPcieThroughput", 0)
+    pcie_rx_kib = read_uint("nvmlDeviceGetPcieThroughput", 1)
+
     return {
         "name": name_buffer.value.decode("utf-8", errors="replace"),
         "usage_percent": utilization.gpu if utilization_valid else None,
+        "memory_utilization_percent": utilization.memory if utilization_valid else None,
         "memory_total_bytes": memory.total if memory_valid else None,
         "memory_used_bytes": memory.used if memory_valid else None,
         "temperature_celsius": temperature.value if temperature_valid else None,
+        "graphics_clock_mhz": graphics_clock,
+        "memory_clock_mhz": memory_clock,
+        "power_watts": power_mw / 1000.0 if power_mw is not None else None,
+        "power_limit_watts": power_limit_mw / 1000.0 if power_limit_mw is not None else None,
+        "fan_speed_percent": fan_speed,
+        "pcie_rx_bytes_per_sec": pcie_rx_kib * 1024.0 if pcie_rx_kib is not None else None,
+        "pcie_tx_bytes_per_sec": pcie_tx_kib * 1024.0 if pcie_tx_kib is not None else None,
+        "performance_state": performance_state,
     }
 
 
