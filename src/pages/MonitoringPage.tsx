@@ -197,7 +197,9 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                   : null;
 
           return (
-            <div
+            <motion.div
+              layout
+              transition={{ layout: { duration: 0.52, ease: [0.22, 1, 0.36, 1] } }}
               className={`system-card ${expandedCards[card.short] ? "is-expanded" : ""}`}
               role="button"
               tabIndex={0}
@@ -274,11 +276,12 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                   height: expandedCards[card.short] ? "auto" : 0,
                   opacity: expandedCards[card.short] ? 1 : 0,
                   y: expandedCards[card.short] ? 0 : -5,
+                  marginTop: expandedCards[card.short] ? 10 : 0,
                 }}
                 transition={{
-                  height: { duration: 0.38, ease: [0.22, 1, 0.36, 1] },
-                  opacity: { duration: 0.22, ease: "easeOut" },
-                  y: { duration: 0.28, ease: [0.22, 1, 0.36, 1] },
+                  height: { duration: 0.52, ease: [0.22, 1, 0.36, 1] },
+                  opacity: { duration: 0.30, ease: "easeOut" },
+                  y: { duration: 0.40, ease: [0.22, 1, 0.36, 1] },
                 }}
                 style={{
                   overflow: "hidden",
@@ -295,7 +298,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                   </div>
                 </div>
               </motion.div>
-            </div>
+            </motion.div>
           );
         })}
       </div>
