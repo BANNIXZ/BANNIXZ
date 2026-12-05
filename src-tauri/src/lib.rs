@@ -469,6 +469,7 @@ impl Drop for HardwareSensorWorker {
 }
 
 static HARDWARE_SENSOR_WORKER: OnceLock<Mutex<Option<HardwareSensorWorker>>> = OnceLock::new();
+static HARDWARE_SENSOR_RETRY_AFTER: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
 static TEMPERATURE_VALUES_LOGGED: AtomicBool = AtomicBool::new(false);
 static TEMPERATURE_EMPTY_LOGGED: AtomicBool = AtomicBool::new(false);
 
@@ -524,6 +525,13 @@ fn start_hardware_sensor_worker(app: &AppHandle) -> Option<HardwareSensorWorker>
 }
 
 fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> {
+    let retry_lock = HARDWARE_SENSOR_RETRY_AFTER.get_or_init(|| Mutex::new(None));
+    let mut retry_guard = retry_lock.lock().ok()?;
+
+    if retry_guard.is_some_and(|retry_after| Instant::now() < retry_after) {
+        return None;
+    }
+
     let worker_lock = HARDWARE_SENSOR_WORKER.get_or_init(|| Mutex::new(None));
     let mut guard = worker_lock.lock().ok()?;
 
@@ -534,6 +542,11 @@ fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> 
 
     if worker_exited {
         *guard = start_hardware_sensor_worker(app);
+        if guard.is_none() {
+            *retry_guard = Some(Instant::now() + Duration::from_secs(3));
+            eprintln!("[XEON] Hardware sensor helper could not be started; retrying in 3 seconds.");
+            return None;
+        }
     }
 
     let result = {
@@ -556,6 +569,7 @@ fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> 
 
     match result {
         Ok(temperatures) => {
+            *retry_guard = None;
             let has_values = temperatures.cpu_temperature_celsius.is_some() ||
                 temperatures.disk_temperature_celsius.is_some();
 
@@ -575,8 +589,13 @@ fn query_hardware_temperatures(app: &AppHandle) -> Option<HardwareTemperatures> 
             Some(temperatures)
         }
         Err(error) => {
-            eprintln!("[XEON] Persistent hardware sensor helper failed: {error}");
+            let exit_status = guard.as_mut()
+                .and_then(|worker| worker.child.try_wait().ok().flatten());
+            eprintln!(
+                "[XEON] Persistent hardware sensor helper failed: {error}; process exit status: {exit_status:?}. Retrying in 3 seconds."
+            );
             *guard = None;
+            *retry_guard = Some(Instant::now() + Duration::from_secs(3));
             None
         }
     }
