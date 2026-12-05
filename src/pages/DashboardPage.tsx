@@ -85,7 +85,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
             value = `${metrics.disk_usage_percent.toFixed(1)}%`;
             detail = `Свободно ${formatGB(metrics.disk_free_bytes)} ГБ`;
             if (metrics.disk_read_bytes_per_sec != null && metrics.disk_write_bytes_per_sec != null) {
-              detail += ` · Чт ${formatMBps(metrics.disk_read_bytes_per_sec)} / Зап ${formatMBps(metrics.disk_write_bytes_per_sec)} MB/s`;
+              detail += ` · Чт ${formatMBps(metrics.disk_read_bytes_per_sec)} / Зап ${formatMBps(metrics.disk_write_bytes_per_sec)} МБ/с`;
             }
             status = "АКТИВЕН";
           } else if (isDisk && metrics) {
@@ -113,8 +113,8 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
               metrics.network_download_bytes_per_sec != null &&
               metrics.network_upload_bytes_per_sec != null) {
             value = formatMBps(metrics.network_download_bytes_per_sec);
-            unit = "MB/s";
-            detail = `↓ ${formatMBps(metrics.network_download_bytes_per_sec)} / ↑ ${formatMBps(metrics.network_upload_bytes_per_sec)} MB/s`;
+            unit = "МБ/с";
+            detail = `↓ ${formatMBps(metrics.network_download_bytes_per_sec)} / ↑ ${formatMBps(metrics.network_upload_bytes_per_sec)} МБ/с`;
             status = "АКТИВЕН";
           } else if (isNetwork && metrics?.network_valid) {
             detail = "Ожидание замера скорости";
@@ -124,13 +124,20 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
             detail = "Адаптер не обнаружен";
           }
 
+          const ramTemperature =
+            metrics?.memory_temperatures_celsius.length
+              ? Math.max(...metrics.memory_temperatures_celsius.map((sensor) => sensor.value))
+              : null;
+
           const temperature = isCpu
             ? metrics?.cpu_temperature_celsius ?? null
-            : isDisk
-              ? metrics?.disk_temperature_celsius ?? null
-              : isGpu
-                ? metrics?.gpu_temperature_celsius ?? null
-                : null;
+            : isRam
+              ? ramTemperature
+              : isDisk
+                ? metrics?.disk_temperature_celsius ?? null
+                : isGpu
+                  ? metrics?.gpu_temperature_celsius ?? null
+                  : null;
 
           return (
             <motion.div
@@ -173,13 +180,13 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
                 <span>{detail}</span>
               </div>
 
-              {(isCpu || isDisk || isGpu) && (
+              {(isCpu || isRam || isDisk || isGpu) && (
                 <div
                   className={`system-card-temperature ${temperature !== null ? "is-available" : "is-unavailable"}`}
-                  aria-label={isCpu ? "Температура процессора" : isDisk ? "Температура диска" : "Температура видеокарты"}
+                  aria-label={isCpu ? "Температура процессора" : isRam ? "Температура оперативной памяти" : isDisk ? "Температура диска" : "Температура видеокарты"}
                 >
                   <Thermometer size={14} />
-                  <span>{isCpu ? "Температура CPU" : isDisk ? "Температура диска" : "Температура GPU"}</span>
+                  <span>{isCpu ? "Температура CPU" : isRam ? "Температура RAM" : isDisk ? "Температура диска" : "Температура GPU"}</span>
                   <strong>{temperature !== null ? `${temperature.toFixed(0)}°C` : "НЕТ ДАННЫХ"}</strong>
                 </div>
               )}
