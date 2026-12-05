@@ -155,7 +155,11 @@ export function HardwareDetails({ kind, metrics }: Props) {
             : "—"}</b>
         </div>
         <SensorValue label="Загрузка видеопамяти" value={metrics.gpu_dedicated_memory_usage_percent} unit="%" />
-        <SensorValue label="Общая память GPU" value={metrics.gpu_shared_memory_used_bytes / 1024 ** 3} unit="ГБ" />
+        <SensorValue
+          label="Общая память GPU"
+          value={metrics.gpu_shared_memory_used_bytes > 0 ? metrics.gpu_shared_memory_used_bytes / 1024 ** 3 : null}
+          unit="ГБ"
+        />
         <div className="hardware-sensor-row">
           <span>Состояние производительности</span>
           <b>{metrics.gpu_performance_state == null ? "—" : `P${metrics.gpu_performance_state}`}</b>
