@@ -237,6 +237,10 @@ struct SystemMetrics {
     cpu_core_frequencies_mhz: Vec<SensorReading>,
     cpu_thread_loads_percent: Vec<SensorReading>,
     cpu_voltages_v: Vec<SensorReading>,
+    cpu_power_w: Vec<SensorReading>,
+    memory_temperatures_celsius: Vec<SensorReading>,
+    memory_timings_ns: Vec<SensorReading>,
+    memory_module_capacities_bytes: Vec<SensorReading>,
     motherboard_temperatures_celsius: Vec<SensorReading>,
     motherboard_fan_speeds_rpm: Vec<SensorReading>,
     motherboard_voltages_v: Vec<SensorReading>,
@@ -417,6 +421,10 @@ struct HardwareTemperatures {
     cpu_core_frequencies_mhz: Vec<SensorReading>,
     cpu_thread_loads_percent: Vec<SensorReading>,
     cpu_voltages_v: Vec<SensorReading>,
+    cpu_power_w: Vec<SensorReading>,
+    memory_temperatures_celsius: Vec<SensorReading>,
+    memory_timings_ns: Vec<SensorReading>,
+    memory_module_capacities_bytes: Vec<SensorReading>,
     motherboard_temperatures_celsius: Vec<SensorReading>,
     motherboard_fan_speeds_rpm: Vec<SensorReading>,
     motherboard_voltages_v: Vec<SensorReading>,
@@ -677,6 +685,10 @@ fn collect_system_metrics(app: &AppHandle) -> Result<SystemMetrics, String> {
         cpu_core_frequencies_mhz: Vec::new(),
         cpu_thread_loads_percent: Vec::new(),
         cpu_voltages_v: Vec::new(),
+        cpu_power_w: Vec::new(),
+        memory_temperatures_celsius: Vec::new(),
+        memory_timings_ns: Vec::new(),
+        memory_module_capacities_bytes: Vec::new(),
         motherboard_temperatures_celsius: Vec::new(),
         motherboard_fan_speeds_rpm: Vec::new(),
         motherboard_voltages_v: Vec::new(),
@@ -783,6 +795,10 @@ fn update_temperature_cache(temperatures: HardwareTemperatures) {
                 current.cpu_core_frequencies_mhz = temperatures.cpu_core_frequencies_mhz;
                 current.cpu_thread_loads_percent = temperatures.cpu_thread_loads_percent;
                 current.cpu_voltages_v = temperatures.cpu_voltages_v;
+                current.cpu_power_w = temperatures.cpu_power_w;
+                current.memory_temperatures_celsius = temperatures.memory_temperatures_celsius;
+                current.memory_timings_ns = temperatures.memory_timings_ns;
+                current.memory_module_capacities_bytes = temperatures.memory_module_capacities_bytes;
                 current.motherboard_temperatures_celsius = temperatures.motherboard_temperatures_celsius;
                 current.motherboard_fan_speeds_rpm = temperatures.motherboard_fan_speeds_rpm;
                 current.motherboard_voltages_v = temperatures.motherboard_voltages_v;
