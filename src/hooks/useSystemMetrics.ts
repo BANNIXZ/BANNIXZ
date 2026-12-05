@@ -15,6 +15,11 @@ export const metricsRefreshIntervals: Record<MetricsRefreshMode, number> = {
   maximum: 500,
 };
 
+export type SensorReading = {
+  name: string;
+  value: number;
+};
+
 export type SystemMetrics = {
   // ========================================
   // CPU
@@ -86,6 +91,17 @@ export type SystemMetrics = {
 
   gpu_temperature_celsius: number | null;
   gpu_temperature_valid: boolean;
+
+  cpu_core_temperatures_celsius: SensorReading[];
+  cpu_core_frequencies_mhz: SensorReading[];
+  cpu_thread_loads_percent: SensorReading[];
+  cpu_voltages_v: SensorReading[];
+  motherboard_temperatures_celsius: SensorReading[];
+  motherboard_fan_speeds_rpm: SensorReading[];
+  motherboard_voltages_v: SensorReading[];
+  drive_temperatures_celsius: SensorReading[];
+  drive_health: SensorReading[];
+  drive_power_on_hours: SensorReading[];
 };
 
 type MetricsState = {
