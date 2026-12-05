@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { ChevronDown, Thermometer } from "lucide-react";
 import { systemCards } from "../config/modules";
 import type { SystemMetrics } from "../hooks/useSystemMetrics";
@@ -197,9 +196,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                   : null;
 
           return (
-            <motion.div
-              layout
-              transition={{ layout: { duration: 0.52, ease: [0.22, 1, 0.36, 1] } }}
+            <div
               className={`system-card ${expandedCards[card.short] ? "is-expanded" : ""}`}
               role="button"
               tabIndex={0}
@@ -269,38 +266,20 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                 </div>
               )}
 
-              <AnimatePresence initial={false}>
-                {expandedCards[card.short] && (
-                  <motion.div
-                    className="system-card-expanded-shell"
-                    key={`expanded-${card.short}`}
-                    initial={{ height: 0, opacity: 0, y: -10, filter: "blur(4px)" }}
-                    animate={{ height: "auto", opacity: 1, y: 0, filter: "blur(0px)" }}
-                    exit={{ height: 0, opacity: 0, y: -8, filter: "blur(3px)" }}
-                    transition={{
-                      height: { duration: 0.52, ease: [0.22, 1, 0.36, 1] },
-                      opacity: { duration: 0.32, ease: "easeOut" },
-                      y: { duration: 0.42, ease: [0.22, 1, 0.36, 1] },
-                      filter: { duration: 0.3 },
-                    }}
-                    style={{ overflow: "hidden" }}
-                  >
-                    <motion.div
-                      initial={{ opacity: 0, y: -7 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: 0.28, delay: 0.06, ease: "easeOut" }}
-                    >
-                      <div className="system-card-expanded">
-                        <HardwareDetails
-                          kind={card.short as "CPU" | "RAM" | "GPU" | "DISK" | "NET" | "BOARD"}
-                          metrics={metrics}
-                        />
-                      </div>
-                    </motion.div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </motion.div>
+              <div
+                className={`system-card-expanded-shell ${expandedCards[card.short] ? "is-open" : ""}`}
+                aria-hidden={!expandedCards[card.short]}
+              >
+                <div className="system-card-expanded-clip">
+                  <div className="system-card-expanded">
+                    <HardwareDetails
+                      kind={card.short as "CPU" | "RAM" | "GPU" | "DISK" | "NET" | "BOARD"}
+                      metrics={metrics}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
           );
         })}
       </div>
