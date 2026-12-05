@@ -357,8 +357,9 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
 
     // SuperIO-контроллер Nuvoton публикует датчики платы отдельным Hardware-узлом.
     var boardSensors = all
-        .Where(h => h.HardwareType != HardwareType.Cpu
-            && h.HardwareType != HardwareType.Storage)
+        .Where(h => h.HardwareType == HardwareType.Motherboard
+            || h.HardwareType == HardwareType.SuperIO
+            || h.HardwareType == HardwareType.EmbeddedController)
         .SelectMany(h => h.Sensors.Select(sensor => new
         {
             HardwareName = h.Name,
