@@ -78,6 +78,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
         {systemCards.map((card) => {
           const Icon = card.icon;
           const isCpu = card.short === "CPU";
+          const isBoard = card.short === "BOARD";
           const isRam = card.short === "RAM";
           const isDisk = card.short === "DISK";
           const isGpu = card.short === "GPU";
@@ -102,6 +103,21 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
               `Используется ${formatGB(metrics!.ram_used_bytes)} ГБ из ` +
               `${formatGB(metrics!.ram_total_bytes)} ГБ`;
             status = "АКТИВЕН";
+          }
+
+          if (isBoard && metrics) {
+            const temperatures = metrics.motherboard_temperatures_celsius;
+            const fans = metrics.motherboard_fan_speeds_rpm;
+            const voltages = metrics.motherboard_voltages_v;
+            const maximumTemperature = temperatures.length
+              ? Math.max(...temperatures.map((sensor) => sensor.value))
+              : null;
+            const sensorsCount = temperatures.length + fans.length + voltages.length;
+            value = maximumTemperature === null
+              ? `${sensorsCount}`
+              : `${maximumTemperature.toFixed(1)}°C`;
+            detail = `${temperatures.length} температур · ${fans.length} вентиляторов · ${voltages.length} напряжений`;
+            status = sensorsCount > 0 ? "АКТИВЕН" : "НЕТ ДАННЫХ";
           }
 
           if (isDisk && diskAvailable) {
@@ -250,7 +266,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
               {expandedCards[card.short] && (
                 <div className="system-card-expanded">
                   <HardwareDetails
-                    kind={card.short as "CPU" | "RAM" | "GPU" | "DISK" | "NET"}
+                    kind={card.short as "CPU" | "RAM" | "GPU" | "DISK" | "NET" | "BOARD"}
                     metrics={metrics}
                   />
                 </div>
