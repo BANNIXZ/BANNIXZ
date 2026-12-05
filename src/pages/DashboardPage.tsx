@@ -158,7 +158,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
 
           return (
             <motion.div
-              layout
+              layout="position"
               transition={{ layout: { duration: 0.52, ease: [0.22, 1, 0.36, 1] } }}
               className={`system-card ${expandedCards[card.short] ? "is-expanded" : ""}`}
               role="button"
