@@ -62,6 +62,9 @@ export function useAppearance() {
   const [showStartupScreen, setShowStartupScreen] = useState(() =>
     readBooleanPreference("xeon-show-startup-screen", true)
   );
+  const [rememberLastPage, setRememberLastPage] = useState(() =>
+    readBooleanPreference("xeon-remember-last-page", false)
+  );
 
   useEffect(() => {
     const root = document.documentElement;
@@ -103,6 +106,7 @@ export function useAppearance() {
       localStorage.setItem("xeon-motion-style", motionStyle);
       localStorage.setItem("xeon-ambient-effects", String(ambientEffects));
       localStorage.setItem("xeon-show-startup-screen", String(showStartupScreen));
+      localStorage.setItem("xeon-remember-last-page", String(rememberLastPage));
     } catch {
       // Игнорируем недоступность localStorage.
     }
@@ -116,6 +120,7 @@ export function useAppearance() {
     motionStyle,
     ambientEffects,
     showStartupScreen,
+    rememberLastPage,
   ]);
 
   return {
@@ -137,5 +142,7 @@ export function useAppearance() {
     setAmbientEffects,
     showStartupScreen,
     setShowStartupScreen,
+    rememberLastPage,
+    setRememberLastPage,
   };
 }

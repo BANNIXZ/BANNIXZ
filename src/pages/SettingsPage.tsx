@@ -46,6 +46,8 @@ type Props = {
   setAmbientEffects: (value: boolean) => void;
   showStartupScreen: boolean;
   setShowStartupScreen: (value: boolean) => void;
+  rememberLastPage: boolean;
+  setRememberLastPage: (value: boolean) => void;
   sidebarCompact: boolean;
   setSidebarCompact: (value: boolean) => void;
 };
@@ -190,6 +192,8 @@ function SettingsPageComponent(props: Props) {
     setAmbientEffects,
     showStartupScreen,
     setShowStartupScreen,
+    rememberLastPage,
+    setRememberLastPage,
     sidebarCompact,
     setSidebarCompact,
   } = props;
@@ -220,6 +224,7 @@ function SettingsPageComponent(props: Props) {
     setMotionStyle("fluid");
     setAmbientEffects(true);
     setShowStartupScreen(true);
+    setRememberLastPage(false);
     setSidebarCompact(false);
   };
 
@@ -544,6 +549,14 @@ function SettingsPageComponent(props: Props) {
             <Rocket size={18} />
           </PreferenceSwitch>
           <PreferenceSwitch
+            title="Запоминать последний раздел"
+            description="При следующем запуске открывать страницу, на которой ты закончил работу"
+            checked={rememberLastPage}
+            onChange={setRememberLastPage}
+          >
+            <Monitor size={18} />
+          </PreferenceSwitch>
+          <PreferenceSwitch
             title="Компактная боковая панель"
             description="Сворачивать меню до иконок и запоминать выбранное состояние"
             checked={sidebarCompact}
@@ -634,6 +647,13 @@ function SettingsPageComponent(props: Props) {
             <span>Нажми Escape, чтобы закрыть поиск или панель уведомлений</span>
           </div>
           <kbd>ESC</kbd>
+        </div>
+        <div className="settings-card">
+          <div>
+            <strong>Открыть настройки</strong>
+            <span>Быстрый переход к параметрам приложения из любого раздела</span>
+          </div>
+          <kbd>CTRL ,</kbd>
         </div>
         <div className="settings-card">
           <div>

@@ -49,6 +49,8 @@ type Props = {
     setAmbientEffects: (value: boolean) => void;
     showStartupScreen: boolean;
     setShowStartupScreen: (value: boolean) => void;
+    rememberLastPage: boolean;
+    setRememberLastPage: (value: boolean) => void;
     sidebarCompact: boolean;
     setSidebarCompact: (value: boolean) => void;
   };

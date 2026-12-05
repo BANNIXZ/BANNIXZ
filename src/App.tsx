@@ -38,7 +38,17 @@ function readPerformanceMode(): PerformanceMode {
 }
 
 function App() {
-  const [activePage, setActivePage] = useState<PageId>("dashboard");
+  const [activePage, setActivePage] = useState<PageId>(() => {
+    try {
+      const rememberLastPage = localStorage.getItem("xeon-remember-last-page") === "true";
+      const savedPage = localStorage.getItem("xeon-last-page");
+      return rememberLastPage && savedPage && Object.prototype.hasOwnProperty.call(pageInfo, savedPage)
+        ? savedPage as PageId
+        : "dashboard";
+    } catch {
+      return "dashboard";
+    }
+  });
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -103,6 +113,18 @@ function App() {
 
   useEffect(() => {
     try {
+      if (appearance.rememberLastPage) {
+        localStorage.setItem("xeon-last-page", activePage);
+      } else {
+        localStorage.removeItem("xeon-last-page");
+      }
+    } catch {
+      // Продолжаем работу, даже если локальное хранилище недоступно.
+    }
+  }, [activePage, appearance.rememberLastPage]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem("xeon-sidebar-compact", String(sidebarCompact));
     } catch {
       // Продолжаем работу, даже если локальное хранилище недоступно.
@@ -142,6 +164,17 @@ function App() {
       if (event.key === "Escape") {
         setSearchOpen(false);
         setNotificationsOpen(false);
+      }
+
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        event.key === ","
+      ) {
+        event.preventDefault();
+        setActivePage("settings");
+        setSearchOpen(false);
+        setNotificationsOpen(false);
+        setSearchQuery("");
       }
 
       if (

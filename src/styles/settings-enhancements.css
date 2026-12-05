@@ -741,3 +741,68 @@
     flex-direction: column;
   }
 }
+
+
+/* Compact density applies across the workspace, not only inside Settings. */
+:root[data-density="compact"] .system-grid { gap: 11px !important; }
+:root[data-density="compact"] .system-card { padding: 11px 13px 10px !important; }
+:root[data-density="compact"] .system-card-top { margin-bottom: 7px !important; }
+:root[data-density="compact"] .module-grid { gap: 10px; }
+:root[data-density="compact"] .module-card { min-height: 92px; padding: 13px; }
+:root[data-density="compact"] .nav-item { min-height: 39px; }
+:root[data-density="compact"] .section-heading { margin-top: 28px; margin-bottom: 13px; }
+
+:root[data-motion-style="precise"] .nav-item,
+:root[data-motion-style="precise"] .system-card,
+:root[data-motion-style="precise"] .module-card,
+:root[data-motion-style="precise"] .theme-option,
+:root[data-motion-style="precise"] .accent-option,
+:root[data-motion-style="precise"] .performance-profile-card,
+:root[data-motion-style="precise"] .metrics-profile-card {
+  transition-duration: 160ms !important;
+}
+
+:root[data-motion-style="reduced"] .nav-item,
+:root[data-motion-style="reduced"] .system-card,
+:root[data-motion-style="reduced"] .module-card,
+:root[data-motion-style="reduced"] .theme-option,
+:root[data-motion-style="reduced"] .accent-option,
+:root[data-motion-style="reduced"] .performance-profile-card,
+:root[data-motion-style="reduced"] .metrics-profile-card {
+  transition-duration: .01ms !important;
+}
+
+:root[data-effects="off"] .accent-option.selected > span,
+:root[data-effects="off"] .system-card:hover::after {
+  animation: none !important;
+  filter: none !important;
+}
+
+:root[data-effects="off"] .system-card:hover::after {
+  opacity: 0 !important;
+}
+
+
+/* Keep the quick-jump bar below the sticky application topbar. */
+.settings-quick-nav { top: calc(var(--topbar-height) + 8px); }
+.settings-section[id] { scroll-margin-top: calc(var(--topbar-height) + 18px); }
+
+:root[data-motion-style="reduced"] .brand-mark::before,
+:root[data-motion-style="reduced"] .brand-mark::after,
+:root[data-motion-style="reduced"] .brand-mark > span,
+:root[data-motion-style="reduced"] .nav-indicator,
+:root[data-motion-style="reduced"] .banner-rainbow,
+:root[data-motion-style="reduced"] .settings-motion-preview,
+:root[data-motion-style="reduced"][data-accent-mode="rainbow"] .brand-name strong span,
+:root[data-motion-style="reduced"][data-accent-mode="rainbow"] .page-heading h1 span,
+:root[data-motion-style="reduced"][data-accent-mode="rainbow"] .banner-content h2 span,
+:root[data-motion-style="reduced"][data-accent-mode="rainbow"] .eyebrow,
+:root[data-motion-style="reduced"][data-accent-mode="rainbow"] .section-kicker,
+:root[data-motion-style="reduced"][data-accent-mode="rainbow"] .module-copy small,
+:root[data-motion-style="reduced"][data-accent-mode="rainbow"] .footer-brand {
+  animation: none !important;
+}
+
+:root[data-motion-style="reduced"] .brand-mark::after { display: none; }
+:root[data-motion-style="reduced"] .brand-mark > span { text-shadow: none; }
+:root[data-motion-style="reduced"] .nav-indicator { box-shadow: none; }
