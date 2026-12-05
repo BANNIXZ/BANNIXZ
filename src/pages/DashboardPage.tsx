@@ -98,7 +98,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
             const gpuName = (metrics.gpu_name || "Видеокарта").replace(/^NVIDIA\\s+/i, "");
             detail = gpuName;
             if (metrics.gpu_memory_valid && metrics.gpu_dedicated_memory_total_bytes > 0) {
-              detail += ` · VRAM ${formatGB(metrics.gpu_dedicated_memory_used_bytes)} / ${formatGB(metrics.gpu_dedicated_memory_total_bytes)} ГБ`;
+              detail += ` · Видеопамять ${formatGB(metrics.gpu_dedicated_memory_used_bytes)} / ${formatGB(metrics.gpu_dedicated_memory_total_bytes)} ГБ`;
             }
             status = "АКТИВЕН";
           } else if (isGpu && metrics?.gpu_valid) {
@@ -186,7 +186,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
                   aria-label={isCpu ? "Температура процессора" : isRam ? "Температура оперативной памяти" : isDisk ? "Температура диска" : "Температура видеокарты"}
                 >
                   <Thermometer size={14} />
-                  <span>{isCpu ? "Температура CPU" : isRam ? "Температура RAM" : isDisk ? "Температура диска" : "Температура GPU"}</span>
+                  <span>{isCpu ? "Температура процессора" : isRam ? "Температура ОЗУ" : isDisk ? "Температура диска" : "Температура видеокарты"}</span>
                   <strong>{temperature !== null ? `${temperature.toFixed(0)}°C` : "НЕТ ДАННЫХ"}</strong>
                 </div>
               )}
