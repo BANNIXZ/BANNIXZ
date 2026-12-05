@@ -1127,3 +1127,25 @@
   overflow: visible;
   flex: 0 0 auto;
 }
+
+
+/* Keep the closed cards visually even while expanded cards grow their grid row. */
+.system-grid {
+  grid-auto-rows: max-content;
+  align-items: start;
+}
+
+.system-card {
+  align-self: start;
+  min-height: 205px;
+}
+
+.system-card-bottom > span:not(.pending-dot) {
+  display: -webkit-box;
+  min-width: 0;
+  flex: 1 1 0%;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
