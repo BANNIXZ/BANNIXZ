@@ -85,6 +85,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
           const isNetwork = card.short === "NET";
 
           let value = "—";
+          let valueUnit = card.short;
           let detail = card.detail;
           let status = "ОЖИДАНИЕ";
 
@@ -115,7 +116,8 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
             const sensorsCount = temperatures.length + fans.length + voltages.length;
             value = maximumTemperature === null
               ? `${sensorsCount}`
-              : `${maximumTemperature.toFixed(1)}°C`;
+              : maximumTemperature.toFixed(1);
+            valueUnit = maximumTemperature === null ? "ДАТЧИКОВ" : "°C";
             detail = `${temperatures.length} температур · ${fans.length} вентиляторов · ${voltages.length} напряжений`;
             status = sensorsCount > 0 ? "АКТИВЕН" : "НЕТ ДАННЫХ";
           }
@@ -224,7 +226,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
               <div className="system-card-name">{card.name}</div>
 
               <div className="system-card-value">
-                {value} <small>{card.short}</small>
+                {value} <small>{valueUnit}</small>
               </div>
 
               <div className="system-card-bottom">
