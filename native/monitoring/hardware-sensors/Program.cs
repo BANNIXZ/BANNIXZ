@@ -290,7 +290,19 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         .Where(h => h.HardwareType == HardwareType.Memory)
         .ToArray();
 
-    var memorySensors = memoryHardware
+    // Total Memory и Virtual Memory — системные узлы. Для SPD берём только
+    // реальные DIMM-устройства, которые MemoryGroup добавляет после опроса SMBus.
+    var dimmHardware = memoryHardware
+        .Where(h => h.Identifier.ToString().Contains("dimm", StringComparison.OrdinalIgnoreCase))
+        .ToArray();
+
+    var memoryModules = dimmHardware
+        .Select(h => h.Name)
+        .Where(name => !string.IsNullOrWhiteSpace(name))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    var memorySensors = dimmHardware
         .SelectMany(h => h.Sensors.Select(sensor => new
         {
             HardwareName = h.Name,
@@ -300,7 +312,6 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
 
     var memoryTemperatures = memorySensors
         .Where(x => x.Sensor.SensorType == SensorType.Temperature
-            && x.Sensor.Name.Contains("DIMM", StringComparison.OrdinalIgnoreCase)
             && !x.Sensor.Name.Contains("Limit", StringComparison.OrdinalIgnoreCase)
             && !x.Sensor.Name.Contains("Resolution", StringComparison.OrdinalIgnoreCase))
         .Select(x => new
@@ -479,6 +490,7 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         MemoryTemperaturesCelsius = memoryTemperatures,
         MemoryTimingsNs = memoryTimings,
         MemoryModuleCapacitiesBytes = memoryModuleCapacities,
+        MemoryModules = memoryModules,
         MotherboardTemperaturesCelsius = motherboardTemperatures,
         MotherboardFanSpeedsRpm = motherboardFans,
         MotherboardVoltagesV = motherboardVoltages,
@@ -513,7 +525,9 @@ try
     {
         // LibreHardwareMonitor can discover sensors asynchronously after Open().
         // Warm up once before Rust requests the first sample.
-        await Task.Delay(TimeSpan.FromSeconds(5));
+        // MemoryGroup retries SPD/SMBus discovery four times at 2.5-second
+        // intervals. Wait for those retries before the first full sample.
+        await Task.Delay(TimeSpan.FromSeconds(12));
         _ = ReadHardwareSnapshot(computer);
 
         // Keep LibreHardwareMonitor open between CPU and storage temperature samples.
@@ -538,6 +552,7 @@ try
                     memory_temperatures_celsius = sample.MemoryTemperaturesCelsius,
                     memory_timings_ns = sample.MemoryTimingsNs,
                     memory_module_capacities_bytes = sample.MemoryModuleCapacitiesBytes,
+                    memory_modules = sample.MemoryModules,
                     motherboard_temperatures_celsius = sample.MotherboardTemperaturesCelsius,
                     motherboard_fan_speeds_rpm = sample.MotherboardFanSpeedsRpm,
                     motherboard_voltages_v = sample.MotherboardVoltagesV,
@@ -846,6 +861,9 @@ internal sealed class HardwareSnapshot
 
     [JsonPropertyName("memory_module_capacities_bytes")]
     public SensorReading[] MemoryModuleCapacitiesBytes { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("memory_modules")]
+    public string[] MemoryModules { get; init; } = Array.Empty<string>();
 
     [JsonPropertyName("motherboard_temperatures_celsius")]
     public SensorReading[] MotherboardTemperaturesCelsius { get; init; } = Array.Empty<SensorReading>();
