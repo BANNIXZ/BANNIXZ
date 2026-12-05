@@ -250,6 +250,7 @@ struct SystemMetrics {
     memory_temperatures_celsius: Vec<SensorReading>,
     memory_timings_ns: Vec<SensorReading>,
     memory_module_capacities_bytes: Vec<SensorReading>,
+    memory_modules: Vec<String>,
     motherboard_temperatures_celsius: Vec<SensorReading>,
     motherboard_fan_speeds_rpm: Vec<SensorReading>,
     motherboard_voltages_v: Vec<SensorReading>,
