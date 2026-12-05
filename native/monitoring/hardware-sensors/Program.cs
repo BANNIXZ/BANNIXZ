@@ -133,6 +133,57 @@ static double? ValidNumber(ISensor sensor, double minimum, double maximum)
     return Math.Round(value, 2);
 }
 
+static string LocalizeSensorName(string name)
+{
+    var localized = name;
+    var replacements = new (string English, string Russian)[]
+    {
+        ("CPU Package", "Пакет CPU"),
+        ("Core Average", "Средняя температура ядер"),
+        ("Core Max", "Максимум температуры ядер"),
+        ("CPU Core #", "Ядро CPU №"),
+        ("CPU Core", "Ядро CPU"),
+        ("Thread #", "Поток №"),
+        ("Bus Speed", "Частота шины"),
+        ("Fan #", "Вентилятор №"),
+        ("Power On Hours", "Наработка, ч"),
+        ("Percentage Used", "Износ"),
+        ("Available Spare", "Резерв ресурса"),
+        ("Composite", "Общая"),
+        ("Temperature Sensor Resolution", "Разрешение температурного датчика"),
+        ("Thermal Sensor Low Limit", "Нижний температурный предел"),
+        ("Thermal Sensor High Limit", "Верхний температурный предел"),
+        ("Thermal Sensor Critical Limit", "Критический температурный предел"),
+        ("Temperature", "Температура"),
+        ("Minimum Cycle Time", "Минимальное время цикла"),
+        ("Maximum Cycle Time", "Максимальное время цикла"),
+        ("CAS Latency Time", "Задержка CAS"),
+        ("RAS to CAS Delay Time", "Задержка RAS–CAS"),
+        ("Row Precharge Delay Time", "Задержка предзарядки строки"),
+        ("Active to Precharge Delay Time", "Время активности до предзарядки"),
+        ("Active to Active/Refresh Delay Time", "Задержка между активациями/обновлениями"),
+        ("Refresh Recovery Delay Time", "Время восстановления после обновления"),
+        ("Four Activate Window Time", "Окно четырёх активаций"),
+        ("Activate to Activate Delay Time", "Задержка между активациями"),
+        ("CAS to CAS Delay Time", "Задержка CAS–CAS"),
+        ("Write Recovery Time", "Время восстановления записи"),
+        ("Write to Read Time", "Задержка записи–чтения"),
+        ("Capacity", "Ёмкость"),
+        ("Read Rate", "Скорость чтения"),
+        ("Write Rate", "Скорость записи"),
+        ("Data Read", "Прочитано данных"),
+        ("Data Written", "Записано данных")
+    };
+
+    foreach (var replacement in replacements)
+        localized = localized.Replace(
+            replacement.English,
+            replacement.Russian,
+            StringComparison.OrdinalIgnoreCase);
+
+    return localized;
+}
+
 static SensorReading[] CollectSensorValues(
     IEnumerable<ISensor> sensors,
     Func<ISensor, bool> predicate,
@@ -151,9 +202,10 @@ static SensorReading[] CollectSensorValues(
         if (!value.HasValue)
             continue;
 
+        string localizedName = LocalizeSensorName(sensor.Name);
         string name = string.IsNullOrWhiteSpace(hardwareName)
-            ? sensor.Name
-            : $"{hardwareName} · {sensor.Name}";
+            ? localizedName
+            : $"{hardwareName} · {localizedName}";
 
         readings.Add(new SensorReading(name, value.Value));
     }
@@ -220,6 +272,73 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         0.1,
         3.0);
 
+    var cpuPower = CollectSensorValues(
+        cpuSensors,
+        s => s.SensorType == SensorType.Power,
+        0.05,
+        1000);
+
+    // LibreHardwareMonitor отдельно обнаруживает общую память и SPD-данные модулей.
+    // Реальная температура DIMM появится только при наличии термодатчика на планке
+    // и успешном доступе к ней через SMBus.
+    var memoryHardware = all
+        .Where(h => h.HardwareType == HardwareType.Memory)
+        .ToArray();
+
+    var memorySensors = memoryHardware
+        .SelectMany(h => h.Sensors.Select(sensor => new
+        {
+            HardwareName = h.Name,
+            Sensor = sensor
+        }))
+        .ToArray();
+
+    var memoryTemperatures = memorySensors
+        .Where(x => x.Sensor.SensorType == SensorType.Temperature
+            && x.Sensor.Name.Contains("DIMM", StringComparison.OrdinalIgnoreCase)
+            && !x.Sensor.Name.Contains("Limit", StringComparison.OrdinalIgnoreCase)
+            && !x.Sensor.Name.Contains("Resolution", StringComparison.OrdinalIgnoreCase))
+        .Select(x => new
+        {
+            x.HardwareName,
+            x.Sensor,
+            Value = ValidNumber(x.Sensor, 0, 125)
+        })
+        .Where(x => x.Value.HasValue)
+        .Select(x => new SensorReading(
+            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
+            x.Value!.Value))
+        .ToArray();
+
+    var memoryTimings = memorySensors
+        .Where(x => x.Sensor.SensorType == SensorType.Timing)
+        .Select(x => new
+        {
+            x.HardwareName,
+            x.Sensor,
+            Value = ValidNumber(x.Sensor, 0.01, 10000)
+        })
+        .Where(x => x.Value.HasValue)
+        .Select(x => new SensorReading(
+            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
+            x.Value!.Value))
+        .ToArray();
+
+    var memoryModuleCapacities = memorySensors
+        .Where(x => x.Sensor.SensorType == SensorType.Data
+            && x.Sensor.Name.Contains("Capacity", StringComparison.OrdinalIgnoreCase))
+        .Select(x => new
+        {
+            x.HardwareName,
+            x.Sensor,
+            Value = ValidNumber(x.Sensor, 1, 1_099_511_627_776)
+        })
+        .Where(x => x.Value.HasValue)
+        .Select(x => new SensorReading(
+            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
+            x.Value!.Value))
+        .ToArray();
+
     // SuperIO-контроллер Nuvoton публикует датчики платы отдельным Hardware-узлом.
     var boardSensors = all
         .Where(h => h.HardwareType != HardwareType.Cpu
@@ -242,7 +361,7 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         })
         .Where(x => x.Value.HasValue)
         .Select(x => new SensorReading(
-            $"{x.HardwareName} · {x.Sensor.Name}",
+            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
             x.Value!.Value))
         .ToArray();
 
@@ -256,7 +375,7 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         })
         .Where(x => x.Value.HasValue)
         .Select(x => new SensorReading(
-            $"{x.HardwareName} · {x.Sensor.Name}",
+            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
             x.Value!.Value))
         .ToArray();
 
@@ -271,7 +390,7 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         })
         .Where(x => x.Value.HasValue)
         .Select(x => new SensorReading(
-            $"{x.HardwareName} · {x.Sensor.Name}",
+            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
             x.Value!.Value))
         .ToArray();
 
@@ -290,7 +409,7 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
             }))
         .Where(x => x.Value.HasValue)
         .Select(x => new SensorReading(
-            $"{x.HardwareName} · {x.Sensor.Name}",
+            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
             x.Value!.Value))
         .ToArray();
 
@@ -308,7 +427,7 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
             }))
         .Where(x => x.Value.HasValue)
         .Select(x => new SensorReading(
-            $"{x.HardwareName} · {x.Sensor.Name}",
+            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
             x.Value!.Value))
         .ToArray();
 
@@ -323,7 +442,7 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
             }))
         .Where(x => x.Value.HasValue)
         .Select(x => new SensorReading(
-            $"{x.HardwareName} · {x.Sensor.Name}",
+            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
             x.Value!.Value))
         .ToArray();
 
@@ -351,6 +470,10 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         CpuCoreFrequenciesMhz = cpuCoreFrequencies,
         CpuThreadLoadsPercent = cpuThreadLoads,
         CpuVoltagesV = cpuVoltages,
+        CpuPowerWatts = cpuPower,
+        MemoryTemperaturesCelsius = memoryTemperatures,
+        MemoryTimingsNs = memoryTimings,
+        MemoryModuleCapacitiesBytes = memoryModuleCapacities,
         MotherboardTemperaturesCelsius = motherboardTemperatures,
         MotherboardFanSpeedsRpm = motherboardFans,
         MotherboardVoltagesV = motherboardVoltages,
@@ -369,6 +492,7 @@ bool diagnostics = args.Any(arg =>
 var computer = new Computer
 {
     IsCpuEnabled = true,
+    IsMemoryEnabled = true,
     IsMotherboardEnabled = true,
     IsStorageEnabled = true
 };
@@ -405,6 +529,10 @@ try
                     cpu_core_frequencies_mhz = sample.CpuCoreFrequenciesMhz,
                     cpu_thread_loads_percent = sample.CpuThreadLoadsPercent,
                     cpu_voltages_v = sample.CpuVoltagesV,
+                    cpu_power_w = sample.CpuPowerWatts,
+                    memory_temperatures_celsius = sample.MemoryTemperaturesCelsius,
+                    memory_timings_ns = sample.MemoryTimingsNs,
+                    memory_module_capacities_bytes = sample.MemoryModuleCapacitiesBytes,
                     motherboard_temperatures_celsius = sample.MotherboardTemperaturesCelsius,
                     motherboard_fan_speeds_rpm = sample.MotherboardFanSpeedsRpm,
                     motherboard_voltages_v = sample.MotherboardVoltagesV,
@@ -701,6 +829,18 @@ internal sealed class HardwareSnapshot
 
     [JsonPropertyName("cpu_voltages_v")]
     public SensorReading[] CpuVoltagesV { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("cpu_power_w")]
+    public SensorReading[] CpuPowerWatts { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("memory_temperatures_celsius")]
+    public SensorReading[] MemoryTemperaturesCelsius { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("memory_timings_ns")]
+    public SensorReading[] MemoryTimingsNs { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("memory_module_capacities_bytes")]
+    public SensorReading[] MemoryModuleCapacitiesBytes { get; init; } = Array.Empty<SensorReading>();
 
     [JsonPropertyName("motherboard_temperatures_celsius")]
     public SensorReading[] MotherboardTemperaturesCelsius { get; init; } = Array.Empty<SensorReading>();
