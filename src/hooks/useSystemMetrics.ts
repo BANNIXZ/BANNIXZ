@@ -91,6 +91,15 @@ export type SystemMetrics = {
 
   gpu_temperature_celsius: number | null;
   gpu_temperature_valid: boolean;
+  gpu_memory_utilization_percent: number | null;
+  gpu_graphics_clock_mhz: number | null;
+  gpu_memory_clock_mhz: number | null;
+  gpu_power_watts: number | null;
+  gpu_power_limit_watts: number | null;
+  gpu_fan_speed_percent: number | null;
+  gpu_pcie_rx_bytes_per_sec: number | null;
+  gpu_pcie_tx_bytes_per_sec: number | null;
+  gpu_performance_state: number | null;
 
   cpu_core_temperatures_celsius: SensorReading[];
   cpu_core_frequencies_mhz: SensorReading[];
@@ -100,6 +109,7 @@ export type SystemMetrics = {
   memory_temperatures_celsius: SensorReading[];
   memory_timings_ns: SensorReading[];
   memory_module_capacities_bytes: SensorReading[];
+  memory_modules: string[];
   motherboard_temperatures_celsius: SensorReading[];
   motherboard_fan_speeds_rpm: SensorReading[];
   motherboard_voltages_v: SensorReading[];
