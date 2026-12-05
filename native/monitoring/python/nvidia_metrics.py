@@ -219,29 +219,39 @@ def read_nvidia_smi_metrics():
     if not executable:
         raise RuntimeError("NVIDIA NVML and nvidia-smi.exe were not found.")
 
-    command = [
-        executable,
-        "--query-gpu=name,utilization.gpu,memory.total,memory.used,temperature.gpu",
-        "--format=csv,noheader,nounits",
-    ]
-
-    result = subprocess.run(
-        command,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=4,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        check=True,
+    extended_fields = (
+        "name,utilization.gpu,utilization.memory,memory.total,memory.used,"
+        "temperature.gpu,clocks.gr,clocks.mem,power.draw,power.limit,"
+        "fan.speed,pcie.rx_throughput,pcie.tx_throughput,pstate"
     )
+    basic_fields = "name,utilization.gpu,memory.total,memory.used,temperature.gpu"
+
+    def run_query(fields):
+        return subprocess.run(
+            [executable, f"--query-gpu={fields}", "--format=csv,noheader,nounits"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=4,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            check=True,
+        )
+
+    extended = True
+    try:
+        result = run_query(extended_fields)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        extended = False
+        result = run_query(basic_fields)
 
     rows = list(csv.reader(line for line in result.stdout.splitlines() if line.strip()))
     if not rows:
         raise RuntimeError("NVIDIA returned no GPU data.")
 
     row = rows[0]
-    if len(row) < 5:
+    required = 14 if extended else 5
+    if len(row) < required:
         raise RuntimeError("Unexpected nvidia-smi output: " + result.stdout.strip())
 
     def number(value):
@@ -250,15 +260,53 @@ def read_nvidia_smi_metrics():
             return None
         return float(value)
 
-    memory_total = number(row[2])
-    memory_used = number(row[3])
+    if extended:
+        memory_utilization = number(row[2])
+        memory_total = number(row[3])
+        memory_used = number(row[4])
+        temperature = number(row[5])
+        graphics_clock = number(row[6])
+        memory_clock = number(row[7])
+        power_watts = number(row[8])
+        power_limit_watts = number(row[9])
+        fan_speed = number(row[10])
+        pcie_rx_kib = number(row[11])
+        pcie_tx_kib = number(row[12])
+        performance_state_text = row[13].strip().upper()
+        performance_state = (
+            int(performance_state_text[1:])
+            if performance_state_text.startswith("P") and performance_state_text[1:].isdigit()
+            else None
+        )
+    else:
+        memory_utilization = None
+        memory_total = number(row[2])
+        memory_used = number(row[3])
+        temperature = number(row[4])
+        graphics_clock = None
+        memory_clock = None
+        power_watts = None
+        power_limit_watts = None
+        fan_speed = None
+        pcie_rx_kib = None
+        pcie_tx_kib = None
+        performance_state = None
 
     return {
         "name": row[0].strip(),
         "usage_percent": number(row[1]),
+        "memory_utilization_percent": memory_utilization,
         "memory_total_bytes": int(memory_total * 1024 * 1024) if memory_total is not None else None,
         "memory_used_bytes": int(memory_used * 1024 * 1024) if memory_used is not None else None,
-        "temperature_celsius": number(row[4]),
+        "temperature_celsius": temperature,
+        "graphics_clock_mhz": graphics_clock,
+        "memory_clock_mhz": memory_clock,
+        "power_watts": power_watts,
+        "power_limit_watts": power_limit_watts,
+        "fan_speed_percent": fan_speed,
+        "pcie_rx_bytes_per_sec": pcie_rx_kib * 1024.0 if pcie_rx_kib is not None else None,
+        "pcie_tx_bytes_per_sec": pcie_tx_kib * 1024.0 if pcie_tx_kib is not None else None,
+        "performance_state": performance_state,
     }
 
 
