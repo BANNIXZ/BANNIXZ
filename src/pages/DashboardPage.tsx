@@ -238,7 +238,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
                           kind={card.short as "CPU" | "RAM" | "GPU" | "DISK" | "NET" | "BOARD"}
                           metrics={metrics}
                         />
-                      </motion.div>
+                      </div>
                     </motion.div>
                   </motion.div>
                 )}
