@@ -781,7 +781,8 @@
   transition:
     grid-template-rows .42s cubic-bezier(.22, 1, .36, 1),
     opacity .24s ease,
-    transform .32s cubic-bezier(.22, 1, .36, 1);
+    transform .32s cubic-bezier(.22, 1, .36, 1),
+    margin-top .42s cubic-bezier(.22, 1, .36, 1);
 }
 
 .system-card-expanded-shell.is-open {
@@ -801,14 +802,13 @@
   transform: rotate(180deg);
 }
 
-.system-card.is-expanded { min-height: inherit; }
+
 
 .system-card-expanded {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  margin-top: 10px;
-  padding: 11px 12px;
+padding: 11px 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-2);
@@ -829,7 +829,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .system-card.is-expanded { min-height: inherit; }
+  
 }
 
 @media (max-width: 650px) {
@@ -842,10 +842,7 @@
     padding: 13px 13px 11px;
   }
 
-  .system-card.is-expanded {
-    grid-column: span 1;
-    min-height: 0;
-  }
+  
 }
 
 /* XEON HUB: medium sensor cards */
@@ -913,14 +910,13 @@
   transform: rotate(180deg);
 }
 
-.system-card.is-expanded { min-height: inherit; }
+
 
 .system-card-expanded {
   display: flex;
   flex-direction: column;
   gap: 5px;
-  margin-top: 10px;
-  padding: 11px 12px;
+padding: 11px 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-2);
@@ -932,14 +928,14 @@
   .system-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .system-card.is-expanded { min-height: inherit; }
+  
 }
 
 @media (max-width: 650px) {
   .system-grid {
     grid-template-columns: 1fr;
   }
-  .system-card.is-expanded { min-height: inherit; }
+  
 }
 
 
