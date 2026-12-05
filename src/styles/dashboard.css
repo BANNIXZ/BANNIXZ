@@ -1044,3 +1044,54 @@
     transition: none !important;
   }
 }
+
+
+/* XEON HUB: stable accordion reveal without scaling card text or snapping grid rows. */
+.system-grid {
+  align-items: start;
+}
+
+.system-card {
+  align-self: start;
+}
+
+.system-card-expanded-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 0fr;
+  width: 100%;
+  min-width: 0;
+  margin-top: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows 650ms cubic-bezier(.22, 1, .36, 1),
+    margin-top 650ms cubic-bezier(.22, 1, .36, 1),
+    opacity 360ms ease;
+}
+
+.system-card-expanded-shell.is-open {
+  grid-template-rows: 1fr;
+  margin-top: 10px;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.system-card-expanded-clip {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.system-card-expand svg {
+  transition: transform 560ms cubic-bezier(.22, 1, .36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .system-card-expanded-shell,
+  .system-card-expand svg {
+    transition: none !important;
+  }
+}
