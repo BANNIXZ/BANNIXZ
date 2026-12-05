@@ -142,10 +142,29 @@ static string LocalizeSensorName(string name)
         ("Package Power", "Мощность пакета"),
         ("Core Power", "Мощность ядра"),
         ("CPU Package", "Пакет процессора"),
+        ("CPU Socket", "Сокет процессора"),
+        ("CPU (PECI)", "Процессор (PECI)"),
         ("Core Average", "Средняя температура ядер"),
         ("Core Max", "Максимум температуры ядер"),
-        ("CPU Core #", "Ядро CPU №"),
-        ("CPU Core", "Ядро CPU"),
+        ("CPU Core #", "Ядро процессора №"),
+        ("CPU Core", "Ядро процессора"),
+        ("Motherboard", "Материнская плата"),
+        ("Southbridge", "Южный мост"),
+        ("Chipset", "Чипсет"),
+        ("Core VRM", "Подсистема питания CPU (VRM)"),
+        ("VRM MOS", "Силовые элементы питания (MOSFET)"),
+        ("VRM", "Подсистема питания (VRM)"),
+        ("MOS", "Силовые элементы питания (MOSFET)"),
+        ("Thermistor Sensor #", "Термистор №"),
+        ("T Sensor #", "Внешний термодатчик №"),
+        ("Auxiliary Index #", "Дополнительный датчик №"),
+        ("Auxiliary #", "Дополнительный датчик №"),
+        ("Auxiliary", "Дополнительный датчик"),
+        ("System0", "Системная зона платы №1"),
+        ("System1", "Системная зона платы №2"),
+        ("System2", "Системная зона платы №3"),
+        ("System3", "Системная зона платы №4"),
+        ("System", "Системная зона платы"),
         ("Thread #", "Поток №"),
         ("Bus Speed", "Частота шины"),
         ("Fan #", "Вентилятор №"),
@@ -186,7 +205,32 @@ static string LocalizeSensorName(string name)
             replacement.Russian,
             StringComparison.OrdinalIgnoreCase);
 
+    // Unknown-model Nuvoton boards expose anonymous channels such as
+    // "Temperature #1". Do not pretend to know whether these are VRM,
+    // chipset, socket or case sensors: identify them as unassigned channels.
+    const string genericTemperaturePrefix = "Температура #";
+    if (localized.StartsWith(genericTemperaturePrefix, StringComparison.OrdinalIgnoreCase))
+    {
+        var channel = localized[genericTemperaturePrefix.Length..].Trim();
+        return $"Дополнительный датчик температуры №{channel} (зона не обозначена платой)";
+    }
+
+    if (localized.StartsWith("Датчик температуры №", StringComparison.OrdinalIgnoreCase))
+        return localized + " (зона не обозначена платой)";
+
+    if (localized.StartsWith("Дополнительный датчик №", StringComparison.OrdinalIgnoreCase))
+        return localized + " (подключение не определено)";
+
     return localized;
+}
+
+static string LocalizeHardwareName(string name)
+{
+    if (name.Contains("Nuvoton", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("NCT6779", StringComparison.OrdinalIgnoreCase))
+        return $"Контроллер платы · {name}";
+
+    return name;
 }
 
 static SensorReading[] CollectSensorValues(
@@ -378,7 +422,7 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         })
         .Where(x => x.Value.HasValue)
         .Select(x => new SensorReading(
-            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
+            $"{LocalizeHardwareName(x.HardwareName)} · {LocalizeSensorName(x.Sensor.Name)}",
             x.Value!.Value))
         .ToArray();
 
@@ -392,7 +436,7 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         })
         .Where(x => x.Value.HasValue)
         .Select(x => new SensorReading(
-            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
+            $"{LocalizeHardwareName(x.HardwareName)} · {LocalizeSensorName(x.Sensor.Name)}",
             x.Value!.Value))
         .ToArray();
 
@@ -407,7 +451,7 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         })
         .Where(x => x.Value.HasValue)
         .Select(x => new SensorReading(
-            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
+            $"{LocalizeHardwareName(x.HardwareName)} · {LocalizeSensorName(x.Sensor.Name)}",
             x.Value!.Value))
         .ToArray();
 
