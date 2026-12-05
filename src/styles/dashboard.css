@@ -1095,3 +1095,35 @@
     transition: none !important;
   }
 }
+
+
+/* Accordion layout: let the measured animated height drive the grid naturally. */
+.system-grid {
+  align-items: start;
+}
+
+.system-card {
+  align-self: start;
+  min-height: 205px;
+}
+
+.system-card-expanded-shell {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  opacity: 1;
+  pointer-events: auto;
+  transition: none;
+}
+
+.system-card-expanded-clip {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: auto;
+  overflow: visible;
+  flex: 0 0 auto;
+}
