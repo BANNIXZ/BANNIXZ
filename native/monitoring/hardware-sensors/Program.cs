@@ -233,6 +233,30 @@ static string LocalizeHardwareName(string name)
     return name;
 }
 
+static string LocalizeMotherboardTemperatureName(string hardwareName, string sensorName)
+{
+    // On NCT6779D LibreHardwareMonitor 0.9.6 maps the generic channels as:
+    // #1 CPUTIN, #2 SYSTIN, #3 AUXTIN0, #4 AUXTIN1, #5 AUXTIN2, #6 AUXTIN3.
+    // The AUXTIN pins are additional inputs; their physical connection is board-specific.
+    if (hardwareName.Contains("NCT6779D", StringComparison.OrdinalIgnoreCase))
+    {
+        if (sensorName.Equals("Temperature #1", StringComparison.OrdinalIgnoreCase))
+            return "Температура сокета процессора (CPUTIN)";
+        if (sensorName.Equals("Temperature #2", StringComparison.OrdinalIgnoreCase))
+            return "Температура материнской платы (SYSTIN)";
+        if (sensorName.Equals("Temperature #3", StringComparison.OrdinalIgnoreCase))
+            return "Дополнительный температурный вход AUXTIN0";
+        if (sensorName.Equals("Temperature #4", StringComparison.OrdinalIgnoreCase))
+            return "Дополнительный температурный вход AUXTIN1";
+        if (sensorName.Equals("Temperature #5", StringComparison.OrdinalIgnoreCase))
+            return "Дополнительный температурный вход AUXTIN2";
+        if (sensorName.Equals("Temperature #6", StringComparison.OrdinalIgnoreCase))
+            return "Дополнительный температурный вход AUXTIN3";
+    }
+
+    return LocalizeSensorName(sensorName);
+}
+
 static SensorReading[] CollectSensorValues(
     IEnumerable<ISensor> sensors,
     Func<ISensor, bool> predicate,
@@ -422,7 +446,7 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         })
         .Where(x => x.Value.HasValue)
         .Select(x => new SensorReading(
-            $"{LocalizeHardwareName(x.HardwareName)} · {LocalizeSensorName(x.Sensor.Name)}",
+            $"{LocalizeHardwareName(x.HardwareName)} · {LocalizeMotherboardTemperatureName(x.HardwareName, x.Sensor.Name)}",
             x.Value!.Value))
         .ToArray();
 
