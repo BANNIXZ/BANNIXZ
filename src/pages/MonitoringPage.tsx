@@ -146,7 +146,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
             status = "ОБНАРУЖЕН";
           } else if (isGpu && metrics) {
             status = "НЕДОСТУПЕН";
-            detail = "GPU или системные счётчики не обнаружены";
+            detail = "Видеокарта или системные счётчики не обнаружены";
           }
 
           if (isNetwork && networkSpeedAvailable) {
@@ -156,8 +156,8 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
               `↓ ${formatMBps(metrics!.network_download_bytes_per_sec!)} МБ/с · ` +
               `↑ ${formatMBps(metrics!.network_upload_bytes_per_sec!)} МБ/с`;
             detail +=
-              ` · RX ${formatGB(metrics!.network_received_total_bytes)} / ` +
-              `TX ${formatGB(metrics!.network_sent_total_bytes)} ГБ`;
+              ` · Получено ${formatGB(metrics!.network_received_total_bytes)} / ` +
+              `Отправлено ${formatGB(metrics!.network_sent_total_bytes)} ГБ`;
             status = "АКТИВЕН";
           } else if (isNetwork && networkAvailable) {
             detail = "Подключение обнаружено · ожидание замера скорости";
@@ -232,12 +232,12 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                   <Thermometer size={14} />
                   <span>
                     {isCpu
-                      ? "Температура CPU"
+                      ? "Температура процессора"
                       : isRam
-                        ? "Температура RAM"
+                        ? "Температура ОЗУ"
                         : isDisk
                           ? "Температура диска"
-                          : "Температура GPU"}
+                          : "Температура видеокарты"}
                   </span>
                   <strong>
                     {temperature !== null
