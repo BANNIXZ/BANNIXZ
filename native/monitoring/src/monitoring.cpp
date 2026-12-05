@@ -19,6 +19,7 @@
 #include <mutex>
 #include <string>
 #include <vector>
+#include <limits>
 
 #pragma comment(lib, "Pdh.lib")
 #pragma comment(lib, "Iphlpapi.lib")
@@ -37,6 +38,11 @@ PDH_HQUERY g_diskQuery = nullptr;
 PDH_HCOUNTER g_diskReadCounter = nullptr;
 PDH_HCOUNTER g_diskWriteCounter = nullptr;
 bool g_diskInitialized = false;
+
+// GPU shared memory (Windows GPU Adapter Memory performance counter)
+PDH_HQUERY g_gpuMemoryQuery = nullptr;
+std::vector<PDH_HCOUNTER> g_gpuSharedMemoryCounters;
+bool g_gpuMemoryInitialized = false;
 
 // NETWORK
 std::uint64_t g_lastNetworkIn = 0;
@@ -303,8 +309,131 @@ void collect_network(XeonMetrics* metrics) {
     g_networkInitialized = true;
 }
 
+bool initialize_gpu_shared_memory_counters() {
+    if (g_gpuMemoryInitialized)
+        return !g_gpuSharedMemoryCounters.empty();
+
+    g_gpuMemoryInitialized = true;
+
+    if (PdhOpenQueryW(nullptr, 0, &g_gpuMemoryQuery) != ERROR_SUCCESS)
+        return false;
+
+    // First ask PDH to translate the language-neutral English counter path.
+    // Then expand the wildcard and add one localized counter for each adapter.
+    PDH_HCOUNTER englishCounter = nullptr;
+    if (PdhAddEnglishCounterW(
+            g_gpuMemoryQuery,
+            L"\\GPU Adapter Memory(*)\\Shared Usage",
+            0,
+            &englishCounter) != ERROR_SUCCESS) {
+        PdhCloseQuery(g_gpuMemoryQuery);
+        g_gpuMemoryQuery = nullptr;
+        return false;
+    }
+
+    DWORD counterInfoSize = 0;
+    PDH_STATUS status = PdhGetCounterInfoW(
+        englishCounter, FALSE, &counterInfoSize, nullptr);
+    if (status != PDH_MORE_DATA || counterInfoSize == 0) {
+        PdhRemoveCounter(englishCounter);
+        PdhCloseQuery(g_gpuMemoryQuery);
+        g_gpuMemoryQuery = nullptr;
+        return false;
+    }
+
+    std::vector<unsigned char> counterInfoBuffer(counterInfoSize);
+    auto* counterInfo =
+        reinterpret_cast<PPDH_COUNTER_INFO_W>(counterInfoBuffer.data());
+    status = PdhGetCounterInfoW(
+        englishCounter, FALSE, &counterInfoSize, counterInfo);
+    if (status != ERROR_SUCCESS || counterInfo->szFullPath == nullptr) {
+        PdhRemoveCounter(englishCounter);
+        PdhCloseQuery(g_gpuMemoryQuery);
+        g_gpuMemoryQuery = nullptr;
+        return false;
+    }
+
+    const std::wstring localizedPattern(counterInfo->szFullPath);
+    PdhRemoveCounter(englishCounter);
+
+    DWORD pathListCharacters = 0;
+    status = PdhExpandWildCardPathW(
+        nullptr, localizedPattern.c_str(), nullptr, &pathListCharacters, 0);
+    if (status != PDH_MORE_DATA || pathListCharacters == 0) {
+        PdhCloseQuery(g_gpuMemoryQuery);
+        g_gpuMemoryQuery = nullptr;
+        return false;
+    }
+
+    std::vector<wchar_t> expandedPaths(pathListCharacters);
+    status = PdhExpandWildCardPathW(
+        nullptr,
+        localizedPattern.c_str(),
+        expandedPaths.data(),
+        &pathListCharacters,
+        0);
+    if (status != ERROR_SUCCESS) {
+        PdhCloseQuery(g_gpuMemoryQuery);
+        g_gpuMemoryQuery = nullptr;
+        return false;
+    }
+
+    for (const wchar_t* path = expandedPaths.data(); *path != L'\0';) {
+        PDH_HCOUNTER counter = nullptr;
+        if (PdhAddCounterW(g_gpuMemoryQuery, path, 0, &counter) == ERROR_SUCCESS)
+            g_gpuSharedMemoryCounters.push_back(counter);
+
+        path += std::wcslen(path) + 1;
+    }
+
+    if (g_gpuSharedMemoryCounters.empty()) {
+        PdhCloseQuery(g_gpuMemoryQuery);
+        g_gpuMemoryQuery = nullptr;
+        return false;
+    }
+
+    // Prime the query. A later collection reads the current raw byte values.
+    PdhCollectQueryData(g_gpuMemoryQuery);
+    return true;
+}
+
 void collect_gpu(XeonMetrics* metrics) {
-    (void)metrics;
+    if (metrics == nullptr)
+        return;
+
+    // UINT64_MAX marks "counter unavailable"; zero is a valid measured value.
+    metrics->gpu_shared_memory_used_bytes =
+        std::numeric_limits<std::uint64_t>::max();
+
+    if (!initialize_gpu_shared_memory_counters() || g_gpuMemoryQuery == nullptr)
+        return;
+
+    if (PdhCollectQueryData(g_gpuMemoryQuery) != ERROR_SUCCESS)
+        return;
+
+    std::uint64_t maximumUsage = 0;
+    bool foundValidCounter = false;
+
+    for (PDH_HCOUNTER counter : g_gpuSharedMemoryCounters) {
+        PDH_FMT_COUNTERVALUE value{};
+        const PDH_STATUS status = PdhGetFormattedCounterValue(
+            counter, PDH_FMT_LARGE, nullptr, &value);
+
+        if (status != ERROR_SUCCESS ||
+            (value.CStatus != PDH_CSTATUS_VALID_DATA &&
+             value.CStatus != PDH_CSTATUS_NEW_DATA) ||
+            value.largeValue < 0) {
+            continue;
+        }
+
+        maximumUsage = std::max(
+            maximumUsage,
+            static_cast<std::uint64_t>(value.largeValue));
+        foundValidCounter = true;
+    }
+
+    if (foundValidCounter)
+        metrics->gpu_shared_memory_used_bytes = maximumUsage;
 }
 
 void collect_temperatures(XeonMetrics* metrics) {
