@@ -158,8 +158,8 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
 
           return (
             <motion.div
-              layout="position"
-              transition={{ layout: { duration: 0.52, ease: [0.22, 1, 0.36, 1] } }}
+              layout
+              transition={{ layout: { duration: 0.72, ease: [0.4, 0, 0.2, 1] } }}
               className={`system-card ${expandedCards[card.short] ? "is-expanded" : ""}`}
               role="button"
               tabIndex={0}
@@ -217,9 +217,10 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
                   marginTop: expandedCards[card.short] ? 10 : 0,
                 }}
                 transition={{
-                  height: { duration: 0.52, ease: [0.22, 1, 0.36, 1] },
-                  opacity: { duration: 0.30, ease: "easeOut" },
-                  y: { duration: 0.40, ease: [0.22, 1, 0.36, 1] },
+                  height: { duration: 0.72, ease: [0.4, 0, 0.2, 1] },
+                  opacity: { duration: 0.46, ease: [0.4, 0, 0.2, 1] },
+                  y: { duration: 0.58, ease: [0.4, 0, 0.2, 1] },
+                  marginTop: { duration: 0.72, ease: [0.4, 0, 0.2, 1] },
                 }}
                 style={{
                   overflow: "hidden",
