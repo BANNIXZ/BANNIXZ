@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using LibreHardwareMonitor.Hardware;
 using LibreHardwareMonitor.PawnIo;
 
@@ -120,6 +121,245 @@ static (double? CpuTemperature, double? DiskTemperature)
     return (cpuTemperature, diskTemperature);
 }
 
+
+static double? ValidNumber(ISensor sensor, double minimum, double maximum)
+{
+    if (sensor.Value is not float value || float.IsNaN(value) || float.IsInfinity(value))
+        return null;
+
+    if (value < minimum || value > maximum)
+        return null;
+
+    return Math.Round(value, 2);
+}
+
+static SensorReading[] CollectSensorValues(
+    IEnumerable<ISensor> sensors,
+    Func<ISensor, bool> predicate,
+    double minimum,
+    double maximum,
+    string? hardwareName = null)
+{
+    var readings = new List<SensorReading>();
+
+    foreach (ISensor sensor in sensors)
+    {
+        if (!predicate(sensor))
+            continue;
+
+        var value = ValidNumber(sensor, minimum, maximum);
+        if (!value.HasValue)
+            continue;
+
+        string name = string.IsNullOrWhiteSpace(hardwareName)
+            ? sensor.Name
+            : $"{hardwareName} · {sensor.Name}";
+
+        readings.Add(new SensorReading(name, value.Value));
+    }
+
+    return readings.ToArray();
+}
+
+static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
+{
+    foreach (IHardware hardware in computer.Hardware)
+        UpdateHardware(hardware);
+
+    var all = AllHardware(computer.Hardware).ToArray();
+
+    var cpuSensors = all
+        .Where(h => h.HardwareType == HardwareType.Cpu)
+        .SelectMany(h => h.Sensors)
+        .ToArray();
+
+    var cpuTemperatures = cpuSensors
+        .Where(s => s.SensorType == SensorType.Temperature)
+        .Select(s => new { Sensor = s, Temperature = ValidTemperature(s) })
+        .Where(x => x.Temperature.HasValue)
+        .ToArray();
+
+    double? cpuTemperature =
+        cpuTemperatures.FirstOrDefault(x =>
+            x.Sensor.Name.Contains("CPU Package", StringComparison.OrdinalIgnoreCase))?.Temperature
+        ?? cpuTemperatures.FirstOrDefault(x =>
+            x.Sensor.Name.Contains("Tctl", StringComparison.OrdinalIgnoreCase) ||
+            x.Sensor.Name.Contains("Tdie", StringComparison.OrdinalIgnoreCase))?.Temperature
+        ?? cpuTemperatures.FirstOrDefault(x =>
+            x.Sensor.Name.Contains("Core Max", StringComparison.OrdinalIgnoreCase))?.Temperature
+        ?? (cpuTemperatures.Length > 0
+            ? (double?)cpuTemperatures.Max(x => x.Temperature!.Value)
+            : null);
+
+    var cpuCoreTemperatures = CollectSensorValues(
+        cpuSensors,
+        s => s.SensorType == SensorType.Temperature
+            && s.Name.StartsWith("CPU Core #", StringComparison.OrdinalIgnoreCase)
+            && !s.Name.Contains("Distance to TjMax", StringComparison.OrdinalIgnoreCase),
+        -20,
+        150);
+
+    var cpuCoreFrequencies = CollectSensorValues(
+        cpuSensors,
+        s => s.SensorType == SensorType.Clock
+            && s.Name.StartsWith("CPU Core #", StringComparison.OrdinalIgnoreCase),
+        100,
+        10000);
+
+    var cpuThreadLoads = CollectSensorValues(
+        cpuSensors,
+        s => s.SensorType == SensorType.Load
+            && s.Name.Contains("Thread", StringComparison.OrdinalIgnoreCase),
+        0,
+        100);
+
+    var cpuVoltages = CollectSensorValues(
+        cpuSensors,
+        s => s.SensorType == SensorType.Voltage
+            && s.Name.StartsWith("CPU Core", StringComparison.OrdinalIgnoreCase),
+        0.1,
+        3.0);
+
+    // SuperIO-контроллер Nuvoton публикует датчики платы отдельным Hardware-узлом.
+    var boardSensors = all
+        .Where(h => h.HardwareType != HardwareType.Cpu
+            && h.HardwareType != HardwareType.Storage)
+        .SelectMany(h => h.Sensors.Select(sensor => new
+        {
+            HardwareName = h.Name,
+            Sensor = sensor
+        }))
+        .ToArray();
+
+    var motherboardTemperatures = boardSensors
+        .Where(x => x.Sensor.SensorType == SensorType.Temperature
+            && !x.Sensor.Name.Contains("CPU Core", StringComparison.OrdinalIgnoreCase))
+        .Select(x => new
+        {
+            x.HardwareName,
+            x.Sensor,
+            Value = ValidNumber(x.Sensor, 15, 120)
+        })
+        .Where(x => x.Value.HasValue)
+        .Select(x => new SensorReading(
+            $"{x.HardwareName} · {x.Sensor.Name}",
+            x.Value!.Value))
+        .ToArray();
+
+    var motherboardFans = boardSensors
+        .Where(x => x.Sensor.SensorType == SensorType.Fan)
+        .Select(x => new
+        {
+            x.HardwareName,
+            x.Sensor,
+            Value = ValidNumber(x.Sensor, 100, 10000)
+        })
+        .Where(x => x.Value.HasValue)
+        .Select(x => new SensorReading(
+            $"{x.HardwareName} · {x.Sensor.Name}",
+            x.Value!.Value))
+        .ToArray();
+
+    var motherboardVoltages = boardSensors
+        .Where(x => x.Sensor.SensorType == SensorType.Voltage
+            && !x.Sensor.Name.StartsWith("Voltage #", StringComparison.OrdinalIgnoreCase))
+        .Select(x => new
+        {
+            x.HardwareName,
+            x.Sensor,
+            Value = ValidNumber(x.Sensor, 0.1, 20)
+        })
+        .Where(x => x.Value.HasValue)
+        .Select(x => new SensorReading(
+            $"{x.HardwareName} · {x.Sensor.Name}",
+            x.Value!.Value))
+        .ToArray();
+
+    var storageHardware = all
+        .Where(h => h.HardwareType == HardwareType.Storage)
+        .ToArray();
+
+    var driveTemperatures = storageHardware
+        .SelectMany(h => h.Sensors
+            .Where(s => s.SensorType == SensorType.Temperature)
+            .Select(s => new
+            {
+                HardwareName = h.Name,
+                Sensor = s,
+                Value = ValidTemperature(s)
+            }))
+        .Where(x => x.Value.HasValue)
+        .Select(x => new SensorReading(
+            $"{x.HardwareName} · {x.Sensor.Name}",
+            x.Value!.Value))
+        .ToArray();
+
+    var driveHealth = storageHardware
+        .SelectMany(h => h.Sensors
+            .Where(s =>
+                s.Name.Contains("Life", StringComparison.OrdinalIgnoreCase) ||
+                s.Name.Contains("Percentage Used", StringComparison.OrdinalIgnoreCase) ||
+                s.Name.Contains("Available Spare", StringComparison.OrdinalIgnoreCase))
+            .Select(s => new
+            {
+                HardwareName = h.Name,
+                Sensor = s,
+                Value = ValidNumber(s, 0, 100)
+            }))
+        .Where(x => x.Value.HasValue)
+        .Select(x => new SensorReading(
+            $"{x.HardwareName} · {x.Sensor.Name}",
+            x.Value!.Value))
+        .ToArray();
+
+    var drivePowerOnHours = storageHardware
+        .SelectMany(h => h.Sensors
+            .Where(s => s.Name.Contains("Power On Hours", StringComparison.OrdinalIgnoreCase))
+            .Select(s => new
+            {
+                HardwareName = h.Name,
+                Sensor = s,
+                Value = ValidNumber(s, 0, 1_000_000)
+            }))
+        .Where(x => x.Value.HasValue)
+        .Select(x => new SensorReading(
+            $"{x.HardwareName} · {x.Sensor.Name}",
+            x.Value!.Value))
+        .ToArray();
+
+    var targetDrive = storageHardware.FirstOrDefault(item =>
+        item.Name.Contains("Q2000MN", StringComparison.OrdinalIgnoreCase))
+        ?? storageHardware.FirstOrDefault(item =>
+            item.Name.Contains("NVMe", StringComparison.OrdinalIgnoreCase))
+        ?? storageHardware.FirstOrDefault();
+
+    double? diskTemperature = targetDrive?.Sensors.FirstOrDefault(sensor =>
+        sensor.SensorType == SensorType.Temperature &&
+        (sensor.Name.Contains("Composite", StringComparison.OrdinalIgnoreCase) ||
+         sensor.Name.Contains("Temperature", StringComparison.OrdinalIgnoreCase))) is ISensor diskSensor
+            ? ValidTemperature(diskSensor)
+            : null;
+
+    if (!diskTemperature.HasValue)
+        diskTemperature = WindowsStorageTemperature.ReadFirstDeviceTemperature(out _);
+
+    return new HardwareSnapshot
+    {
+        CpuTemperatureCelsius = cpuTemperature,
+        DiskTemperatureCelsius = diskTemperature,
+        CpuCoreTemperaturesCelsius = cpuCoreTemperatures,
+        CpuCoreFrequenciesMhz = cpuCoreFrequencies,
+        CpuThreadLoadsPercent = cpuThreadLoads,
+        CpuVoltagesV = cpuVoltages,
+        MotherboardTemperaturesCelsius = motherboardTemperatures,
+        MotherboardFanSpeedsRpm = motherboardFans,
+        MotherboardVoltagesV = motherboardVoltages,
+        DriveTemperaturesCelsius = driveTemperatures,
+        DriveHealth = driveHealth,
+        DrivePowerOnHours = drivePowerOnHours
+    };
+}
+
 bool server = args.Any(arg =>
     string.Equals(arg, "--server", StringComparison.OrdinalIgnoreCase));
 
@@ -145,7 +385,7 @@ try
         // LibreHardwareMonitor can discover sensors asynchronously after Open().
         // Warm up once before Rust requests the first sample.
         await Task.Delay(TimeSpan.FromSeconds(5));
-        _ = ReadTemperatureSnapshot(computer);
+        _ = ReadHardwareSnapshot(computer);
 
         // Keep LibreHardwareMonitor open between CPU and storage temperature samples.
         string? request;
@@ -156,7 +396,7 @@ try
 
             try
             {
-                var sample = ReadTemperatureSnapshot(computer);
+                var sample = ReadHardwareSnapshot(computer);
                 Console.WriteLine(JsonSerializer.Serialize(new
                 {
                     cpu_temperature_celsius = sample.CpuTemperature,
@@ -166,7 +406,7 @@ try
             catch (Exception exception)
             {
                 Console.Error.WriteLine(exception);
-                Console.WriteLine("{\"cpu_temperature_celsius\":null,\"disk_temperature_celsius\":null}");
+                Console.WriteLine(JsonSerializer.Serialize(HardwareSnapshot.Empty));
             }
 
             Console.Out.Flush();
@@ -425,4 +665,50 @@ internal static class WindowsStorageTemperature
 
         return null;
     }
+}
+
+
+internal sealed record SensorReading(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("value")] double Value);
+
+internal sealed class HardwareSnapshot
+{
+    [JsonPropertyName("cpu_temperature_celsius")]
+    public double? CpuTemperatureCelsius { get; init; }
+
+    [JsonPropertyName("disk_temperature_celsius")]
+    public double? DiskTemperatureCelsius { get; init; }
+
+    [JsonPropertyName("cpu_core_temperatures_celsius")]
+    public SensorReading[] CpuCoreTemperaturesCelsius { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("cpu_core_frequencies_mhz")]
+    public SensorReading[] CpuCoreFrequenciesMhz { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("cpu_thread_loads_percent")]
+    public SensorReading[] CpuThreadLoadsPercent { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("cpu_voltages_v")]
+    public SensorReading[] CpuVoltagesV { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("motherboard_temperatures_celsius")]
+    public SensorReading[] MotherboardTemperaturesCelsius { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("motherboard_fan_speeds_rpm")]
+    public SensorReading[] MotherboardFanSpeedsRpm { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("motherboard_voltages_v")]
+    public SensorReading[] MotherboardVoltagesV { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("drive_temperatures_celsius")]
+    public SensorReading[] DriveTemperaturesCelsius { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("drive_health")]
+    public SensorReading[] DriveHealth { get; init; } = Array.Empty<SensorReading>();
+
+    [JsonPropertyName("drive_power_on_hours")]
+    public SensorReading[] DrivePowerOnHours { get; init; } = Array.Empty<SensorReading>();
+
+    public static HardwareSnapshot Empty => new();
 }
