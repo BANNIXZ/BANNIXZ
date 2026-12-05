@@ -138,7 +138,10 @@ static string LocalizeSensorName(string name)
     var localized = name;
     var replacements = new (string English, string Russian)[]
     {
-        ("CPU Package", "Пакет CPU"),
+        ("CPU Package Power", "Мощность пакета процессора"),
+        ("Package Power", "Мощность пакета"),
+        ("Core Power", "Мощность ядра"),
+        ("CPU Package", "Пакет процессора"),
         ("Core Average", "Средняя температура ядер"),
         ("Core Max", "Максимум температуры ядер"),
         ("CPU Core #", "Ядро CPU №"),
@@ -147,6 +150,8 @@ static string LocalizeSensorName(string name)
         ("Bus Speed", "Частота шины"),
         ("Fan #", "Вентилятор №"),
         ("Power On Hours", "Наработка, ч"),
+        ("Life Remaining", "Остаточный ресурс"),
+        ("Remaining Life", "Остаточный ресурс"),
         ("Percentage Used", "Износ"),
         ("Available Spare", "Резерв ресурса"),
         ("Composite", "Общая"),
