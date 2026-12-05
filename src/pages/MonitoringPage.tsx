@@ -232,7 +232,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
 
               <div className="system-card-bottom">
                 <span className="pending-dot" />
-                {detail}
+                <span>{detail}</span>
               </div>
 
               {(isCpu || isRam || isDisk || isGpu) && (
