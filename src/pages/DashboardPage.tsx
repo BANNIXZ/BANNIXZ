@@ -215,10 +215,10 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
                   marginTop: expandedCards[card.short] ? 10 : 0,
                 }}
                 transition={{
-                  height: { duration: 0.48, ease: [0.4, 0, 0.2, 1] },
-                  opacity: { duration: 0.28, ease: "easeOut" },
-                  y: { duration: 0.34, ease: [0.4, 0, 0.2, 1] },
-                  marginTop: { duration: 0.48, ease: [0.4, 0, 0.2, 1] },
+                  height: { duration: 0.56, ease: [0.4, 0, 0.2, 1] },
+                  opacity: { duration: 0.34, ease: "easeOut" },
+                  y: { duration: 0.40, ease: [0.4, 0, 0.2, 1] },
+                  marginTop: { duration: 0.56, ease: [0.4, 0, 0.2, 1] },
                 }}
                 style={{
                   overflow: "hidden",
