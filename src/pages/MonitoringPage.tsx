@@ -272,13 +272,11 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                 initial={false}
                 animate={{
                   height: expandedCards[card.short] ? "auto" : 0,
-                  opacity: expandedCards[card.short] ? 1 : 0,
                   marginTop: expandedCards[card.short] ? 10 : 0,
                 }}
                 transition={{
-                  height: { duration: 0.62, ease: [0.65, 0, 0.35, 1] },
-                  opacity: { duration: 0.26, ease: "easeInOut" },
-                  marginTop: { duration: 0.62, ease: [0.65, 0, 0.35, 1] },
+                  height: { duration: 0.60, ease: [0.42, 0, 0.58, 1] },
+                  marginTop: { duration: 0.60, ease: [0.42, 0, 0.58, 1] },
                 }}
                 style={{
                   display: "block",
