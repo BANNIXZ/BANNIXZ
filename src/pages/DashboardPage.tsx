@@ -92,8 +92,8 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
             const sensorsCount = temperatures.length + fans.length + voltages.length;
             value = maximumTemperature === null
               ? `${sensorsCount}`
-              : `${maximumTemperature.toFixed(1)}°C`;
-            unit = maximumTemperature === null ? "ДАТЧИКОВ" : "";
+              : maximumTemperature.toFixed(1);
+            unit = maximumTemperature === null ? "ДАТЧИКОВ" : "°C";
             detail = `${temperatures.length} температур · ${fans.length} вентиляторов · ${voltages.length} напряжений`;
             status = sensorsCount > 0 ? "АКТИВЕН" : "НЕТ ДАННЫХ";
           }
