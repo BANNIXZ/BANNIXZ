@@ -770,20 +770,38 @@
 }
 
 .system-card-expanded-shell {
+  display: grid;
+  grid-template-rows: 0fr;
   width: 100%;
   min-width: 0;
-  transform-origin: top center;
-  will-change: height, opacity;
+  margin-top: 0;
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition:
+    grid-template-rows .42s cubic-bezier(.22, 1, .36, 1),
+    opacity .24s ease,
+    transform .32s cubic-bezier(.22, 1, .36, 1);
+}
+
+.system-card-expanded-shell.is-open {
+  grid-template-rows: 1fr;
+  margin-top: 10px;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.system-card-expanded-clip {
+  min-height: 0;
+  overflow: hidden;
 }
 
 .system-card.is-expanded .system-card-expand svg {
   transform: rotate(180deg);
 }
 
-.system-card.is-expanded {
-  grid-column: span 2;
-  min-height: 220px;
-}
+.system-card.is-expanded { min-height: inherit; }
 
 .system-card-expanded {
   display: flex;
@@ -811,9 +829,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .system-card.is-expanded {
-    grid-column: span 2;
-  }
+  .system-card.is-expanded { min-height: inherit; }
 }
 
 @media (max-width: 650px) {
@@ -897,10 +913,7 @@
   transform: rotate(180deg);
 }
 
-.system-card.is-expanded {
-  grid-column: span 2;
-  min-height: 230px;
-}
+.system-card.is-expanded { min-height: inherit; }
 
 .system-card-expanded {
   display: flex;
@@ -919,28 +932,19 @@
   .system-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .system-card.is-expanded {
-    grid-column: span 2;
-  }
+  .system-card.is-expanded { min-height: inherit; }
 }
 
 @media (max-width: 650px) {
   .system-grid {
     grid-template-columns: 1fr;
   }
-  .system-card.is-expanded {
-    grid-column: span 1;
-  }
+  .system-card.is-expanded { min-height: inherit; }
 }
 
 
 /* XEON HUB — live hardware details inside expanded monitoring cards */
-.system-card-expanded {
-  min-width: 0;
-  max-height: 340px;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
+.system-card-expanded { min-width: 0; }
 
 .hardware-details {
   display: flex;
