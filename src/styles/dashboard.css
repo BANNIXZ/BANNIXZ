@@ -925,3 +925,86 @@
     grid-column: span 1;
   }
 }
+
+
+/* XEON HUB — live hardware details inside expanded monitoring cards */
+.system-card-expanded {
+  min-width: 0;
+  max-height: 340px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.hardware-details {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.hardware-details-heading {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: .62rem;
+  letter-spacing: .08em;
+}
+
+.hardware-sensor-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+
+.hardware-sensor-group > strong {
+  color: var(--text-secondary);
+  font-size: .72rem;
+  font-weight: 700;
+}
+
+.hardware-sensor-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+}
+
+.hardware-sensor-row {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  color: var(--text-muted);
+  font-size: .7rem;
+  line-height: 1.4;
+}
+
+.hardware-sensor-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hardware-sensor-row > b {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: .68rem;
+  font-weight: 650;
+  text-align: right;
+}
+
+.hardware-details-empty {
+  padding: 7px 0;
+  color: var(--text-faint);
+  font-size: .7rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 650px) {
+  .hardware-sensor-list {
+    grid-template-columns: 1fr;
+  }
+}
