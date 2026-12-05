@@ -5,7 +5,6 @@ using Microsoft.Win32.SafeHandles;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LibreHardwareMonitor.Hardware;
-using LibreHardwareMonitor.PawnIo;
 
 static void UpdateHardware(IHardware hardware)
 {
@@ -351,82 +350,6 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         0.05,
         1000);
 
-    // LibreHardwareMonitor отдельно обнаруживает общую память и SPD-данные модулей.
-    // Реальная температура DIMM появится только при наличии термодатчика на планке
-    // и успешном доступе к ней через SMBus.
-    var memoryHardware = all
-        .Where(h => h.HardwareType == HardwareType.Memory)
-        .ToArray();
-
-    // Total Memory и Virtual Memory — системные узлы. Для SPD берём только
-    // реальные DIMM-устройства, которые MemoryGroup добавляет после опроса SMBus.
-    var dimmHardware = memoryHardware
-        .Where(h => h.Identifier.ToString().Contains("dimm", StringComparison.OrdinalIgnoreCase))
-        .ToArray();
-
-    var memoryModules = dimmHardware
-        .Select(h => h.Name)
-        .Where(name => !string.IsNullOrWhiteSpace(name))
-        .Distinct(StringComparer.OrdinalIgnoreCase)
-        .ToArray();
-
-    // Температурные датчики некоторых модулей могут быть опубликованы драйвером
-    // не на узле DIMM. Сначала собираем все Memory-узлы, а не только DIMM.
-    var memorySensors = memoryHardware
-        .SelectMany(h => h.Sensors.Select(sensor => new
-        {
-            HardwareName = h.Name,
-            Identifier = h.Identifier.ToString(),
-            IsDimm = h.Identifier.ToString().Contains("dimm", StringComparison.OrdinalIgnoreCase),
-            Sensor = sensor
-        }))
-        .ToArray();
-
-    var memoryTemperatures = memorySensors
-        .Where(x => x.Sensor.SensorType == SensorType.Temperature
-            && !x.Sensor.Name.Contains("Limit", StringComparison.OrdinalIgnoreCase)
-            && !x.Sensor.Name.Contains("Resolution", StringComparison.OrdinalIgnoreCase))
-        .Select(x => new
-        {
-            x.HardwareName,
-            x.Sensor,
-            Value = ValidNumber(x.Sensor, 0, 125)
-        })
-        .Where(x => x.Value.HasValue)
-        .Select(x => new SensorReading(
-            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
-            x.Value!.Value))
-        .ToArray();
-
-    var memoryTimings = memorySensors
-        .Where(x => x.Sensor.SensorType == SensorType.Timing)
-        .Select(x => new
-        {
-            x.HardwareName,
-            x.Sensor,
-            Value = ValidNumber(x.Sensor, 0.01, 10000)
-        })
-        .Where(x => x.Value.HasValue)
-        .Select(x => new SensorReading(
-            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
-            x.Value!.Value))
-        .ToArray();
-
-    var memoryModuleCapacities = memorySensors
-        .Where(x => x.Sensor.SensorType == SensorType.Data
-            && x.Sensor.Name.Contains("Capacity", StringComparison.OrdinalIgnoreCase))
-        .Select(x => new
-        {
-            x.HardwareName,
-            x.Sensor,
-            Value = ValidNumber(x.Sensor, 1, 1_099_511_627_776)
-        })
-        .Where(x => x.Value.HasValue)
-        .Select(x => new SensorReading(
-            $"{x.HardwareName} · {LocalizeSensorName(x.Sensor.Name)}",
-            x.Value!.Value))
-        .ToArray();
-
     // SuperIO-контроллер Nuvoton публикует датчики платы отдельным Hardware-узлом.
     var boardSensors = all
         .Where(h => h.HardwareType == HardwareType.Motherboard
@@ -560,10 +483,6 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         CpuThreadLoadsPercent = cpuThreadLoads,
         CpuVoltagesV = cpuVoltages,
         CpuPowerWatts = cpuPower,
-        MemoryTemperaturesCelsius = memoryTemperatures,
-        MemoryTimingsNs = memoryTimings,
-        MemoryModuleCapacitiesBytes = memoryModuleCapacities,
-        MemoryModules = memoryModules,
         MotherboardTemperaturesCelsius = motherboardTemperatures,
         MotherboardFanSpeedsRpm = motherboardFans,
         MotherboardVoltagesV = motherboardVoltages,
@@ -582,7 +501,7 @@ bool diagnostics = args.Any(arg =>
 var computer = new Computer
 {
     IsCpuEnabled = true,
-    IsMemoryEnabled = true,
+    IsMemoryEnabled = false,
     IsMotherboardEnabled = true,
     IsStorageEnabled = true
 };
@@ -596,49 +515,8 @@ try
 
     if (server)
     {
-        // LibreHardwareMonitor can discover sensors asynchronously after Open().
-        // Warm up once before Rust requests the first sample.
-        // MemoryGroup retries SPD/SMBus discovery four times at 2.5-second
-        // intervals. Wait for those retries before the first full sample.
-        await Task.Delay(TimeSpan.FromSeconds(12));
+        // Take an initial sample after opening the enabled hardware devices.
         _ = ReadHardwareSnapshot(computer);
-
-        // Диагностика памяти: показывает, какие DIMM/Memory-узлы и датчики
-        // реально обнаружил LibreHardwareMonitor на этом компьютере.
-        foreach (var memoryHardwareItem in AllHardware(computer.Hardware)
-            .Where(h => h.HardwareType == HardwareType.Memory))
-        {
-            Console.Error.WriteLine(
-                $"[XEON][RAM] {memoryHardwareItem.Name} | {memoryHardwareItem.Identifier}");
-            foreach (var sensor in memoryHardwareItem.Sensors)
-                Console.Error.WriteLine(
-                    $"[XEON][RAM]   {sensor.SensorType}: {sensor.Name} = {sensor.Value?.ToString() ?? "null"}");
-        }
-
-        Console.Error.WriteLine($"[XEON][RAM] Process elevated: {IsProcessElevated()}");
-        try
-        {
-            var ramReportLines = computer.GetReport()
-                .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                .Where(line =>
-                    line.Contains("Memory Report", StringComparison.OrdinalIgnoreCase) ||
-                    line.Contains("Error while detecting memory", StringComparison.OrdinalIgnoreCase) ||
-                    line.Contains("DIMM", StringComparison.OrdinalIgnoreCase) ||
-                    line.Contains("SPD", StringComparison.OrdinalIgnoreCase) ||
-                    line.Contains("SMBus", StringComparison.OrdinalIgnoreCase))
-                .Take(40)
-                .ToArray();
-
-            foreach (var line in ramReportLines)
-                Console.Error.WriteLine($"[XEON][RAM][REPORT] {line}");
-
-            if (ramReportLines.Length == 0)
-                Console.Error.WriteLine("[XEON][RAM][REPORT] LHM did not include a Memory Report section.");
-        }
-        catch (Exception error)
-        {
-            Console.Error.WriteLine($"[XEON][RAM][REPORT] Could not read LHM report: {error.Message}");
-        }
 
         // Keep LibreHardwareMonitor open between CPU and storage temperature samples.
         string? request;
@@ -659,10 +537,6 @@ try
                     cpu_thread_loads_percent = sample.CpuThreadLoadsPercent,
                     cpu_voltages_v = sample.CpuVoltagesV,
                     cpu_power_w = sample.CpuPowerWatts,
-                    memory_temperatures_celsius = sample.MemoryTemperaturesCelsius,
-                    memory_timings_ns = sample.MemoryTimingsNs,
-                    memory_module_capacities_bytes = sample.MemoryModuleCapacitiesBytes,
-                    memory_modules = sample.MemoryModules,
                     motherboard_temperatures_celsius = sample.MotherboardTemperaturesCelsius,
                     motherboard_fan_speeds_rpm = sample.MotherboardFanSpeedsRpm,
                     motherboard_voltages_v = sample.MotherboardVoltagesV,
@@ -707,17 +581,11 @@ try
 
         var windowsDiskTemperature =
             WindowsStorageTemperature.ReadFirstDeviceTemperature(out var windowsDiskSource);
-        var pawnioDeviceAccessible =
-            WindowsStorageTemperature.IsPawnIoDeviceAccessible(out var pawnioDeviceError);
 
         Console.WriteLine(JsonSerializer.Serialize(new
         {
             status = "ok",
             process_is_elevated = IsProcessElevated(),
-            pawnio_installed = PawnIo.IsInstalled,
-            pawnio_version = PawnIo.Version?.ToString(),
-            pawnio_device_accessible = pawnioDeviceAccessible,
-            pawnio_device_open_error = pawnioDeviceError,
             hardware_count = all.Length,
             cpu_hardware_reports = all
                 .Where(hardware => hardware.HardwareType == HardwareType.Cpu)
@@ -730,7 +598,7 @@ try
             windows_storage_temperature_celsius = windowsDiskTemperature,
             windows_storage_temperature_source = windowsDiskSource,
             hardware = report,
-            // Includes MemoryGroup's own report and any SMBus/SPD detection exception.
+            // Includes the report for the enabled hardware devices.
             computer_report = computer.GetReport()
         }, new JsonSerializerOptions { WriteIndented = true }));
         return;
@@ -799,21 +667,6 @@ internal static class WindowsStorageTemperature
         uint outputBufferSize,
         out uint bytesReturned,
         IntPtr overlapped);
-
-    public static bool IsPawnIoDeviceAccessible(out int lastError)
-    {
-        using var handle = CreateFileW(
-            @"\\?\GLOBALROOT\Device\PawnIO",
-            GenericRead | GenericWrite,
-            FileShareRead | FileShareWrite,
-            IntPtr.Zero,
-            OpenExisting,
-            FileAttributeNormal,
-            IntPtr.Zero);
-
-        lastError = handle.IsInvalid ? Marshal.GetLastWin32Error() : 0;
-        return !handle.IsInvalid;
-    }
 
     public static double? ReadFirstDeviceTemperature(out string? source)
     {
@@ -965,18 +818,6 @@ internal sealed class HardwareSnapshot
 
     [JsonPropertyName("cpu_power_w")]
     public SensorReading[] CpuPowerWatts { get; init; } = Array.Empty<SensorReading>();
-
-    [JsonPropertyName("memory_temperatures_celsius")]
-    public SensorReading[] MemoryTemperaturesCelsius { get; init; } = Array.Empty<SensorReading>();
-
-    [JsonPropertyName("memory_timings_ns")]
-    public SensorReading[] MemoryTimingsNs { get; init; } = Array.Empty<SensorReading>();
-
-    [JsonPropertyName("memory_module_capacities_bytes")]
-    public SensorReading[] MemoryModuleCapacitiesBytes { get; init; } = Array.Empty<SensorReading>();
-
-    [JsonPropertyName("memory_modules")]
-    public string[] MemoryModules { get; init; } = Array.Empty<string>();
 
     [JsonPropertyName("motherboard_temperatures_celsius")]
     public SensorReading[] MotherboardTemperaturesCelsius { get; init; } = Array.Empty<SensorReading>();

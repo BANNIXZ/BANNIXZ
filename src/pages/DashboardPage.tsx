@@ -141,20 +141,13 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
             detail = "Адаптер не обнаружен";
           }
 
-          const ramTemperature =
-            metrics?.memory_temperatures_celsius.length
-              ? Math.max(...metrics.memory_temperatures_celsius.map((sensor) => sensor.value))
-              : null;
-
           const temperature = isCpu
             ? metrics?.cpu_temperature_celsius ?? null
-            : isRam
-              ? ramTemperature
-              : isDisk
-                ? metrics?.disk_temperature_celsius ?? null
-                : isGpu
-                  ? metrics?.gpu_temperature_celsius ?? null
-                  : null;
+            : isDisk
+              ? metrics?.disk_temperature_celsius ?? null
+              : isGpu
+                ? metrics?.gpu_temperature_celsius ?? null
+                : null;
 
           return (
             <div
@@ -194,13 +187,13 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
                 <span>{detail}</span>
               </div>
 
-              {(isCpu || isRam || isDisk || isGpu) && (
+              {(isCpu || isDisk || isGpu) && (
                 <div
                   className={`system-card-temperature ${temperature !== null ? "is-available" : "is-unavailable"}`}
-                  aria-label={isCpu ? "Температура процессора" : isRam ? "Температура оперативной памяти" : isDisk ? "Температура диска" : "Температура видеокарты"}
+                  aria-label={isCpu ? "Температура процессора" : isDisk ? "Температура диска" : "Температура видеокарты"}
                 >
                   <Thermometer size={14} />
-                  <span>{isCpu ? "Температура процессора" : isRam ? "Температура ОЗУ" : isDisk ? "Температура диска" : "Температура видеокарты"}</span>
+                  <span>{isCpu ? "Температура процессора" : isDisk ? "Температура диска" : "Температура видеокарты"}</span>
                   <strong>{temperature !== null ? `${temperature.toFixed(0)}°C` : "НЕТ ДАННЫХ"}</strong>
                 </div>
               )}

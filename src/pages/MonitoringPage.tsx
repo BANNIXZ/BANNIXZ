@@ -61,11 +61,6 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
       ? metrics.gpu_temperature_celsius
       : null;
 
-  const ramTemperature =
-    metrics?.memory_temperatures_celsius.length
-      ? Math.max(...metrics.memory_temperatures_celsius.map((sensor) => sensor.value))
-      : null;
-
   return (
     <>
       <div className="section-heading">
@@ -188,13 +183,11 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
 
           const temperature = isCpu
             ? cpuTemperature
-            : isRam
-              ? ramTemperature
-              : isDisk
-                ? diskTemperature
-                : isGpu
-                  ? gpuTemperature
-                  : null;
+            : isDisk
+              ? diskTemperature
+              : isGpu
+                ? gpuTemperature
+                : null;
 
           return (
             <div
@@ -236,14 +229,12 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                 <span>{detail}</span>
               </div>
 
-              {(isCpu || isRam || isDisk || isGpu) && (
+              {(isCpu || isDisk || isGpu) && (
                 <div
                   className={`system-card-temperature ${temperature !== null ? "is-available" : "is-unavailable"}`}
                   aria-label={
                     isCpu
                       ? "Температура процессора"
-                      : isRam
-                      ? "Температура оперативной памяти"
                       : isDisk
                         ? "Температура диска"
                         : "Температура видеокарты"
@@ -253,9 +244,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                   <span>
                     {isCpu
                       ? "Температура процессора"
-                      : isRam
-                        ? "Температура ОЗУ"
-                        : isDisk
+                      : isDisk
                           ? "Температура диска"
                           : "Температура видеокарты"}
                   </span>

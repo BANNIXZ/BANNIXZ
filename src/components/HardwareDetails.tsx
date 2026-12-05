@@ -95,8 +95,6 @@ export function HardwareDetails({ kind, metrics }: Props) {
     const used = metrics.ram_used_bytes;
     const total = metrics.ram_total_bytes;
     const available = Math.max(0, total - used);
-    const modulesDetected = metrics.memory_modules.length > 0;
-    const temperaturesDetected = metrics.memory_temperatures_celsius.length > 0;
 
     return (
       <div className="hardware-details">
@@ -105,34 +103,6 @@ export function HardwareDetails({ kind, metrics }: Props) {
         <div className="hardware-sensor-row"><span>Всего доступно системе</span><b>{formatGB(total)}</b></div>
         <div className="hardware-sensor-row"><span>Свободно</span><b>{formatGB(available)}</b></div>
         <div className="hardware-sensor-row"><span>Загрузка памяти</span><b>{metrics.ram_usage_percent == null ? "—" : `${metrics.ram_usage_percent.toFixed(1)} %`}</b></div>
-        {modulesDetected && (
-          <div className="hardware-sensor-group">
-            <strong>Обнаруженные планки</strong>
-            <div className="hardware-sensor-list">
-              {metrics.memory_modules.map((module, index) => (
-                <div className="hardware-sensor-row" key={`${module}-${index}`}><span>{module}</span><b>SPD</b></div>
-              ))}
-            </div>
-          </div>
-        )}
-        <SensorGroup
-          title="Объём модулей по SPD"
-          readings={metrics.memory_module_capacities_bytes}
-          unit="ГБ"
-          digits={2}
-          divisor={1024 ** 3}
-        />
-        {temperaturesDetected
-          ? <SensorGroup title="Температуры модулей" readings={metrics.memory_temperatures_celsius} unit="°C" />
-          : <div className="hardware-sensor-row"><span>Температура модулей ОЗУ</span><b>НЕТ ДОСТУПНОГО ДАТЧИКА</b></div>}
-        <SensorGroup title="Тайминги памяти (SPD)" readings={metrics.memory_timings_ns} unit="нс" digits={2} />
-        <div className="hardware-details-empty">
-          {temperaturesDetected
-            ? "Температурные датчики модулей обнаружены."
-            : modulesDetected
-              ? "Планки обнаружены через SPD, но встроенный датчик температуры не найден или недоступен через SMBus."
-              : "Windows показывает общий объём и загрузку ОЗУ, но SPD/SMBus пока не обнаружил отдельные планки. Без доступного термодатчика на DIMM реальную температуру модулей получить нельзя."}
-        </div>
       </div>
     );
   }

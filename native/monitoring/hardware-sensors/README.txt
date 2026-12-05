@@ -1,11 +1,11 @@
 XEON HUB local hardware temperature helper
 ================================================
 
-The helper uses LibreHardwareMonitorLib 0.9.6 to read CPU and supported storage
+The helper uses LibreHardwareMonitorLib 0.9.7-pre785 to read CPU and supported storage
 temperature sensors through Windows hardware monitoring interfaces.
 
 Upstream source:
-https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6
+https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
 
 The library is licensed under MPL-2.0. See:
 - THIRD-PARTY-LICENSE-LibreHardwareMonitor.txt
