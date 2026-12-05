@@ -82,6 +82,7 @@ export type SystemMetrics = {
   gpu_dedicated_memory_total_bytes: number;
   gpu_dedicated_memory_used_bytes: number;
   gpu_shared_memory_used_bytes: number;
+  gpu_shared_memory_valid: boolean;
 
   gpu_dedicated_memory_usage_percent: number | null;
 
