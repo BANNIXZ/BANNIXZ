@@ -214,6 +214,7 @@ function SettingsPageComponent(props: Props) {
   } = props;
 
   const customAccentInputRef = useRef<HTMLInputElement>(null);
+  const pendingAccentValueRef = useRef<string | null>(null);
 
   useEffect(() => {
     const input = customAccentInputRef.current;
@@ -221,36 +222,41 @@ function SettingsPageComponent(props: Props) {
 
     const commitAccent = () => {
       const value = input.value;
+      pendingAccentValueRef.current = null;
       if (!/^#[0-9a-f]{6}$/i.test(value)) return;
-
-      // If the picker was cancelled, restore the previous accent mode without
-      // forcing a React render. The application updates only after a committed color.
-      if (value.toLowerCase() === accent.toLowerCase()) {
-        if (rainbowAccent) {
-          const root = document.documentElement;
-          root.dataset.accent = "rainbow";
-          root.dataset.accentMode = "rainbow";
-          root.style.removeProperty("--accent");
-          root.style.removeProperty("--accent-rgb");
-        }
-        return;
-      }
+      if (value.toLowerCase() === accent.toLowerCase()) return;
 
       applyAccentPreview(value);
       setAccent(value);
       setRainbowAccent(false);
     };
 
-    // The native change event is the commit point. Blur is a fallback for
-    // keyboard navigation and WebViews with different color-picker behavior.
+    const rememberPreview = () => {
+      // Keep only a plain string while the native picker is moving.
+      // No React render and no CSS recalculation happen per color sample.
+      pendingAccentValueRef.current = input.value;
+    };
+
+    const commitOnBlur = () => {
+      if (pendingAccentValueRef.current !== null) commitAccent();
+    };
+
+    input.addEventListener("input", rememberPreview);
     input.addEventListener("change", commitAccent);
-    input.addEventListener("blur", commitAccent);
+    input.addEventListener("blur", commitOnBlur);
 
     return () => {
+      input.removeEventListener("input", rememberPreview);
       input.removeEventListener("change", commitAccent);
-      input.removeEventListener("blur", commitAccent);
+      input.removeEventListener("blur", commitOnBlur);
     };
-  }, [accent, rainbowAccent, setAccent, setRainbowAccent]);
+  }, [accent, setAccent, setRainbowAccent]);
+
+  useEffect(() => {
+    const input = customAccentInputRef.current;
+    if (!input || document.activeElement === input) return;
+    input.value = /^#[0-9a-f]{6}$/i.test(accent) ? accent : "#ffb454";
+  }, [accent]);
 
   const activeProfile =
     metricsProfiles.find((profile) => profile.id === metricsRefreshMode) ??
@@ -423,12 +429,8 @@ function SettingsPageComponent(props: Props) {
               ref={customAccentInputRef}
               id="settings-custom-accent"
               type="color"
-              value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : "#ffb454"}
+              defaultValue={/^#[0-9a-f]{6}$/i.test(accent) ? accent : "#ffb454"}
               aria-label="Выбрать собственный акцентный цвет"
-              onChange={() => {
-                // The native change listener above commits once when the color picker closes.
-                // This React handler deliberately does not update state for intermediate events.
-              }}
             />
             <span>Свой цвет</span>
             <code>{/^#[0-9a-f]{6}$/i.test(accent) ? accent.toUpperCase() : "#FFB454"}</code>
