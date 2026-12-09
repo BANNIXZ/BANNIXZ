@@ -73,7 +73,7 @@ export function PageContent({
         ? { opacity: 0 }
         : {
             opacity: 0,
-            y: performanceMode === "ultra" ? 14 : 8,
+            y: performanceMode === "ultra" ? 6 : 4,
           };
 
   const animate =
@@ -85,12 +85,12 @@ export function PageContent({
     performanceMode === "low" || appearance.motionStyle === "reduced"
       ? { duration: 0 }
       : appearance.motionStyle === "precise"
-        ? { duration: 0.18, ease: [0.16, 1, 0.3, 1] as const }
+        ? { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const }
         : performanceMode === "balanced"
-          ? { duration: 0.22, ease: [0.16, 1, 0.3, 1] as const }
+          ? { duration: 0.20, ease: [0.22, 1, 0.36, 1] as const }
           : {
-              duration: performanceMode === "ultra" ? 0.52 : 0.4,
-              ease: [0.16, 1, 0.3, 1] as const,
+              duration: performanceMode === "ultra" ? 0.30 : 0.26,
+              ease: [0.22, 1, 0.36, 1] as const,
             };
 
   return (
