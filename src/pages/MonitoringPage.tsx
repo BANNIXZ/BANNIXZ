@@ -60,7 +60,7 @@ export function MonitoringPage({
   const expandEase =
     performanceMode === "balanced" || motionStyle === "precise"
       ? "easeOut"
-      : ([0.22, 1, 0.36, 1] as const);
+      : ([0.16, 1, 0.3, 1] as const);
   const cpuAvailable = metrics?.cpu_usage_percent != null;
   const ramAvailable = metrics?.ram_usage_percent != null;
   const diskAvailable =
