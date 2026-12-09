@@ -215,7 +215,7 @@ function SettingsPageComponent(props: Props) {
 
   const customAccentInputRef = useRef<HTMLInputElement>(null);
   const pendingAccentValueRef = useRef(accent);
-  const accentPreviewFrameRef = useRef<number | null>(null);
+  pendingAccentValueRef.current = accent;
 
   useEffect(() => {
     const input = customAccentInputRef.current;
@@ -226,24 +226,16 @@ function SettingsPageComponent(props: Props) {
       if (!/^#[0-9a-f]{6}$/i.test(value)) return;
 
       pendingAccentValueRef.current = value;
-      if (accentPreviewFrameRef.current !== null) {
-        cancelAnimationFrame(accentPreviewFrameRef.current);
-        accentPreviewFrameRef.current = null;
-      }
 
-      const root = document.documentElement;
-      root.classList.remove("accent-preview-active");
-
-      // Opening and cancelling the picker must not disable Rainbow mode or
-      // create a needless React update.
+      // If the picker was cancelled, restore the previous accent mode without
+      // forcing a React render. The application updates only after a committed color.
       if (value.toLowerCase() === accent.toLowerCase()) {
         if (rainbowAccent) {
+          const root = document.documentElement;
           root.dataset.accent = "rainbow";
           root.dataset.accentMode = "rainbow";
           root.style.removeProperty("--accent");
           root.style.removeProperty("--accent-rgb");
-        } else {
-          applyAccentPreview(value);
         }
         return;
       }
@@ -253,35 +245,23 @@ function SettingsPageComponent(props: Props) {
       setRainbowAccent(false);
     };
 
-    // Native "change" fires when the OS color picker commits a value.
-    // "blur" is a fallback for keyboard navigation and other WebViews.
+    // The native change event is the commit point. Blur is a fallback for
+    // keyboard navigation and WebViews with different color-picker behavior.
     input.addEventListener("change", commitAccent);
     input.addEventListener("blur", commitAccent);
 
     return () => {
       input.removeEventListener("change", commitAccent);
       input.removeEventListener("blur", commitAccent);
-      document.documentElement.classList.remove("accent-preview-active");
     };
   }, [accent, rainbowAccent, setAccent, setRainbowAccent]);
 
-  useEffect(() => () => {
-    if (accentPreviewFrameRef.current !== null) {
-      cancelAnimationFrame(accentPreviewFrameRef.current);
-    }
-  }, []);
-
   const previewCustomAccent = (value: string) => {
-    if (!/^#[0-9a-f]{6}$/i.test(value)) return;
-    pendingAccentValueRef.current = value;
-    document.documentElement.classList.add("accent-preview-active");
-
-    // Coalesce rapid color-picker input events into at most one style update per frame.
-    if (accentPreviewFrameRef.current !== null) return;
-    accentPreviewFrameRef.current = requestAnimationFrame(() => {
-      accentPreviewFrameRef.current = null;
-      applyAccentPreview(pendingAccentValueRef.current);
-    });
+    // Track the native input only. Do not touch React state or CSS while
+    // the OS picker streams intermediate colors.
+    if (/^#[0-9a-f]{6}$/i.test(value)) {
+      pendingAccentValueRef.current = value;
+    }
   };
 
   const activeProfile =
