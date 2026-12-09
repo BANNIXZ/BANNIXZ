@@ -232,6 +232,7 @@ function SettingsPageComponent(props: Props) {
       }
 
       applyAccentPreview(value);
+      document.documentElement.classList.remove("accent-preview-active");
       setAccent(value);
       setRainbowAccent(false);
     };
@@ -244,6 +245,7 @@ function SettingsPageComponent(props: Props) {
     return () => {
       input.removeEventListener("change", commitAccent);
       input.removeEventListener("blur", commitAccent);
+      document.documentElement.classList.remove("accent-preview-active");
     };
   }, [setAccent, setRainbowAccent]);
 
@@ -256,6 +258,7 @@ function SettingsPageComponent(props: Props) {
   const previewCustomAccent = (value: string) => {
     if (!/^#[0-9a-f]{6}$/i.test(value)) return;
     pendingAccentValueRef.current = value;
+    document.documentElement.classList.add("accent-preview-active");
 
     // Coalesce rapid color-picker input events into at most one style update per frame.
     if (accentPreviewFrameRef.current !== null) return;
