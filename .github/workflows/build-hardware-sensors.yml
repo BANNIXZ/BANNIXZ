@@ -16,6 +16,7 @@ on:
       - work/ui-performance-splash
       - work/monitoring-fix
       - chore/remove-ram-temperature-experiments
+      - fix/monitoring-temperatures-card-layout
     paths:
       - "native/monitoring/hardware-sensors/**"
       - ".github/workflows/build-hardware-sensors.yml"
