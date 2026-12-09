@@ -254,12 +254,12 @@ function App() {
         performanceMode === "low" || appearance.motionStyle === "reduced"
           ? { duration: 0 }
           : appearance.motionStyle === "precise"
-            ? { duration: 0.18, ease: [0.16, 1, 0.3, 1] }
+            ? { duration: 0.16, ease: [0.22, 1, 0.36, 1] }
             : performanceMode === "balanced"
-              ? { duration: 0.22, ease: [0.16, 1, 0.3, 1] }
+              ? { duration: 0.20, ease: [0.22, 1, 0.36, 1] }
               : {
-                  duration: performanceMode === "ultra" ? 0.5 : 0.4,
-                  ease: [0.16, 1, 0.3, 1],
+                  duration: performanceMode === "ultra" ? 0.30 : 0.26,
+                  ease: [0.22, 1, 0.36, 1],
                 }
       }
     >
