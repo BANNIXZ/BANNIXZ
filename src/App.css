@@ -43,13 +43,24 @@
   box-sizing: border-box !important;
 }
 
-.monitoring-page .system-grid > .system-card.is-expanded {
+.monitoring-page .system-grid > .system-card.is-expanded,
+.monitoring-page .system-grid > .system-card.is-closing {
   grid-column: 1 / -1 !important;
   width: 100% !important;
   min-width: 0 !important;
   min-height: 0 !important;
   height: auto !important;
   align-self: stretch;
+}
+
+.monitoring-page .system-grid > .system-card.is-closing {
+  /* Do not narrow the sensor text until the height-collapse animation is finished. */
+  pointer-events: auto;
+}
+
+.monitoring-page .system-card.is-expanded:hover,
+.monitoring-page .system-card.is-closing:hover {
+  transform: none;
 }
 
 .monitoring-page .system-card-top,
@@ -164,7 +175,7 @@
 }
 
 .monitoring-page .system-card-expand svg {
-  transition: transform .24s cubic-bezier(.22, 1, .36, 1);
+  transition: transform .36s cubic-bezier(.16, 1, .3, 1);
 }
 
 .monitoring-page .system-card-expanded-shell,
@@ -178,6 +189,8 @@
 
 .monitoring-page .system-card-expanded {
   display: block;
+  width: 100%;
+  min-width: 0;
   margin-top: 10px;
   padding: 14px 16px;
   overflow: visible;
@@ -242,7 +255,7 @@
   min-width: 0;
   max-width: 100%;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   word-break: normal;
   text-align: right;
 }
