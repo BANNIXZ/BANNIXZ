@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using System.Security.Principal;
 using Microsoft.Win32.SafeHandles;
 using System.Text.Json;
@@ -27,6 +28,32 @@ static bool IsProcessElevated()
 {
     using var identity = WindowsIdentity.GetCurrent();
     return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+}
+
+static void ValidateMutexAclRuntime()
+{
+    // Same ACL rule LibreHardwareMonitor uses when creating its shared bus mutexes.
+    // Fail here with a focused diagnostic if the .NET ACL assembly is incompatible.
+    var worldSid = new SecurityIdentifier(WellKnownSidType.WorldSid, null);
+    _ = new MutexAccessRule(
+        worldSid,
+        MutexRights.FullControl,
+        AccessControlType.Allow);
+}
+
+static void KeepServerPipeAliveWithEmptySamples()
+{
+    // Do not let a sensor-library startup failure terminate the persistent helper.
+    // The Rust side still receives a valid empty snapshot and keeps CPU/GPU metrics alive.
+    string? request;
+    while ((request = Console.ReadLine()) is not null)
+    {
+        if (!string.Equals(request.Trim(), "sample", StringComparison.OrdinalIgnoreCase))
+            continue;
+
+        Console.WriteLine(JsonSerializer.Serialize(HardwareSnapshot.Empty));
+        Console.Out.Flush();
+    }
 }
 
 static double? ValidTemperature(ISensor sensor)
@@ -58,11 +85,14 @@ static (double? CpuTemperature, double? DiskTemperature)
     // Некоторые платы публикуют температуру процессора в разделе Motherboard,
     // даже если LibreHardwareMonitor не показывает CPU Package в HardwareType.Cpu.
     var motherboardCpuSensors = all
-        .Where(h => h.HardwareType == HardwareType.Motherboard)
-        .SelectMany(h => h.Sensors)
-        .Where(s =>
-            s.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase) ||
-            s.Name.Contains("Processor", StringComparison.OrdinalIgnoreCase))
+        .Where(h => h.HardwareType == HardwareType.Motherboard
+            || h.HardwareType == HardwareType.SuperIO
+            || h.HardwareType == HardwareType.EmbeddedController)
+        .SelectMany(h => h.Sensors.Where(sensor =>
+            sensor.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase)
+            || sensor.Name.Contains("Processor", StringComparison.OrdinalIgnoreCase)
+            || (h.Name.Contains("NCT6779D", StringComparison.OrdinalIgnoreCase)
+                && sensor.Name.Equals("Temperature #1", StringComparison.OrdinalIgnoreCase))))
         .Select(s => new { Sensor = s, Temperature = ValidTemperature(s) })
         .Where(x => x.Temperature.HasValue)
         .ToArray();
@@ -309,11 +339,13 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         .Where(h => h.HardwareType == HardwareType.Motherboard
             || h.HardwareType == HardwareType.SuperIO
             || h.HardwareType == HardwareType.EmbeddedController)
-        .SelectMany(h => h.Sensors)
-        .Where(s => s.SensorType == SensorType.Temperature
-            && (s.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase)
-                || s.Name.Contains("Processor", StringComparison.OrdinalIgnoreCase)))
-        .Select(s => new { Sensor = s, Temperature = ValidTemperature(s) })
+        .SelectMany(h => h.Sensors.Where(sensor =>
+            sensor.SensorType == SensorType.Temperature
+            && (sensor.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase)
+                || sensor.Name.Contains("Processor", StringComparison.OrdinalIgnoreCase)
+                || (h.Name.Contains("NCT6779D", StringComparison.OrdinalIgnoreCase)
+                    && sensor.Name.Equals("Temperature #1", StringComparison.OrdinalIgnoreCase))))
+            .Select(sensor => new { Sensor = sensor, Temperature = ValidTemperature(sensor) }))
         .Where(x => x.Temperature.HasValue)
         .ToArray();
 
@@ -540,6 +572,7 @@ var computer = new Computer
 
 try
 {
+    ValidateMutexAclRuntime();
     computer.Open();
 
     foreach (IHardware hardware in computer.Hardware)
@@ -620,6 +653,8 @@ try
         {
             status = "ok",
             process_is_elevated = IsProcessElevated(),
+            libre_hardware_monitor_version = typeof(Computer).Assembly.GetName().Version?.ToString(),
+            mutex_acl_preflight = "passed",
             hardware_count = all.Length,
             cpu_hardware_reports = all
                 .Where(hardware => hardware.HardwareType == HardwareType.Cpu)
@@ -657,7 +692,16 @@ catch (Exception exception)
     }
     else
     {
-        Console.WriteLine("{\"cpu_temperature_celsius\":null,\"disk_temperature_celsius\":null}");
+        Console.Error.WriteLine(exception.ToString());
+
+        if (server)
+        {
+            KeepServerPipeAliveWithEmptySamples();
+        }
+        else
+        {
+            Console.WriteLine("{\"cpu_temperature_celsius\":null,\"disk_temperature_celsius\":null}");
+        }
     }
 }
 finally
