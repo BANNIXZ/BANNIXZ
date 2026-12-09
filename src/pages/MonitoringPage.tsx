@@ -234,7 +234,7 @@ export function MonitoringPage({
 
           return (
             <div
-              className={`system-card ${isCardExpanded ? "is-expanded" : isCardClosing ? "is-closing" : ""}`}
+              className={`system-card ${isCardExpanded || isCardClosing ? "is-expanded" : ""} ${isCardClosing ? "is-closing" : ""}`}
               role="button"
               tabIndex={0}
               aria-expanded={isCardExpanded}
