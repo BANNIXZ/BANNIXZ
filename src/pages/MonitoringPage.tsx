@@ -29,38 +29,22 @@ export function MonitoringPage({
   motionStyle,
 }: Props) {
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
-  const [closingCards, setClosingCards] = useState<Record<string, boolean>>({});
 
   const toggleCard = (short: string) => {
-    const isCurrentlyExpanded = Boolean(expandedCards[short]);
-    setClosingCards((current) => ({ ...current, [short]: isCurrentlyExpanded }));
     setExpandedCards((current) => ({ ...current, [short]: !current[short] }));
-  };
-
-  const finishCardCollapse = (short: string) => {
-    if (expandedCards[short]) return;
-    setClosingCards((current) => {
-      if (!current[short]) return current;
-      const next = { ...current };
-      delete next[short];
-      return next;
-    });
   };
 
   const expandDuration =
     performanceMode === "low" || motionStyle === "reduced"
       ? 0
       : motionStyle === "precise"
-        ? 0.18
+        ? 0.16
         : performanceMode === "balanced"
-          ? 0.22
+          ? 0.20
           : performanceMode === "ultra"
-            ? 0.48
-            : 0.40;
-  const expandEase =
-    performanceMode === "balanced" || motionStyle === "precise"
-      ? "easeOut"
-      : ([0.16, 1, 0.3, 1] as const);
+            ? 0.30
+            : 0.26;
+  const expandEase = [0.22, 1, 0.36, 1] as const;
   const cpuAvailable = metrics?.cpu_usage_percent != null;
   const ramAvailable = metrics?.ram_usage_percent != null;
   const diskAvailable =
@@ -230,11 +214,10 @@ export function MonitoringPage({
                 ? gpuTemperature
                 : null;
           const isCardExpanded = Boolean(expandedCards[card.short]);
-          const isCardClosing = Boolean(closingCards[card.short]);
 
           return (
             <div
-              className={`system-card ${isCardExpanded || isCardClosing ? "is-expanded" : ""} ${isCardClosing ? "is-closing" : ""}`}
+              className={`system-card ${isCardExpanded ? "is-expanded" : ""}`}
               role="button"
               tabIndex={0}
               aria-expanded={isCardExpanded}
@@ -300,11 +283,14 @@ export function MonitoringPage({
                 initial={false}
                 animate={{
                   height: isCardExpanded ? "auto" : 0,
+                  opacity: isCardExpanded ? 1 : 0,
+                  marginTop: isCardExpanded ? 12 : 0,
                 }}
                 transition={{
                   height: { duration: expandDuration, ease: expandEase },
+                  opacity: { duration: expandDuration ? Math.min(expandDuration, 0.17) : 0, ease: "easeOut" },
+                  marginTop: { duration: expandDuration, ease: expandEase },
                 }}
-                onAnimationComplete={() => finishCardCollapse(card.short)}
                 style={{
                   display: "block",
                   width: "100%",
