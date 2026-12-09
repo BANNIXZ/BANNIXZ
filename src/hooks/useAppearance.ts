@@ -75,7 +75,7 @@ export function useAppearance() {
     // data-perf управляется только App.tsx, чтобы смена темы или акцента
     // не могла случайно вернуть предыдущий профиль производительности.
     root.dataset.theme = theme;
-    root.dataset.accent = rainbowAccent ? "rainbow" : accentItem?.id ?? "amber";
+    root.dataset.accent = rainbowAccent ? "rainbow" : accentItem?.id ?? "custom";
     root.dataset.accentMode = rainbowAccent ? "rainbow" : "solid";
     root.dataset.font = font;
     root.dataset.textScale = textScale;
