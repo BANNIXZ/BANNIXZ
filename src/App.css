@@ -8,6 +8,15 @@
 @import "./styles/performance.css";
 @import "./styles/settings-enhancements.css";
 
+/* The native custom-color picker streams many input events.
+   Apply the live preview without restarting hundreds of CSS transitions per sample. */
+:root.accent-preview-active *,
+:root.accent-preview-active *::before,
+:root.accent-preview-active *::after {
+  transition-duration: 0ms !important;
+  transition-delay: 0ms !important;
+}
+
 /* =========================================================
    XEON HUB — MONITORING PAGE LAYOUT
    Стили намеренно ограничены страницей мониторинга: Dashboard
