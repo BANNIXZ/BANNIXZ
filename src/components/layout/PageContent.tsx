@@ -85,12 +85,12 @@ export function PageContent({
     performanceMode === "low" || appearance.motionStyle === "reduced"
       ? { duration: 0 }
       : appearance.motionStyle === "precise"
-        ? { duration: 0.18, ease: "easeOut" as const }
+        ? { duration: 0.18, ease: [0.16, 1, 0.3, 1] as const }
         : performanceMode === "balanced"
-          ? { duration: 0.14, ease: "easeOut" as const }
+          ? { duration: 0.22, ease: [0.16, 1, 0.3, 1] as const }
           : {
-              duration: performanceMode === "ultra" ? 0.48 : 0.34,
-              ease: [0.22, 1, 0.36, 1] as const,
+              duration: performanceMode === "ultra" ? 0.52 : 0.4,
+              ease: [0.16, 1, 0.3, 1] as const,
             };
 
   return (
