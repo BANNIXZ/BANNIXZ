@@ -925,3 +925,33 @@
     min-height: 226px !important;
   }
 }
+
+
+/* Final interaction polish for the shared dashboard/monitoring tiles. */
+.page-content .system-card {
+  transition:
+    transform .18s cubic-bezier(.22, 1, .36, 1),
+    border-color .18s ease,
+    background-color .18s ease;
+}
+
+.page-content .system-card:hover {
+  transform: translateY(-2px);
+}
+
+.page-content .system-card.is-expanded:hover {
+  transform: none;
+  border-color: var(--accent-border);
+}
+
+.page-content .system-card-expand svg {
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+
+.page-content .system-card-expanded-shell,
+.page-content .system-card-expanded-clip {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
