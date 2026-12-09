@@ -2,6 +2,31 @@ use std::env;
 use std::fs;
 use std::path::PathBuf;
 
+fn resolve_dotnet_executable() -> PathBuf {
+    let mut candidates = Vec::new();
+
+    if let Some(root) = env::var_os("DOTNET_ROOT") {
+        candidates.push(PathBuf::from(root).join("dotnet.exe"));
+    }
+
+    for variable in ["ProgramFiles", "ProgramW6432"] {
+        if let Some(program_files) = env::var_os(variable) {
+            candidates.push(PathBuf::from(program_files).join("dotnet").join("dotnet.exe"));
+        }
+    }
+
+    if let Some(path) = env::var_os("PATH") {
+        candidates.extend(
+            env::split_paths(&path).map(|directory| directory.join("dotnet.exe"))
+        );
+    }
+
+    candidates
+        .into_iter()
+        .find(|candidate| candidate.is_file())
+        .unwrap_or_else(|| PathBuf::from("dotnet"))
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=../native/monitoring/CMakeLists.txt");
     println!("cargo:rerun-if-changed=../native/monitoring/src/monitoring.cpp");
@@ -72,7 +97,10 @@ fn main() {
     let helper_out = out_dir.join("hardware-sensors");
     fs::create_dir_all(&helper_out).expect("Failed to create hardware helper output directory");
 
-    match std::process::Command::new("dotnet")
+    let dotnet_executable = resolve_dotnet_executable();
+    println!("cargo:warning=Using .NET CLI: {}", dotnet_executable.display());
+
+    match std::process::Command::new(&dotnet_executable)
         .arg("publish")
         .arg(&helper_project)
         .args(["-c", "Release", "-r", "win-x64", "--self-contained", "true"])
