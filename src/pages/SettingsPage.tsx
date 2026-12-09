@@ -184,8 +184,37 @@ function PreferenceSwitch({
 }
 
 function SettingsPageComponent(props: Props) {
+  const {
+    theme,
+    setTheme,
+    accent,
+    setAccent,
+    font,
+    setFont,
+    textScale,
+    setTextScale,
+    rainbowAccent,
+    setRainbowAccent,
+    performanceMode,
+    setPerformanceMode,
+    metricsRefreshMode,
+    setMetricsRefreshMode,
+    interfaceDensity,
+    setInterfaceDensity,
+    motionStyle,
+    setMotionStyle,
+    ambientEffects,
+    setAmbientEffects,
+    showStartupScreen,
+    setShowStartupScreen,
+    rememberLastPage,
+    setRememberLastPage,
+    sidebarCompact,
+    setSidebarCompact,
+  } = props;
+
   const customAccentInputRef = useRef<HTMLInputElement>(null);
-  const pendingAccentValueRef = useRef("#ffb454");
+  const pendingAccentValueRef = useRef(accent);
   const accentPreviewFrameRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -235,35 +264,6 @@ function SettingsPageComponent(props: Props) {
       applyAccentPreview(pendingAccentValueRef.current);
     });
   };
-
-  const {
-    theme,
-    setTheme,
-    accent,
-    setAccent,
-    font,
-    setFont,
-    textScale,
-    setTextScale,
-    rainbowAccent,
-    setRainbowAccent,
-    performanceMode,
-    setPerformanceMode,
-    metricsRefreshMode,
-    setMetricsRefreshMode,
-    interfaceDensity,
-    setInterfaceDensity,
-    motionStyle,
-    setMotionStyle,
-    ambientEffects,
-    setAmbientEffects,
-    showStartupScreen,
-    setShowStartupScreen,
-    rememberLastPage,
-    setRememberLastPage,
-    sidebarCompact,
-    setSidebarCompact,
-  } = props;
 
   const activeProfile =
     metricsProfiles.find((profile) => profile.id === metricsRefreshMode) ??
