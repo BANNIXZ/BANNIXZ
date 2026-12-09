@@ -562,6 +562,16 @@ bool server = args.Any(arg =>
 bool diagnostics = args.Any(arg =>
     string.Equals(arg, "--diagnostics", StringComparison.OrdinalIgnoreCase));
 
+bool aclSelfTest = args.Any(arg =>
+    string.Equals(arg, "--acl-self-test", StringComparison.OrdinalIgnoreCase));
+
+if (aclSelfTest)
+{
+    ValidateMutexAclRuntime();
+    Console.WriteLine("WINDOWS_MUTEX_ACL_SELF_TEST=PASSED");
+    return;
+}
+
 var computer = new Computer
 {
     IsCpuEnabled = true,
