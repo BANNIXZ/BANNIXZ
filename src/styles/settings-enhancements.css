@@ -806,3 +806,122 @@
 :root[data-motion-style="reduced"] .brand-mark::after { display: none; }
 :root[data-motion-style="reduced"] .brand-mark > span { text-shadow: none; }
 :root[data-motion-style="reduced"] .nav-indicator { box-shadow: none; }
+
+
+/* =========================================================
+   XEON HUB — STABLE SYSTEM CARD GRID
+   Cards keep their column width while details expand inside
+   the card. No full-row span, width animation or text reflow.
+   ========================================================= */
+.page-content .system-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-auto-rows: max-content;
+  align-items: start !important;
+  gap: 14px !important;
+  width: 100%;
+  min-width: 0;
+}
+
+.page-content .system-grid > .system-card {
+  display: flex;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  min-height: 252px !important;
+  height: auto !important;
+  flex: initial !important;
+  flex-direction: column;
+  align-self: start !important;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.page-content .system-grid > .system-card.is-expanded {
+  grid-column: auto !important;
+  width: 100% !important;
+}
+
+.page-content .system-card-top {
+  margin-bottom: 13px !important;
+}
+
+.page-content .system-card-name {
+  display: -webkit-box;
+  min-height: 2.45em;
+  overflow: hidden;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.page-content .system-card-value {
+  margin: 6px 0 10px !important;
+  line-height: 1.08;
+  white-space: nowrap;
+}
+
+.page-content .system-card-bottom {
+  display: flex;
+  min-width: 0;
+  min-height: 3em;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 9px;
+  overflow: hidden;
+  line-height: 1.4;
+}
+
+.page-content .system-card-bottom > span:last-child {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  word-break: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.page-content .system-card-temperature {
+  min-height: 36px;
+  margin-top: 9px;
+  padding-top: 8px;
+  box-sizing: border-box;
+}
+
+.page-content .system-card-expanded-shell {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.page-content .system-card-expanded {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  box-sizing: border-box;
+}
+
+@media (max-width: 1050px) {
+  .page-content .system-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 650px) {
+  .page-content .system-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .page-content .system-grid > .system-card {
+    min-height: 226px !important;
+  }
+}
