@@ -29,16 +29,34 @@ export function MonitoringPage({
   motionStyle,
 }: Props) {
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
+  const [closingCards, setClosingCards] = useState<Record<string, boolean>>({});
+
+  const toggleCard = (short: string) => {
+    const isCurrentlyExpanded = Boolean(expandedCards[short]);
+    setClosingCards((current) => ({ ...current, [short]: isCurrentlyExpanded }));
+    setExpandedCards((current) => ({ ...current, [short]: !current[short] }));
+  };
+
+  const finishCardCollapse = (short: string) => {
+    if (expandedCards[short]) return;
+    setClosingCards((current) => {
+      if (!current[short]) return current;
+      const next = { ...current };
+      delete next[short];
+      return next;
+    });
+  };
+
   const expandDuration =
     performanceMode === "low" || motionStyle === "reduced"
       ? 0
       : motionStyle === "precise"
         ? 0.18
         : performanceMode === "balanced"
-          ? 0.16
+          ? 0.22
           : performanceMode === "ultra"
-            ? 0.34
-            : 0.26;
+            ? 0.48
+            : 0.40;
   const expandEase =
     performanceMode === "balanced" || motionStyle === "precise"
       ? "easeOut"
@@ -211,25 +229,21 @@ export function MonitoringPage({
               : isGpu
                 ? gpuTemperature
                 : null;
+          const isCardExpanded = Boolean(expandedCards[card.short]);
+          const isCardClosing = Boolean(closingCards[card.short]);
 
           return (
             <div
-              className={`system-card ${expandedCards[card.short] ? "is-expanded" : ""}`}
+              className={`system-card ${isCardExpanded ? "is-expanded" : isCardClosing ? "is-closing" : ""}`}
               role="button"
               tabIndex={0}
-              aria-expanded={Boolean(expandedCards[card.short])}
+              aria-expanded={isCardExpanded}
               aria-controls={`sensor-details-${card.short.toLowerCase()}`}
-              onClick={() => setExpandedCards((current) => ({
-                ...current,
-                [card.short]: !current[card.short],
-              }))}
+              onClick={() => toggleCard(card.short)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
-                  setExpandedCards((current) => ({
-                    ...current,
-                    [card.short]: !current[card.short],
-                  }));
+                  toggleCard(card.short);
                 }
               }} key={card.short}>
               <div className="system-card-top">
@@ -285,21 +299,22 @@ export function MonitoringPage({
                 className="system-card-expanded-shell"
                 initial={false}
                 animate={{
-                  height: expandedCards[card.short] ? "auto" : 0,
-                  marginTop: expandedCards[card.short] ? 10 : 0,
+                  height: isCardExpanded ? "auto" : 0,
                 }}
                 transition={{
                   height: { duration: expandDuration, ease: expandEase },
-                  marginTop: { duration: expandDuration, ease: expandEase },
                 }}
+                onAnimationComplete={() => finishCardCollapse(card.short)}
                 style={{
                   display: "block",
+                  width: "100%",
+                  minWidth: 0,
                   flex: "0 0 auto",
                   minHeight: 0,
                   overflow: "hidden",
-                  pointerEvents: expandedCards[card.short] ? "auto" : "none",
+                  pointerEvents: isCardExpanded ? "auto" : "none",
                 }}
-                aria-hidden={!expandedCards[card.short]}
+                aria-hidden={!isCardExpanded}
               >
                 <div className="system-card-expanded-clip">
                   <div className="system-card-expanded">
