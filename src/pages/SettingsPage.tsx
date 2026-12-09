@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { motion } from "framer-motion";
 import {
@@ -22,6 +22,21 @@ import type { FontId, ThemeId } from "../types";
 import type { MetricsRefreshMode } from "../hooks/useSystemMetrics";
 import type { InterfaceDensity, MotionStyle } from "../hooks/useAppearance";
 import type { PerformanceMode } from "../App";
+
+function applyAccentPreview(value: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(value)) return;
+
+  const normalized = value.toLowerCase();
+  const red = parseInt(normalized.slice(1, 3), 16);
+  const green = parseInt(normalized.slice(3, 5), 16);
+  const blue = parseInt(normalized.slice(5, 7), 16);
+  const root = document.documentElement;
+
+  root.dataset.accent = "custom";
+  root.dataset.accentMode = "solid";
+  root.style.setProperty("--accent", normalized);
+  root.style.setProperty("--accent-rgb", `${red}, ${green}, ${blue}`);
+}
 
 type Props = {
   theme: ThemeId;
@@ -99,7 +114,7 @@ const motionProfiles: {
     title: "Плавный",
     tag: "FLUID",
     description: "Мягкие появления и выразительные переходы",
-    preview: "0,34 с",
+    preview: "0,40 с",
   },
   {
     id: "precise",
@@ -169,6 +184,58 @@ function PreferenceSwitch({
 }
 
 function SettingsPageComponent(props: Props) {
+  const customAccentInputRef = useRef<HTMLInputElement>(null);
+  const pendingAccentValueRef = useRef("#ffb454");
+  const accentPreviewFrameRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const input = customAccentInputRef.current;
+    if (!input) return;
+
+    const commitAccent = () => {
+      const value = input.value;
+      if (!/^#[0-9a-f]{6}$/i.test(value)) return;
+
+      pendingAccentValueRef.current = value;
+      if (accentPreviewFrameRef.current !== null) {
+        cancelAnimationFrame(accentPreviewFrameRef.current);
+        accentPreviewFrameRef.current = null;
+      }
+
+      applyAccentPreview(value);
+      setAccent(value);
+      setRainbowAccent(false);
+    };
+
+    // Native "change" fires when the OS color picker commits a value.
+    // "blur" is a fallback for keyboard navigation and other WebViews.
+    input.addEventListener("change", commitAccent);
+    input.addEventListener("blur", commitAccent);
+
+    return () => {
+      input.removeEventListener("change", commitAccent);
+      input.removeEventListener("blur", commitAccent);
+    };
+  }, [setAccent, setRainbowAccent]);
+
+  useEffect(() => () => {
+    if (accentPreviewFrameRef.current !== null) {
+      cancelAnimationFrame(accentPreviewFrameRef.current);
+    }
+  }, []);
+
+  const previewCustomAccent = (value: string) => {
+    if (!/^#[0-9a-f]{6}$/i.test(value)) return;
+    pendingAccentValueRef.current = value;
+
+    // Coalesce rapid color-picker input events into at most one style update per frame.
+    if (accentPreviewFrameRef.current !== null) return;
+    accentPreviewFrameRef.current = requestAnimationFrame(() => {
+      accentPreviewFrameRef.current = null;
+      applyAccentPreview(pendingAccentValueRef.current);
+    });
+  };
+
   const {
     theme,
     setTheme,
@@ -366,14 +433,12 @@ function SettingsPageComponent(props: Props) {
           </button>
           <label className="settings-custom-accent" htmlFor="settings-custom-accent">
             <input
+              ref={customAccentInputRef}
               id="settings-custom-accent"
               type="color"
               value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : "#ffb454"}
               aria-label="Выбрать собственный акцентный цвет"
-              onChange={(event) => {
-                setAccent(event.target.value);
-                setRainbowAccent(false);
-              }}
+              onInput={(event) => previewCustomAccent(event.currentTarget.value)}
             />
             <span>Свой цвет</span>
             <code>{/^#[0-9a-f]{6}$/i.test(accent) ? accent.toUpperCase() : "#FFB454"}</code>
