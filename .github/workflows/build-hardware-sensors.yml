@@ -17,6 +17,7 @@ on:
       - work/monitoring-fix
       - chore/remove-ram-temperature-experiments
       - fix/monitoring-temperatures-card-layout
+      - fix/xeon-hub-monitoring-layout-sensors
     paths:
       - "native/monitoring/hardware-sensors/**"
       - ".github/workflows/build-hardware-sensors.yml"
