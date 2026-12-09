@@ -8,34 +8,66 @@
 @import "./styles/performance.css";
 @import "./styles/settings-enhancements.css";
 
-/* XEON HUB FINAL CARD LAYOUT FIX */
+/* =========================================================
+   XEON HUB — ЕДИНАЯ СЕТКА КАРТОЧЕК МОНИТОРИНГА
+   Grid используется последовательно: flex-переопределение ниже
+   ломало ширину раскрытых карточек и перенос длинных описаний.
+   ========================================================= */
 
-/* Средние, более широкие и низкие карточки */
 .system-grid {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 14px !important;
+  grid-auto-rows: minmax(185px, auto);
   align-items: stretch;
+  gap: 14px !important;
+  width: 100%;
+  min-width: 0;
 }
 
-.system-card {
-  min-width: 0;
+.system-grid > .system-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0 !important;
+  width: 100%;
+  max-width: none !important;
   min-height: 185px !important;
   height: auto !important;
+  box-sizing: border-box !important;
   padding: 12px 16px 11px !important;
 }
 
+.system-card.is-expanded,
+.system-grid > .system-card.is-expanded {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 220px !important;
+  height: auto !important;
+  flex: initial !important;
+}
+
 .system-card-top {
+  min-width: 0;
   margin-bottom: 9px !important;
 }
 
 .system-icon {
   width: 34px !important;
   height: 34px !important;
+  flex: 0 0 34px;
+}
+
+.system-card-name,
+.system-card-value,
+.system-card-bottom {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .system-card-name {
   line-height: 1.2 !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 .system-card-value {
@@ -45,24 +77,47 @@
 }
 
 .system-card-bottom {
-  min-height: 0 !important;
+  display: flex;
+  align-items: flex-start;
   flex: 0 0 auto !important;
+  gap: 7px;
+  width: 100%;
+  min-height: 0 !important;
   padding-top: 6px !important;
   font-size: .73rem !important;
-  line-height: 1.3 !important;
+  line-height: 1.4 !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.system-card-bottom > span:last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 .system-card-temperature {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
   margin-top: 6px !important;
   padding-top: 6px !important;
 }
 
-/* Кнопка раскрытия */
+.system-card-temperature strong {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
 .system-card-controls {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
 }
 
 .system-card-expand {
@@ -77,6 +132,7 @@
   background: var(--surface-2);
   color: var(--text-muted);
   cursor: pointer;
+  pointer-events: none;
 }
 
 .system-card-expand:hover {
@@ -85,76 +141,6 @@
   color: var(--accent);
 }
 
-/* ВАЖНО: раскрытая карточка занимает всю строку */
-.system-card.is-expanded {
-  grid-column: 1 / -1 !important;
-  width: 100%;
-  min-height: 220px !important;
-  height: auto !important;
-}
-
-.system-card-expanded {
-  width: 100%;
-  box-sizing: border-box;
-  margin-top: 10px;
-}
-
-/* Адаптация под небольшие окна */
-@media (max-width: 1050px) {
-  .system-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-}
-
-@media (max-width: 650px) {
-  .system-grid {
-    grid-template-columns: 1fr !important;
-  }
-
-  .system-card.is-expanded {
-    grid-column: 1 / -1 !important;
-  }
-}
-
-/* XEON HUB FLEX LAST ROW FIX */
-.system-grid {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 14px !important;
-  align-items: stretch !important;
-}
-
-.system-grid > .system-card {
-  flex: 1 1 calc((100% - 28px) / 3) !important;
-  min-width: 0 !important;
-  max-width: none !important;
-  box-sizing: border-box !important;
-}
-
-.system-grid > .system-card.is-expanded {
-  flex: 1 1 100% !important;
-  width: 100% !important;
-  grid-column: auto !important;
-}
-
-@media (max-width: 1050px) {
-  .system-grid > .system-card {
-    flex-basis: calc((100% - 14px) / 2) !important;
-  }
-
-  .system-grid > .system-card.is-expanded {
-    flex-basis: 100% !important;
-  }
-}
-
-@media (max-width: 650px) {
-  .system-grid > .system-card,
-  .system-grid > .system-card.is-expanded {
-    flex-basis: 100% !important;
-  }
-}
-
-/* XEON HUB WHOLE CARD CLICK */
 .system-card[role="button"] {
   cursor: pointer;
 }
@@ -164,7 +150,83 @@
   outline-offset: 3px;
 }
 
-.system-card-expand {
-  pointer-events: none;
-  cursor: inherit;
+.system-card-expanded-shell,
+.system-card-expanded-clip,
+.system-card-expanded {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.system-card-expanded {
+  margin-top: 10px;
+}
+
+/* Длинные названия GPU/сенсоров переносятся по словам, а не по буквам. */
+.hardware-details,
+.hardware-sensor-group,
+.hardware-sensor-list {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.hardware-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px 18px;
+}
+
+.hardware-details-heading,
+.hardware-details-empty {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.hardware-sensor-group {
+  min-width: 0;
+}
+
+.hardware-sensor-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(76px, auto);
+  align-items: start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.hardware-sensor-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.hardware-sensor-row > b {
+  min-width: 0;
+  max-width: 100%;
+  text-align: right;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media (max-width: 1050px) {
+  .system-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .system-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .hardware-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
