@@ -214,8 +214,6 @@ function SettingsPageComponent(props: Props) {
   } = props;
 
   const customAccentInputRef = useRef<HTMLInputElement>(null);
-  const pendingAccentValueRef = useRef(accent);
-  pendingAccentValueRef.current = accent;
 
   useEffect(() => {
     const input = customAccentInputRef.current;
@@ -224,8 +222,6 @@ function SettingsPageComponent(props: Props) {
     const commitAccent = () => {
       const value = input.value;
       if (!/^#[0-9a-f]{6}$/i.test(value)) return;
-
-      pendingAccentValueRef.current = value;
 
       // If the picker was cancelled, restore the previous accent mode without
       // forcing a React render. The application updates only after a committed color.
@@ -255,14 +251,6 @@ function SettingsPageComponent(props: Props) {
       input.removeEventListener("blur", commitAccent);
     };
   }, [accent, rainbowAccent, setAccent, setRainbowAccent]);
-
-  const previewCustomAccent = (value: string) => {
-    // Track the native input only. Do not touch React state or CSS while
-    // the OS picker streams intermediate colors.
-    if (/^#[0-9a-f]{6}$/i.test(value)) {
-      pendingAccentValueRef.current = value;
-    }
-  };
 
   const activeProfile =
     metricsProfiles.find((profile) => profile.id === metricsRefreshMode) ??
@@ -437,7 +425,10 @@ function SettingsPageComponent(props: Props) {
               type="color"
               value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : "#ffb454"}
               aria-label="Выбрать собственный акцентный цвет"
-              onInput={(event) => previewCustomAccent(event.currentTarget.value)}
+              onInput={() => {
+                // Intentionally wait for the native "change" event before
+                // applying the selected color; intermediate picker values do not re-render the app.
+              }}
             />
             <span>Свой цвет</span>
             <code>{/^#[0-9a-f]{6}$/i.test(accent) ? accent.toUpperCase() : "#FFB454"}</code>
