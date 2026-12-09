@@ -28,6 +28,10 @@ function formatMBps(bytesPerSecond: number) {
 
 export function DashboardPage({ onNavigate, metrics }: Props) {
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
+  const toggleCard = (short: string) => {
+    setExpandedCards((current) => ({ ...current, [short]: !current[short] }));
+  };
+
   return (
     <>
       <section className="welcome-banner">
@@ -155,17 +159,12 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
               role="button"
               tabIndex={0}
               aria-expanded={Boolean(expandedCards[card.short])}
-              onClick={() => setExpandedCards((current) => ({
-                ...current,
-                [card.short]: !current[card.short],
-              }))}
+              aria-controls={`dashboard-details-${card.short.toLowerCase()}`}
+              onClick={() => toggleCard(card.short)}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
-                  setExpandedCards((current) => ({
-                    ...current,
-                    [card.short]: !current[card.short],
-                  }));
+                  toggleCard(card.short);
                 }
               }}
               key={card.short}
@@ -199,18 +198,23 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
               )}
 
               <motion.div
+                id={`dashboard-details-${card.short.toLowerCase()}`}
                 className="system-card-expanded-shell"
                 initial={false}
                 animate={{
                   height: expandedCards[card.short] ? "auto" : 0,
-                  marginTop: expandedCards[card.short] ? 10 : 0,
+                  opacity: expandedCards[card.short] ? 1 : 0,
+                  marginTop: expandedCards[card.short] ? 12 : 0,
                 }}
                 transition={{
-                  height: { duration: 0.60, ease: [0.42, 0, 0.58, 1] },
-                  marginTop: { duration: 0.60, ease: [0.42, 0, 0.58, 1] },
+                  height: { duration: 0.24, ease: [0.22, 1, 0.36, 1] },
+                  opacity: { duration: expandedCards[card.short] ? 0.16 : 0.12, ease: "easeOut" },
+                  marginTop: { duration: 0.24, ease: [0.22, 1, 0.36, 1] },
                 }}
                 style={{
                   display: "block",
+                  width: "100%",
+                  minWidth: 0,
                   flex: "0 0 auto",
                   minHeight: 0,
                   overflow: "hidden",
