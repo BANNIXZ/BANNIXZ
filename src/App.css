@@ -9,110 +9,139 @@
 @import "./styles/settings-enhancements.css";
 
 /* =========================================================
-   XEON HUB — ЕДИНАЯ СЕТКА КАРТОЧЕК МОНИТОРИНГА
-   Grid используется последовательно: flex-переопределение ниже
-   ломало ширину раскрытых карточек и перенос длинных описаний.
+   XEON HUB — MONITORING PAGE LAYOUT
+   Стили намеренно ограничены страницей мониторинга: Dashboard
+   сохраняет собственную сетку, а карточки датчиков не конфликтуют
+   с профилями производительности и адаптивными правилами.
    ========================================================= */
 
-.system-grid {
+.monitoring-page {
+  width: 100%;
+  min-width: 0;
+}
+
+.monitoring-page .system-grid {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  grid-auto-rows: minmax(185px, auto);
+  grid-auto-rows: minmax(232px, auto);
   align-items: stretch;
   gap: 14px !important;
   width: 100%;
   min-width: 0;
 }
 
-.system-grid > .system-card {
+.monitoring-page .system-grid > .system-card {
   display: flex;
   flex-direction: column;
+  align-self: stretch;
   min-width: 0 !important;
   width: 100%;
   max-width: none !important;
-  min-height: 185px !important;
-  height: auto !important;
+  min-height: 232px !important;
+  height: 100% !important;
+  padding: 16px !important;
   box-sizing: border-box !important;
-  padding: 12px 16px 11px !important;
 }
 
-.system-card.is-expanded,
-.system-grid > .system-card.is-expanded {
+.monitoring-page .system-grid > .system-card.is-expanded {
   grid-column: 1 / -1 !important;
   width: 100% !important;
   min-width: 0 !important;
-  min-height: 220px !important;
+  min-height: 0 !important;
   height: auto !important;
-  flex: initial !important;
+  align-self: stretch;
 }
 
-.system-card-top {
-  min-width: 0;
-  margin-bottom: 9px !important;
-}
-
-.system-icon {
-  width: 34px !important;
-  height: 34px !important;
-  flex: 0 0 34px;
-}
-
-.system-card-name,
-.system-card-value,
-.system-card-bottom {
+.monitoring-page .system-card-top,
+.monitoring-page .system-card-name,
+.monitoring-page .system-card-value,
+.monitoring-page .system-card-bottom,
+.monitoring-page .system-card-temperature {
   min-width: 0;
   max-width: 100%;
+  box-sizing: border-box;
 }
 
-.system-card-name {
-  line-height: 1.2 !important;
-  overflow-wrap: anywhere;
-  word-break: normal;
-}
-
-.system-card-value {
-  margin: 4px 0 7px !important;
-  font-size: 1.8rem !important;
-  line-height: 1.05 !important;
-}
-
-.system-card-bottom {
-  display: flex;
-  align-items: flex-start;
-  flex: 0 0 auto !important;
-  gap: 7px;
-  width: 100%;
-  min-height: 0 !important;
-  padding-top: 6px !important;
-  font-size: .73rem !important;
-  line-height: 1.4 !important;
-  overflow-wrap: anywhere;
-  word-break: normal;
-}
-
-.system-card-bottom > span:last-child {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  word-break: normal;
-}
-
-.system-card-temperature {
+.monitoring-page .system-card-top {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  min-width: 0;
-  margin-top: 6px !important;
-  padding-top: 6px !important;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px !important;
 }
 
-.system-card-temperature strong {
+.monitoring-page .system-card-name {
+  min-height: 2.5em;
+  line-height: 1.25 !important;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.monitoring-page .system-card-value {
+  margin: 7px 0 10px !important;
+  white-space: nowrap;
+  line-height: 1.08 !important;
+}
+
+.monitoring-page .system-card-bottom {
+  display: flex;
+  flex: 1 1 auto !important;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 3.1em !important;
+  max-height: 3.4em;
+  padding-top: 9px !important;
+  overflow: hidden;
+  font-size: .76rem !important;
+  line-height: 1.45 !important;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.monitoring-page .system-card-bottom .pending-dot {
+  flex: 0 0 6px;
+  margin-top: .45em;
+}
+
+.monitoring-page .system-card-bottom > span:last-child {
+  display: -webkit-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: break-word;
+  word-break: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.monitoring-page .system-card-temperature {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px !important;
+  padding-top: 8px !important;
+  line-height: 1.3;
+}
+
+.monitoring-page .system-card-temperature > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.monitoring-page .system-card-temperature strong {
+  flex: 0 0 auto;
   margin-left: auto;
   white-space: nowrap;
 }
 
-.system-card-controls {
+.monitoring-page .system-card-controls {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -120,7 +149,7 @@
   min-width: 0;
 }
 
-.system-card-expand {
+.monitoring-page .system-card-expand {
   display: grid;
   width: 30px;
   height: 30px;
@@ -131,102 +160,110 @@
   border-radius: 8px;
   background: var(--surface-2);
   color: var(--text-muted);
-  cursor: pointer;
   pointer-events: none;
 }
 
-.system-card-expand:hover {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--accent);
+.monitoring-page .system-card-expand svg {
+  transition: transform .24s cubic-bezier(.22, 1, .36, 1);
 }
 
-.system-card[role="button"] {
-  cursor: pointer;
-}
-
-.system-card[role="button"]:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-.system-card-expanded-shell,
-.system-card-expanded-clip,
-.system-card-expanded {
+.monitoring-page .system-card-expanded-shell,
+.monitoring-page .system-card-expanded-clip,
+.monitoring-page .system-card-expanded {
   width: 100%;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
 }
 
-.system-card-expanded {
+.monitoring-page .system-card-expanded {
+  display: block;
   margin-top: 10px;
+  padding: 14px 16px;
+  overflow: visible;
 }
 
-/* Длинные названия GPU/сенсоров переносятся по словам, а не по буквам. */
-.hardware-details,
-.hardware-sensor-group,
-.hardware-sensor-list {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-.hardware-details {
+.monitoring-page .hardware-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: 8px 18px;
+  gap: 10px 24px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
-.hardware-details-heading,
-.hardware-details-empty {
+.monitoring-page .hardware-details-heading,
+.monitoring-page .hardware-details-empty {
   grid-column: 1 / -1;
   min-width: 0;
 }
 
-.hardware-sensor-group {
-  min-width: 0;
-}
-
-.hardware-sensor-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(76px, auto);
-  align-items: start;
-  gap: 8px;
+.monitoring-page .hardware-sensor-group,
+.monitoring-page .hardware-sensor-list {
   width: 100%;
   min-width: 0;
+  max-width: 100%;
   box-sizing: border-box;
 }
 
-.hardware-sensor-row > span {
+.monitoring-page .hardware-sensor-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.monitoring-page .hardware-sensor-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+
+.monitoring-page .hardware-sensor-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(108px, max-content);
+  align-items: start;
+  justify-content: stretch;
+  gap: 8px 14px;
+  width: 100%;
   min-width: 0;
-  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  line-height: 1.45;
+}
+
+.monitoring-page .hardware-sensor-row > span {
+  min-width: 0;
+  overflow-wrap: break-word;
   word-break: normal;
 }
 
-.hardware-sensor-row > b {
+.monitoring-page .hardware-sensor-row > b {
   min-width: 0;
   max-width: 100%;
-  text-align: right;
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: normal;
+  text-align: right;
 }
 
-@media (max-width: 1050px) {
-  .system-grid {
+@media (max-width: 1100px) {
+  .monitoring-page .system-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
 
-@media (max-width: 700px) {
-  .system-grid {
+@media (max-width: 760px) {
+  .monitoring-page .system-grid {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 
-  .hardware-details {
+  .monitoring-page .hardware-details {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .monitoring-page .system-grid > .system-card,
+  .monitoring-page .system-grid > .system-card.is-expanded {
+    min-height: 210px !important;
   }
 }
