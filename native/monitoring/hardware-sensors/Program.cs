@@ -303,6 +303,20 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         .Where(x => x.Temperature.HasValue)
         .ToArray();
 
+    // Некоторые X99/Nuvoton платы публикуют CPU/Socket temperature
+    // не в HardwareType.Cpu, а в Motherboard/SuperIO. Не теряем эти датчики.
+    var boardCpuTemperatures = all
+        .Where(h => h.HardwareType == HardwareType.Motherboard
+            || h.HardwareType == HardwareType.SuperIO
+            || h.HardwareType == HardwareType.EmbeddedController)
+        .SelectMany(h => h.Sensors)
+        .Where(s => s.SensorType == SensorType.Temperature
+            && (s.Name.Contains("CPU", StringComparison.OrdinalIgnoreCase)
+                || s.Name.Contains("Processor", StringComparison.OrdinalIgnoreCase)))
+        .Select(s => new { Sensor = s, Temperature = ValidTemperature(s) })
+        .Where(x => x.Temperature.HasValue)
+        .ToArray();
+
     double? cpuTemperature =
         cpuTemperatures.FirstOrDefault(x =>
             x.Sensor.Name.Contains("CPU Package", StringComparison.OrdinalIgnoreCase))?.Temperature
@@ -313,7 +327,10 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
             x.Sensor.Name.Contains("Core Max", StringComparison.OrdinalIgnoreCase))?.Temperature
         ?? (cpuTemperatures.Length > 0
             ? (double?)cpuTemperatures.Max(x => x.Temperature!.Value)
-            : null);
+            : null)
+        ?? boardCpuTemperatures.FirstOrDefault(x =>
+            x.Sensor.Name.Contains("CPU Package", StringComparison.OrdinalIgnoreCase))?.Temperature
+        ?? boardCpuTemperatures.FirstOrDefault()?.Temperature;
 
     var cpuCoreTemperatures = CollectSensorValues(
         cpuSensors,
@@ -464,12 +481,28 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
             item.Name.Contains("NVMe", StringComparison.OrdinalIgnoreCase))
         ?? storageHardware.FirstOrDefault();
 
-    double? diskTemperature = targetDrive?.Sensors.FirstOrDefault(sensor =>
-        sensor.SensorType == SensorType.Temperature &&
-        (sensor.Name.Contains("Composite", StringComparison.OrdinalIgnoreCase) ||
-         sensor.Name.Contains("Temperature", StringComparison.OrdinalIgnoreCase))) is ISensor diskSensor
-            ? ValidTemperature(diskSensor)
-            : null;
+    double? diskTemperature = targetDrive?.Sensors
+        .Where(sensor => sensor.SensorType == SensorType.Temperature)
+        .Select(sensor => new
+        {
+            Sensor = sensor,
+            Temperature = ValidTemperature(sensor)
+        })
+        .Where(item => item.Temperature.HasValue)
+        .OrderByDescending(item =>
+            item.Sensor.Name.Contains("Composite", StringComparison.OrdinalIgnoreCase))
+        .Select(item => item.Temperature)
+        .FirstOrDefault();
+
+    // Если выбранный накопитель не отдал датчик, проверяем остальные Storage-узлы.
+    diskTemperature ??= storageHardware
+        .SelectMany(h => h.Sensors)
+        .Where(sensor => sensor.SensorType == SensorType.Temperature)
+        .Select(ValidTemperature)
+        .Where(value => value.HasValue)
+        .Select(value => value!.Value)
+        .Cast<double?>()
+        .FirstOrDefault();
 
     if (!diskTemperature.HasValue)
         diskTemperature = WindowsStorageTemperature.ReadFirstDeviceTemperature(out _);
@@ -515,7 +548,9 @@ try
 
     if (server)
     {
-        // Take an initial sample after opening the enabled hardware devices.
+        // Give CPU/board/storage drivers a short warm-up after opening sensors.
+        // This is a one-time startup delay, not a delay on every monitoring refresh.
+        await Task.Delay(TimeSpan.FromMilliseconds(1500));
         _ = ReadHardwareSnapshot(computer);
 
         // Keep LibreHardwareMonitor open between CPU and storage temperature samples.
