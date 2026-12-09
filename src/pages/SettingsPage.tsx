@@ -231,8 +231,24 @@ function SettingsPageComponent(props: Props) {
         accentPreviewFrameRef.current = null;
       }
 
+      const root = document.documentElement;
+      root.classList.remove("accent-preview-active");
+
+      // Opening and cancelling the picker must not disable Rainbow mode or
+      // create a needless React update.
+      if (value.toLowerCase() === accent.toLowerCase()) {
+        if (rainbowAccent) {
+          root.dataset.accent = "rainbow";
+          root.dataset.accentMode = "rainbow";
+          root.style.removeProperty("--accent");
+          root.style.removeProperty("--accent-rgb");
+        } else {
+          applyAccentPreview(value);
+        }
+        return;
+      }
+
       applyAccentPreview(value);
-      document.documentElement.classList.remove("accent-preview-active");
       setAccent(value);
       setRainbowAccent(false);
     };
@@ -247,7 +263,7 @@ function SettingsPageComponent(props: Props) {
       input.removeEventListener("blur", commitAccent);
       document.documentElement.classList.remove("accent-preview-active");
     };
-  }, [setAccent, setRainbowAccent]);
+  }, [accent, rainbowAccent, setAccent, setRainbowAccent]);
 
   useEffect(() => () => {
     if (accentPreviewFrameRef.current !== null) {
