@@ -17,6 +17,19 @@
   transition-delay: 0ms !important;
 }
 
+:root.accent-preview-active .topbar,
+:root.accent-preview-active .sidebar,
+:root.accent-preview-active .settings-section,
+:root.accent-preview-active .theme-option,
+:root.accent-preview-active .settings-motion-card,
+:root.accent-preview-active .settings-density-card,
+:root.accent-preview-active .metrics-profile-card {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+  box-shadow: none !important;
+}
+
 /* =========================================================
    XEON HUB — MONITORING PAGE LAYOUT
    Стили намеренно ограничены страницей мониторинга: Dashboard
