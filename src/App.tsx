@@ -254,10 +254,13 @@ function App() {
         performanceMode === "low" || appearance.motionStyle === "reduced"
           ? { duration: 0 }
           : appearance.motionStyle === "precise"
-            ? { duration: 0.16, ease: "easeOut" }
+            ? { duration: 0.18, ease: [0.16, 1, 0.3, 1] }
             : performanceMode === "balanced"
-              ? { duration: 0.14 }
-              : { duration: 0.32, ease: [0.22, 1, 0.36, 1] }
+              ? { duration: 0.22, ease: [0.16, 1, 0.3, 1] }
+              : {
+                  duration: performanceMode === "ultra" ? 0.5 : 0.4,
+                  ease: [0.16, 1, 0.3, 1],
+                }
       }
     >
       <div className={`app-shell ${sidebarCompact ? "sidebar-compact" : ""}`}>
