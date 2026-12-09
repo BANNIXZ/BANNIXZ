@@ -44,3 +44,11 @@ jobs:
           if (!(Test-Path "artifacts/hardware-sensors/HardwareSensors.exe")) {
             throw "HardwareSensors.exe was not produced"
           }
+
+      - name: Verify Windows mutex ACL runtime
+        shell: pwsh
+        run: |
+          & "artifacts/hardware-sensors/HardwareSensors.exe" --acl-self-test
+          if ($LASTEXITCODE -ne 0) {
+            throw "Hardware sensor helper failed the Windows mutex ACL self-test"
+          }
