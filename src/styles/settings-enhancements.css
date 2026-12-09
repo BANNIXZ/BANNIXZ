@@ -222,7 +222,7 @@
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  transition: transform .24s var(--ease), border-color .24s ease, background .24s ease;
+  transition: transform .3s cubic-bezier(.16, 1, .3, 1), border-color .24s ease, background-color .24s ease;
 }
 
 .settings-motion-card:hover {
