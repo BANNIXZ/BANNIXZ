@@ -3,11 +3,15 @@ import { motion } from "framer-motion";
 import { ChevronDown, Thermometer } from "lucide-react";
 import { systemCards } from "../config/modules";
 import type { SystemMetrics } from "../hooks/useSystemMetrics";
+import type { PerformanceMode } from "../App";
+import type { MotionStyle } from "../hooks/useAppearance";
 import { HardwareDetails } from "../components/HardwareDetails";
 
 type Props = {
   metrics: SystemMetrics | null;
   metricsError: string | null;
+  performanceMode: PerformanceMode;
+  motionStyle: MotionStyle;
 };
 
 function formatGB(bytes: number) {
@@ -18,8 +22,27 @@ function formatMBps(bytes: number) {
   return (bytes / 1024 ** 2).toFixed(2);
 }
 
-export function MonitoringPage({ metrics, metricsError }: Props) {
+export function MonitoringPage({
+  metrics,
+  metricsError,
+  performanceMode,
+  motionStyle,
+}: Props) {
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
+  const expandDuration =
+    performanceMode === "low" || motionStyle === "reduced"
+      ? 0
+      : motionStyle === "precise"
+        ? 0.18
+        : performanceMode === "balanced"
+          ? 0.16
+          : performanceMode === "ultra"
+            ? 0.34
+            : 0.26;
+  const expandEase =
+    performanceMode === "balanced" || motionStyle === "precise"
+      ? "easeOut"
+      : ([0.22, 1, 0.36, 1] as const);
   const cpuAvailable = metrics?.cpu_usage_percent != null;
   const ramAvailable = metrics?.ram_usage_percent != null;
   const diskAvailable =
@@ -62,7 +85,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
       : null;
 
   return (
-    <>
+    <section className="monitoring-page" aria-label="Системный мониторинг">
       <div className="section-heading">
         <div>
           <span className="section-kicker">СИСТЕМНЫЙ МОНИТОРИНГ</span>
@@ -195,6 +218,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
               role="button"
               tabIndex={0}
               aria-expanded={Boolean(expandedCards[card.short])}
+              aria-controls={`sensor-details-${card.short.toLowerCase()}`}
               onClick={() => setExpandedCards((current) => ({
                 ...current,
                 [card.short]: !current[card.short],
@@ -226,7 +250,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
 
               <div className="system-card-bottom">
                 <span className="pending-dot" />
-                <span>{detail}</span>
+                <span title={detail}>{detail}</span>
               </div>
 
               {(isCpu || isDisk || isGpu) && (
@@ -257,6 +281,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
               )}
 
               <motion.div
+                id={`sensor-details-${card.short.toLowerCase()}`}
                 className="system-card-expanded-shell"
                 initial={false}
                 animate={{
@@ -264,8 +289,8 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
                   marginTop: expandedCards[card.short] ? 10 : 0,
                 }}
                 transition={{
-                  height: { duration: 0.60, ease: [0.42, 0, 0.58, 1] },
-                  marginTop: { duration: 0.60, ease: [0.42, 0, 0.58, 1] },
+                  height: { duration: expandDuration, ease: expandEase },
+                  marginTop: { duration: expandDuration, ease: expandEase },
                 }}
                 style={{
                   display: "block",
@@ -298,6 +323,6 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
             ? "Показатели обновляются автоматически."
             : "Ожидание данных мониторинга."}
       </div>
-    </>
+    </section>
   );
 }
