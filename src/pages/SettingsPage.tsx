@@ -425,9 +425,9 @@ function SettingsPageComponent(props: Props) {
               type="color"
               value={/^#[0-9a-f]{6}$/i.test(accent) ? accent : "#ffb454"}
               aria-label="Выбрать собственный акцентный цвет"
-              onInput={() => {
-                // Intentionally wait for the native "change" event before
-                // applying the selected color; intermediate picker values do not re-render the app.
+              onChange={() => {
+                // The native change listener above commits once when the color picker closes.
+                // This React handler deliberately does not update state for intermediate events.
               }}
             />
             <span>Свой цвет</span>
