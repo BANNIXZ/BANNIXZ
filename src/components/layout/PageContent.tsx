@@ -142,6 +142,8 @@ export function PageContent({
           <MonitoringPage
             metrics={metrics}
             metricsError={metricsError}
+            performanceMode={performanceMode}
+            motionStyle={appearance.motionStyle}
           />
         )}
 
