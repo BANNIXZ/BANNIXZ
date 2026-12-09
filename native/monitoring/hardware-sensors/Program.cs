@@ -500,8 +500,7 @@ static HardwareSnapshot ReadHardwareSnapshot(Computer computer)
         .Where(sensor => sensor.SensorType == SensorType.Temperature)
         .Select(ValidTemperature)
         .Where(value => value.HasValue)
-        .Select(value => value!.Value)
-        .Cast<double?>()
+        .Select(value => (double?)value!.Value)
         .FirstOrDefault();
 
     if (!diskTemperature.HasValue)
