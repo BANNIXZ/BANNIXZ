@@ -246,9 +246,7 @@ function App() {
   return (
     <MotionConfig
       reducedMotion={
-        performanceMode === "balanced" ||
-        performanceMode === "low" ||
-        appearance.motionStyle === "reduced"
+        performanceMode === "low" || appearance.motionStyle === "reduced"
           ? "always"
           : "never"
       }
