@@ -29,9 +29,27 @@ export function MonitoringPage({
   motionStyle,
 }: Props) {
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
+  const [closingCards, setClosingCards] = useState<Record<string, boolean>>({});
 
   const toggleCard = (short: string) => {
-    setExpandedCards((current) => ({ ...current, [short]: !current[short] }));
+    const willExpand = !expandedCards[short];
+
+    setExpandedCards((current) => ({ ...current, [short]: willExpand }));
+    setClosingCards((current) => {
+      const next = { ...current };
+      if (willExpand) delete next[short];
+      else next[short] = true;
+      return next;
+    });
+  };
+
+  const finishCardCollapse = (short: string) => {
+    setClosingCards((current) => {
+      if (!current[short]) return current;
+      const next = { ...current };
+      delete next[short];
+      return next;
+    });
   };
 
   const expandDuration =
@@ -214,10 +232,12 @@ export function MonitoringPage({
                 ? gpuTemperature
                 : null;
           const isCardExpanded = Boolean(expandedCards[card.short]);
+          const isCardClosing = Boolean(closingCards[card.short]);
+          const keepExpandedLayout = isCardExpanded || isCardClosing;
 
           return (
             <div
-              className={`system-card ${isCardExpanded ? "is-expanded" : ""}`}
+              className={`system-card ${keepExpandedLayout ? "is-expanded" : ""} ${isCardClosing ? "is-closing" : ""}`}
               role="button"
               tabIndex={0}
               aria-expanded={isCardExpanded}
@@ -301,6 +321,9 @@ export function MonitoringPage({
                   pointerEvents: isCardExpanded ? "auto" : "none",
                 }}
                 aria-hidden={!isCardExpanded}
+                onAnimationComplete={() => {
+                  if (!isCardExpanded && isCardClosing) finishCardCollapse(card.short);
+                }}
               >
                 <div className="system-card-expanded-clip">
                   <div className="system-card-expanded">
