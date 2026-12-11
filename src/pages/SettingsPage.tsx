@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { motion } from "framer-motion";
 import {
   Activity,
@@ -27,6 +27,71 @@ type AccentDraft = {
   value: string;
   rainbow: boolean;
 };
+
+type HsvColor = {
+  h: number;
+  s: number;
+  v: number;
+};
+
+function clamp01(value: number) {
+  return Math.min(1, Math.max(0, value));
+}
+
+function hexToHsv(hex: string): HsvColor {
+  const safeHex = /^#[0-9a-f]{6}$/i.test(hex) ? hex : "#ffb454";
+  const red = parseInt(safeHex.slice(1, 3), 16) / 255;
+  const green = parseInt(safeHex.slice(3, 5), 16) / 255;
+  const blue = parseInt(safeHex.slice(5, 7), 16) / 255;
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const delta = max - min;
+  let hue = 0;
+
+  if (delta !== 0) {
+    if (max === red) hue = 60 * (((green - blue) / delta) % 6);
+    else if (max === green) hue = 60 * ((blue - red) / delta + 2);
+    else hue = 60 * ((red - green) / delta + 4);
+  }
+
+  if (hue < 0) hue += 360;
+  return { h: hue, s: max === 0 ? 0 : delta / max, v: max };
+}
+
+function hsvToHex({ h, s, v }: HsvColor): string {
+  const chroma = v * s;
+  const huePart = h / 60;
+  const x = chroma * (1 - Math.abs((huePart % 2) - 1));
+  const match = v - chroma;
+  let rgb: [number, number, number];
+
+  if (huePart < 1) rgb = [chroma, x, 0];
+  else if (huePart < 2) rgb = [x, chroma, 0];
+  else if (huePart < 3) rgb = [0, chroma, x];
+  else if (huePart < 4) rgb = [0, x, chroma];
+  else if (huePart < 5) rgb = [x, 0, chroma];
+  else rgb = [chroma, 0, x];
+
+  return (
+    "#" +
+    rgb
+      .map((channel) =>
+        Math.round((channel + match) * 255)
+          .toString(16)
+          .padStart(2, "0")
+      )
+      .join("")
+  );
+}
+
+function hexToRgbText(hex: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return "255, 180, 84";
+  return [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ].join(", ");
+}
 
 function applyAccentPreview(value: string, rainbow = false) {
   const root = document.documentElement;
@@ -228,24 +293,64 @@ function SettingsPageComponent(props: Props) {
     setSidebarCompact,
   } = props;
 
-  const customAccentInputRef = useRef<HTMLInputElement>(null);
+  const initialPickerColor = hexToHsv(accent);
+  const [pickerColor, setPickerColor] = useState<HsvColor>(initialPickerColor);
+  const pickerColorRef = useRef<HsvColor>(initialPickerColor);
   const draftAccentRef = useRef<AccentDraft | null>(null);
   const committedAccentRef = useRef<AccentDraft>({
     value: accent,
     rainbow: rainbowAccent,
   });
   const [accentDraft, setAccentDraft] = useState<AccentDraft | null>(null);
+  const [customPickerOpen, setCustomPickerOpen] = useState(false);
+  const svPickerRef = useRef<HTMLDivElement>(null);
+  const svThumbRef = useRef<HTMLSpanElement>(null);
+  const hueThumbRef = useRef<HTMLSpanElement>(null);
+  const hexLabelRef = useRef<HTMLElement>(null);
+  const rgbLabelRef = useRef<HTMLElement>(null);
+  const previewCaptionRef = useRef<HTMLSpanElement>(null);
+
+  const syncPickerPosition = (color: HsvColor, hex: string) => {
+    pickerColorRef.current = color;
+    svPickerRef.current?.style.setProperty("--picker-hue", `hsl(${color.h} 100% 50%)`);
+    svThumbRef.current?.style.setProperty("left", `${color.s * 100}%`);
+    svThumbRef.current?.style.setProperty("top", `${(1 - color.v) * 100}%`);
+    hueThumbRef.current?.style.setProperty("left", `${(color.h / 360) * 100}%`);
+    if (hexLabelRef.current) hexLabelRef.current.textContent = hex.toUpperCase();
+    if (rgbLabelRef.current) rgbLabelRef.current.textContent = hexToRgbText(hex);
+  };
+
+  const syncPickerColor = (hex: string) => {
+    const hsv = hexToHsv(hex);
+    setPickerColor(hsv);
+    syncPickerPosition(hsv, hex);
+  };
 
   const updateAccentDraft = (draft: AccentDraft) => {
     draftAccentRef.current = draft;
     setAccentDraft(draft);
     applyAccentPreview(draft.value, draft.rainbow);
+
+    if (!draft.rainbow) {
+      syncPickerColor(draft.value);
+      if (previewCaptionRef.current) {
+        previewCaptionRef.current.textContent = `Выбранный оттенок · ${draft.value.toUpperCase()}`;
+      }
+    } else if (previewCaptionRef.current) {
+      previewCaptionRef.current.textContent = "Динамический спектр";
+    }
   };
 
   const cancelAccentDraft = () => {
     draftAccentRef.current = null;
     setAccentDraft(null);
     applyAccentPreview(accent, rainbowAccent);
+    syncPickerColor(accent);
+    if (previewCaptionRef.current) {
+      previewCaptionRef.current.textContent = rainbowAccent
+        ? "Динамический спектр"
+        : `Выбранный оттенок · ${accent.toUpperCase()}`;
+    }
   };
 
   const applyAccentDraft = () => {
@@ -258,6 +363,62 @@ function SettingsPageComponent(props: Props) {
     setRainbowAccent(draft.rainbow);
     setAccentDraft(null);
     applyAccentPreview(draft.value, draft.rainbow);
+    setCustomPickerOpen(false);
+  };
+
+  const updatePickerFromPointer = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    mode: "sv" | "hue"
+  ) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) return;
+
+    const horizontal = clamp01((event.clientX - bounds.left) / bounds.width);
+    const current = pickerColorRef.current;
+    const next: HsvColor =
+      mode === "hue"
+        ? { ...current, h: horizontal * 360 }
+        : {
+            ...current,
+            s: horizontal,
+            v: 1 - clamp01((event.clientY - bounds.top) / bounds.height),
+          };
+
+    const hex = hsvToHex(next);
+    draftAccentRef.current = { value: hex, rainbow: false };
+    applyAccentPreview(hex, false);
+    syncPickerPosition(next, hex);
+
+    if (previewCaptionRef.current) {
+      previewCaptionRef.current.textContent = `Выбранный оттенок · ${hex.toUpperCase()}`;
+    }
+  };
+
+  const beginPickerPointer = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    mode: "sv" | "hue"
+  ) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    updatePickerFromPointer(event, mode);
+    const draft = draftAccentRef.current;
+    if (draft) setAccentDraft(draft);
+  };
+
+  const movePickerPointer = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    mode: "sv" | "hue"
+  ) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    updatePickerFromPointer(event, mode);
+  };
+
+  const endPickerPointer = () => {
+    const draft = draftAccentRef.current;
+    if (draft) {
+      setAccentDraft(draft);
+      setPickerColor(pickerColorRef.current);
+    }
   };
 
   useEffect(() => {
@@ -272,45 +433,6 @@ function SettingsPageComponent(props: Props) {
       applyAccentPreview(committed.value, committed.rainbow);
     };
   }, []);
-
-  useEffect(() => {
-    const input = customAccentInputRef.current;
-    if (!input) return;
-
-    const previewInput = () => {
-      const value = input.value;
-      if (!/^#[0-9a-f]{6}$/i.test(value)) return;
-
-      const draft = { value, rainbow: false };
-      draftAccentRef.current = draft;
-      applyAccentPreview(value, false);
-    };
-
-    const commitInput = () => {
-      const value = input.value;
-      if (!/^#[0-9a-f]{6}$/i.test(value)) return;
-      updateAccentDraft({ value, rainbow: false });
-    };
-
-    // Preview directly in CSS while the native picker moves. React only
-    // receives one update after the user closes/commits the picker.
-    input.addEventListener("input", previewInput);
-    input.addEventListener("change", commitInput);
-    input.addEventListener("blur", commitInput);
-
-    return () => {
-      input.removeEventListener("input", previewInput);
-      input.removeEventListener("change", commitInput);
-      input.removeEventListener("blur", commitInput);
-    };
-  }, [accent, rainbowAccent]);
-
-  useEffect(() => {
-    const input = customAccentInputRef.current;
-    if (!input || document.activeElement === input) return;
-    const value = accentDraft?.value ?? accent;
-    input.value = /^#[0-9a-f]{6}$/i.test(value) ? value : "#ffb454";
-  }, [accent, accentDraft]);
 
   const previewAccent = accentDraft?.value ?? accent;
   const previewRainbow = accentDraft?.rainbow ?? rainbowAccent;
@@ -339,6 +461,7 @@ function SettingsPageComponent(props: Props) {
     draftAccentRef.current = null;
     setAccentDraft(null);
     applyAccentPreview(resetAccent.value, false);
+    syncPickerColor(resetAccent.value);
     setTheme("violet");
     setAccent("#ffb454");
     setFont("inter");
@@ -436,6 +559,7 @@ function SettingsPageComponent(props: Props) {
                 draftAccentRef.current = null;
                 setAccentDraft(null);
                 applyAccentPreview(nextAccent.value, false);
+                syncPickerColor(nextAccent.value);
                 setTheme(item.id);
                 setAccent(item.colors[2]);
                 setRainbowAccent(false);
@@ -509,7 +633,16 @@ function SettingsPageComponent(props: Props) {
                 <code>RAINBOW</code>
               </button>
 
-              <label className="accent-swatch-card accent-swatch-custom" htmlFor="settings-custom-accent">
+              <button
+                type="button"
+                className={`accent-swatch-card accent-swatch-custom ${customPickerOpen ? "is-selected" : ""}`}
+                aria-expanded={customPickerOpen}
+                aria-controls="xeon-custom-color-picker"
+                onClick={() => {
+                  syncPickerColor(previewAccent);
+                  setCustomPickerOpen((open) => !open);
+                }}
+              >
                 <span
                   className="accent-swatch-color"
                   style={{ "--swatch-color": previewAccent } as CSSProperties}
@@ -518,15 +651,108 @@ function SettingsPageComponent(props: Props) {
                 </span>
                 <span className="accent-swatch-label">Свой цвет</span>
                 <code>{previewRainbow ? "HEX / RGB" : previewAccent.toUpperCase()}</code>
-                <input
-                  ref={customAccentInputRef}
-                  id="settings-custom-accent"
-                  type="color"
-                  defaultValue={/^#[0-9a-f]{6}$/i.test(accent) ? accent : "#ffb454"}
-                  aria-label="Выбрать собственный акцентный цвет"
-                />
-              </label>
+              </button>
             </div>
+
+            {customPickerOpen && (
+              <div className="accent-custom-picker" id="xeon-custom-color-picker">
+                <div className="accent-custom-picker-head">
+                  <div>
+                    <span>ПОЛЬЗОВАТЕЛЬСКИЙ ОТТЕНОК</span>
+                    <strong>Точная настройка цвета</strong>
+                  </div>
+                  <span className="accent-picker-current-dot" style={{ background: "var(--accent)" }} />
+                </div>
+
+                <div className="accent-sv-field-wrap">
+                  <div
+                    ref={svPickerRef}
+                    className="accent-sv-field"
+                    style={{
+                      "--picker-hue": `hsl(${pickerColor.h} 100% 50%)`,
+                    } as CSSProperties}
+                    role="slider"
+                    aria-label="Насыщенность и яркость цвета"
+                    aria-valuetext={previewAccent.toUpperCase()}
+                    tabIndex={0}
+                    onPointerDown={(event) => beginPickerPointer(event, "sv")}
+                    onPointerMove={(event) => movePickerPointer(event, "sv")}
+                    onPointerUp={endPickerPointer}
+                    onPointerCancel={endPickerPointer}
+                    onKeyDown={(event) => {
+                      if (event.key === "ArrowLeft" || event.key === "ArrowRight" ||
+                          event.key === "ArrowUp" || event.key === "ArrowDown") {
+                        event.preventDefault();
+                        const current = pickerColorRef.current;
+                        const step = event.shiftKey ? 0.1 : 0.025;
+                        const next = {
+                          ...current,
+                          s: clamp01(current.s + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0)),
+                          v: clamp01(current.v + (event.key === "ArrowUp" ? step : event.key === "ArrowDown" ? -step : 0)),
+                        };
+                        const hex = hsvToHex(next);
+                        draftAccentRef.current = { value: hex, rainbow: false };
+                        setAccentDraft({ value: hex, rainbow: false });
+                        setPickerColor(next);
+                        applyAccentPreview(hex, false);
+                        syncPickerPosition(next, hex);
+                        if (previewCaptionRef.current) previewCaptionRef.current.textContent = `Выбранный оттенок · ${hex.toUpperCase()}`;
+                      }
+                    }}
+                  >
+                    <span ref={svThumbRef} className="accent-sv-thumb" />
+                  </div>
+                </div>
+
+                <div className="accent-hue-control">
+                  <span>ОТТЕНОК</span>
+                  <div
+                    className="accent-hue-track"
+                    role="slider"
+                    aria-label="Цветовой спектр"
+                    aria-valuemin={0}
+                    aria-valuemax={360}
+                    aria-valuenow={Math.round(pickerColor.h)}
+                    tabIndex={0}
+                    onPointerDown={(event) => beginPickerPointer(event, "hue")}
+                    onPointerMove={(event) => movePickerPointer(event, "hue")}
+                    onPointerUp={endPickerPointer}
+                    onPointerCancel={endPickerPointer}
+                    onKeyDown={(event) => {
+                      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                        event.preventDefault();
+                        const next = {
+                          ...pickerColorRef.current,
+                          h: (pickerColorRef.current.h + (event.key === "ArrowRight" ? 5 : 355)) % 360,
+                        };
+                        const hex = hsvToHex(next);
+                        draftAccentRef.current = { value: hex, rainbow: false };
+                        setAccentDraft({ value: hex, rainbow: false });
+                        setPickerColor(next);
+                        applyAccentPreview(hex, false);
+                        syncPickerPosition(next, hex);
+                        if (previewCaptionRef.current) previewCaptionRef.current.textContent = `Выбранный оттенок · ${hex.toUpperCase()}`;
+                      }
+                    }}
+                  >
+                    <span ref={hueThumbRef} className="accent-hue-thumb" />
+                  </div>
+                </div>
+
+                <div className="accent-picker-readouts">
+                  <div className="accent-picker-readout accent-picker-hex">
+                    <span>HEX</span>
+                    <strong ref={hexLabelRef}>{previewAccent.toUpperCase()}</strong>
+                  </div>
+                  <div className="accent-picker-readout">
+                    <span>RGB</span>
+                    <strong ref={rgbLabelRef}>{hexToRgbText(previewAccent)}</strong>
+                  </div>
+                  <div className="accent-picker-color-chip" style={{ background: "var(--accent)" }} />
+                </div>
+                <p className="accent-picker-hint">Перетаскивай маркер в поле оттенка и на спектре. Цвет интерфейса обновляется вживую.</p>
+              </div>
+            )}
 
             <div className="accent-draft-actions">
               <div className="accent-draft-status">
@@ -606,7 +832,7 @@ function SettingsPageComponent(props: Props) {
 
             <div className="accent-preview-caption">
               <span className="accent-preview-current-color" />
-              <span>{previewRainbow ? "Динамический спектр" : `Выбранный оттенок · ${previewAccent.toUpperCase()}`}</span>
+              <span ref={previewCaptionRef}>{previewRainbow ? "Динамический спектр" : `Выбранный оттенок · ${previewAccent.toUpperCase()}`}</span>
             </div>
           </aside>
         </div>
