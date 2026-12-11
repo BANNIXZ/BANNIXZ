@@ -700,7 +700,14 @@ function SettingsPageComponent(props: Props) {
                       }
                     }}
                   >
-                    <span ref={svThumbRef} className="accent-sv-thumb" />
+                    <span
+                      ref={svThumbRef}
+                      className="accent-sv-thumb"
+                      style={{
+                        left: `${pickerColor.s * 100}%`,
+                        top: `${(1 - pickerColor.v) * 100}%`,
+                      }}
+                    />
                   </div>
                 </div>
 
@@ -735,7 +742,11 @@ function SettingsPageComponent(props: Props) {
                       }
                     }}
                   >
-                    <span ref={hueThumbRef} className="accent-hue-thumb" />
+                    <span
+                      ref={hueThumbRef}
+                      className="accent-hue-thumb"
+                      style={{ left: `${(pickerColor.h / 360) * 100}%` }}
+                    />
                   </div>
                 </div>
 
