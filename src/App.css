@@ -376,3 +376,108 @@
     padding: 14px 12px;
   }
 }
+
+
+/* =========================================================
+   MONITORING LAYOUT — primary hardware and secondary systems
+   ========================================================= */
+.monitoring-page .system-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 15px !important;
+  width: 100% !important;
+}
+
+.monitoring-page .system-grid > .system-card {
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  cursor: pointer;
+}
+
+.monitoring-page .system-grid > .system-card.is-primary {
+  min-height: 238px !important;
+  padding: 18px !important;
+  border-color: color-mix(in srgb, var(--border) 72%, var(--accent) 28%);
+  background:
+    linear-gradient(145deg, rgba(var(--accent-rgb), .055), transparent 60%),
+    var(--surface);
+}
+
+.monitoring-page .system-grid > .system-card.is-primary .system-card-value {
+  margin-top: 12px !important;
+  font-size: clamp(2rem, 2.8vw, 2.65rem) !important;
+}
+
+.monitoring-page .system-grid > .system-card.is-secondary {
+  min-height: 190px !important;
+  padding: 14px 16px !important;
+  background: var(--surface);
+}
+
+.monitoring-page .system-grid > .system-card.is-secondary .system-card-value {
+  margin: 4px 0 8px !important;
+  font-size: 1.7rem !important;
+}
+
+.monitoring-page .monitoring-card-divider {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  margin: 3px 0 -1px;
+  padding: 4px 1px 0;
+}
+
+.monitoring-page .monitoring-card-divider > span {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: .66rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.monitoring-page .monitoring-card-divider > i {
+  height: 1px;
+  flex: 1 1 auto;
+  background: var(--border);
+}
+
+.monitoring-page .monitoring-card-divider > small {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: .55rem;
+  letter-spacing: .08em;
+}
+
+.monitoring-page .system-grid > .system-card.is-expanded {
+  grid-column: auto !important;
+}
+
+@media (max-width: 1100px) {
+  .monitoring-page .system-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .monitoring-page .system-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 11px !important;
+  }
+
+  .monitoring-page .system-grid > .system-card.is-primary,
+  .monitoring-page .system-grid > .system-card.is-secondary {
+    min-height: 178px !important;
+    padding: 14px !important;
+  }
+
+  .monitoring-page .monitoring-card-divider > small {
+    display: none;
+  }
+}
