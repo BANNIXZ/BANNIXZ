@@ -1809,7 +1809,6 @@
     #bf5af2 300deg,
     #ff3b30 360deg
   );
-  filter: brightness(var(--picker-brightness, 1));
   box-shadow:
     0 0 0 5px var(--surface-2),
     0 0 0 6px var(--border-strong),
