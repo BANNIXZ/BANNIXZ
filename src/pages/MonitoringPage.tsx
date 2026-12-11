@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { motion } from "framer-motion";
 import { ChevronDown, Thermometer } from "lucide-react";
 import { systemCards } from "../config/modules";
@@ -21,6 +21,20 @@ function formatGB(bytes: number) {
 function formatMBps(bytes: number) {
   return (bytes / 1024 ** 2).toFixed(2);
 }
+
+const monitoringCardOrder: Record<string, number> = {
+  CPU: 0,
+  GPU: 1,
+  RAM: 2,
+  BOARD: 3,
+  DISK: 4,
+  NET: 5,
+};
+
+const orderedSystemCards = [...systemCards].sort(
+  (left, right) =>
+    (monitoringCardOrder[left.short] ?? 99) - (monitoringCardOrder[right.short] ?? 99)
+);
 
 export function MonitoringPage({
   metrics,
@@ -108,7 +122,7 @@ export function MonitoringPage({
       </div>
 
       <div className="system-grid">
-        {systemCards.map((card) => {
+        {orderedSystemCards.map((card, cardIndex) => {
           const Icon = card.icon;
           const isCpu = card.short === "CPU";
           const isBoard = card.short === "BOARD";
@@ -228,8 +242,16 @@ export function MonitoringPage({
           const isCardExpanded = expandedCard === card.short;
 
           return (
-            <div
-              className={`system-card ${isCardExpanded ? "is-expanded" : ""}`}
+            <Fragment key={card.short}>
+              {cardIndex === 3 && (
+                <div className="monitoring-card-divider" aria-hidden="true">
+                  <span>ДОПОЛНИТЕЛЬНЫЕ КОМПОНЕНТЫ</span>
+                  <i />
+                  <small>SECONDARY SYSTEMS</small>
+                </div>
+              )}
+              <div
+              className={`system-card ${isCardExpanded ? "is-expanded" : ""} ${cardIndex < 3 ? "is-primary" : "is-secondary"}`}
               role="button"
               tabIndex={0}
               aria-expanded={isCardExpanded}
@@ -290,7 +312,8 @@ export function MonitoringPage({
               )}
 
 
-            </div>
+              </div>
+            </Fragment>
           );
         })}
       </div>
