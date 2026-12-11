@@ -1985,3 +1985,76 @@
     gap: 13px;
   }
 }
+
+
+/* COLOR PICKER POLISH: readable labels, quiet selection marker, native cursor only. */
+.accent-custom-picker-head > div > span,
+.accent-wheel-legend > span,
+.accent-brightness-label > span,
+.accent-wheel-current > div > span,
+.accent-picker-readout > span,
+.accent-hue-control > span {
+  color: var(--text-secondary) !important;
+  font-size: .66rem !important;
+  font-weight: 760 !important;
+  letter-spacing: .075em;
+}
+
+.accent-custom-picker-head strong,
+.accent-wheel-legend strong {
+  color: var(--text) !important;
+  font-size: .9rem !important;
+  font-weight: 760;
+}
+
+.accent-picker-readout strong,
+.accent-wheel-current > div > strong {
+  color: var(--text) !important;
+  font-size: .82rem !important;
+}
+
+.accent-picker-hint,
+.accent-draft-status,
+.accent-swatch-card code {
+  color: var(--text-secondary) !important;
+  font-size: .72rem !important;
+  line-height: 1.5;
+}
+
+.accent-sv-field,
+.accent-hue-track {
+  cursor: default !important;
+}
+
+.accent-sv-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255,255,255,.96);
+  border-radius: 50%;
+  background: rgba(15,18,24,.3);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.72), 0 1px 5px rgba(0,0,0,.48);
+}
+
+.accent-hue-thumb {
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(255,255,255,.96);
+  border-radius: 50%;
+  background: rgba(15,18,24,.3);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.72), 0 1px 5px rgba(0,0,0,.48);
+}
+
+.accent-custom-picker {
+  overflow: visible;
+}
+
+.accent-picker-layout {
+  align-items: start;
+  gap: 24px;
+}
+
+.accent-square-stage,
+.accent-sv-field-wrap {
+  width: min(100%, 248px);
+  max-width: 248px;
+}
