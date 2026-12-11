@@ -93,12 +93,30 @@ function hexToRgbText(hex: string) {
   ].join(", ");
 }
 
+function applyAccentColorValue(value: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(value)) return;
+
+  const rootStyle = document.documentElement.style;
+  const normalized = value.toLowerCase();
+  const red = parseInt(normalized.slice(1, 3), 16);
+  const green = parseInt(normalized.slice(3, 5), 16);
+  const blue = parseInt(normalized.slice(5, 7), 16);
+  const rgb = `${red}, ${green}, ${blue}`;
+
+  if (rootStyle.getPropertyValue("--accent").trim() !== normalized) {
+    rootStyle.setProperty("--accent", normalized);
+  }
+  if (rootStyle.getPropertyValue("--accent-rgb").trim() !== rgb) {
+    rootStyle.setProperty("--accent-rgb", rgb);
+  }
+}
+
 function applyAccentPreview(value: string, rainbow = false) {
   const root = document.documentElement;
 
   if (rainbow) {
-    root.dataset.accent = "rainbow";
-    root.dataset.accentMode = "rainbow";
+    if (root.dataset.accent !== "rainbow") root.dataset.accent = "rainbow";
+    if (root.dataset.accentMode !== "rainbow") root.dataset.accentMode = "rainbow";
     root.style.removeProperty("--accent");
     root.style.removeProperty("--accent-rgb");
     return;
@@ -107,15 +125,12 @@ function applyAccentPreview(value: string, rainbow = false) {
   if (!/^#[0-9a-f]{6}$/i.test(value)) return;
 
   const normalized = value.toLowerCase();
-  const red = parseInt(normalized.slice(1, 3), 16);
-  const green = parseInt(normalized.slice(3, 5), 16);
-  const blue = parseInt(normalized.slice(5, 7), 16);
   const preset = accents.find((item) => item.value.toLowerCase() === normalized);
+  const nextAccent = preset?.id ?? "custom";
 
-  root.dataset.accent = preset?.id ?? "custom";
-  root.dataset.accentMode = "solid";
-  root.style.setProperty("--accent", normalized);
-  root.style.setProperty("--accent-rgb", `${red}, ${green}, ${blue}`);
+  if (root.dataset.accent !== nextAccent) root.dataset.accent = nextAccent;
+  if (root.dataset.accentMode !== "solid") root.dataset.accentMode = "solid";
+  applyAccentColorValue(normalized);
 }
 
 type Props = {
@@ -311,6 +326,13 @@ function SettingsPageComponent(props: Props) {
   const pickerCurrentHexRef = useRef<HTMLElement>(null);
   const hueValueRef = useRef<HTMLElement>(null);
   const previewCaptionRef = useRef<HTMLSpanElement>(null);
+  const pickerFrameRef = useRef<number | null>(null);
+  const pendingPickerPointRef = useRef<{
+    x: number;
+    y: number;
+    mode: "sv" | "hue";
+    element: HTMLDivElement;
+  } | null>(null);
 
   const syncPickerPosition = (color: HsvColor, hex: string) => {
     pickerColorRef.current = color;
@@ -370,33 +392,75 @@ function SettingsPageComponent(props: Props) {
     setCustomPickerOpen(false);
   };
 
-  const updatePickerFromPointer = (
-    event: ReactPointerEvent<HTMLDivElement>,
-    mode: "sv" | "hue"
-  ) => {
-    const bounds = event.currentTarget.getBoundingClientRect();
+  const applyPickerPoint = (point: {
+    x: number;
+    y: number;
+    mode: "sv" | "hue";
+    element: HTMLDivElement;
+  }) => {
+    const bounds = point.element.getBoundingClientRect();
     if (bounds.width <= 0 || bounds.height <= 0) return;
 
     const current = pickerColorRef.current;
     let next: HsvColor;
 
-    if (mode === "hue") {
-      const horizontal = clamp01((event.clientX - bounds.left) / bounds.width);
+    if (point.mode === "hue") {
+      const horizontal = clamp01((point.x - bounds.left) / bounds.width);
       next = { ...current, h: horizontal * 360 };
     } else {
-      const saturation = clamp01((event.clientX - bounds.left) / bounds.width);
-      const value = 1 - clamp01((event.clientY - bounds.top) / bounds.height);
+      const saturation = clamp01((point.x - bounds.left) / bounds.width);
+      const value = 1 - clamp01((point.y - bounds.top) / bounds.height);
       next = { ...current, s: saturation, v: value };
     }
 
     const hex = hsvToHex(next);
     draftAccentRef.current = { value: hex, rainbow: false };
-    applyAccentPreview(hex, false);
+    applyAccentColorValue(hex);
     syncPickerPosition(next, hex);
 
     if (previewCaptionRef.current) {
       previewCaptionRef.current.textContent = `Выбранный оттенок · ${hex.toUpperCase()}`;
     }
+  };
+
+  const flushPickerPoint = () => {
+    if (pickerFrameRef.current !== null) {
+      window.cancelAnimationFrame(pickerFrameRef.current);
+      pickerFrameRef.current = null;
+    }
+
+    const pending = pendingPickerPointRef.current;
+    pendingPickerPointRef.current = null;
+    if (pending) applyPickerPoint(pending);
+  };
+
+  const updatePickerFromPointer = (
+    event: ReactPointerEvent<HTMLDivElement>,
+    mode: "sv" | "hue",
+    immediate = false
+  ) => {
+    const point = {
+      x: event.clientX,
+      y: event.clientY,
+      mode,
+      element: event.currentTarget,
+    };
+
+    if (immediate) {
+      flushPickerPoint();
+      applyPickerPoint(point);
+      return;
+    }
+
+    pendingPickerPointRef.current = point;
+    if (pickerFrameRef.current !== null) return;
+
+    pickerFrameRef.current = window.requestAnimationFrame(() => {
+      pickerFrameRef.current = null;
+      const pending = pendingPickerPointRef.current;
+      pendingPickerPointRef.current = null;
+      if (pending) applyPickerPoint(pending);
+    });
   };
 
   const beginPickerPointer = (
@@ -405,7 +469,12 @@ function SettingsPageComponent(props: Props) {
   ) => {
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    updatePickerFromPointer(event, mode);
+
+    const root = document.documentElement;
+    if (root.dataset.accent !== "custom") root.dataset.accent = "custom";
+    if (root.dataset.accentMode !== "solid") root.dataset.accentMode = "solid";
+
+    updatePickerFromPointer(event, mode, true);
     const draft = draftAccentRef.current;
     if (draft) setAccentDraft(draft);
   };
@@ -419,6 +488,7 @@ function SettingsPageComponent(props: Props) {
   };
 
   const endPickerPointer = () => {
+    flushPickerPoint();
     const draft = draftAccentRef.current;
     if (draft) {
       setAccentDraft(draft);
@@ -429,6 +499,14 @@ function SettingsPageComponent(props: Props) {
   useEffect(() => {
     committedAccentRef.current = { value: accent, rainbow: rainbowAccent };
   }, [accent, rainbowAccent]);
+
+  useEffect(() => {
+    return () => {
+      if (pickerFrameRef.current !== null) {
+        window.cancelAnimationFrame(pickerFrameRef.current);
+      }
+    };
+  }, []);
 
   // A draft is only a visual override. Leaving Settings without applying it
   // always restores the last committed accent.
