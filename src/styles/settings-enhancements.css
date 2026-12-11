@@ -1607,11 +1607,11 @@
 }
 
 .accent-picker-current-dot {
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
-  border: 2px solid rgba(255,255,255,.84);
-  border-radius: 9px;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 50%;
   box-shadow: 0 0 0 1px var(--border-strong), 0 3px 12px var(--accent-glow);
 }
 
@@ -1744,11 +1744,13 @@
 }
 
 .accent-picker-color-chip {
-  align-self: stretch;
-  min-height: 43px;
-  border: 1px solid rgba(255,255,255,.2);
-  border-radius: 9px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 3px 10px rgba(0,0,0,.12);
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 50%;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 10px rgba(0,0,0,.12);
 }
 
 .accent-picker-hint {
@@ -1794,11 +1796,14 @@
 
 .accent-color-wheel {
   position: relative;
+  display: block;
   width: min(100%, 226px);
-  aspect-ratio: 1;
-  overflow: visible;
-  border: 1px solid rgba(255,255,255,.2);
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 0;
   border-radius: 50%;
+  clip-path: circle(50% at 50% 50%);
+  -webkit-clip-path: circle(50% at 50% 50%);
   background: conic-gradient(
     from 0deg,
     #ff3b30 0deg,
@@ -1810,10 +1815,10 @@
     #ff3b30 360deg
   );
   box-shadow:
-    0 0 0 5px var(--surface-2),
-    0 0 0 6px var(--border-strong),
-    0 12px 30px rgba(0,0,0,.2),
-    0 0 26px rgba(var(--accent-rgb), .12);
+    0 0 0 1px rgba(255,255,255,.12),
+    0 12px 30px rgba(0,0,0,.22),
+    0 0 24px rgba(var(--accent-rgb), .10);
+  isolation: isolate;
   cursor: crosshair;
   touch-action: none;
   user-select: none;
@@ -1822,8 +1827,8 @@
 .accent-color-wheel::before {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(circle, #fff 0%, rgba(255,255,255,.92) 8%, rgba(255,255,255,0) 74%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #fff 0%, rgba(255,255,255,.88) 7%, rgba(255,255,255,0) 73%);
   content: "";
   pointer-events: none;
 }
@@ -1832,7 +1837,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
-  border-radius: inherit;
+  border-radius: 50%;
   background: rgba(0,0,0, calc(1 - var(--picker-brightness, 1)));
   content: "";
   pointer-events: none;
@@ -1919,13 +1924,13 @@
 
 .accent-brightness-track {
   position: relative;
-  height: 12px;
-  border: 1px solid rgba(255,255,255,.16);
+  height: 14px;
+  border: 0;
   border-radius: 999px;
   background:
     linear-gradient(90deg, #08080b 0%, transparent 100%),
     var(--picker-hue, var(--accent));
-  box-shadow: inset 0 1px 2px rgba(0,0,0,.2);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.24), 0 0 0 1px rgba(255,255,255,.10);
   cursor: ew-resize;
   touch-action: none;
   user-select: none;
@@ -1957,11 +1962,11 @@
 }
 
 .accent-wheel-current-dot {
-  width: 31px;
-  height: 31px;
-  flex: 0 0 31px;
-  border: 2px solid rgba(255,255,255,.85);
-  border-radius: 10px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 50%;
   box-shadow: 0 0 0 1px var(--border-strong), 0 5px 12px rgba(0,0,0,.14);
 }
 
@@ -2001,4 +2006,37 @@
 
 @media (prefers-reduced-motion: reduce) {
   .accent-color-wheel { transition: none; }
+}
+
+
+/* Rainbow preview uses a real spectrum instead of the violet fallback accent. */
+.accent-live-preview[data-rainbow-preview="true"] .accent-preview-mark,
+.accent-live-preview[data-rainbow-preview="true"] .accent-preview-avatar,
+.accent-live-preview[data-rainbow-preview="true"] .accent-preview-metric-icon,
+.accent-live-preview[data-rainbow-preview="true"] .accent-preview-live,
+.accent-live-preview[data-rainbow-preview="true"] .accent-preview-nav.is-active,
+.accent-live-preview[data-rainbow-preview="true"] .accent-preview-footer button {
+  border-color: transparent;
+  background: var(--rainbow);
+  color: #17151d;
+}
+
+.accent-live-preview[data-rainbow-preview="true"] .accent-preview-live i,
+.accent-live-preview[data-rainbow-preview="true"] .accent-preview-nav.is-active i {
+  background: #17151d;
+  box-shadow: none;
+}
+
+.accent-live-preview[data-rainbow-preview="true"] .accent-preview-metric > i b {
+  background: var(--rainbow);
+  box-shadow: none;
+}
+
+.accent-live-preview[data-rainbow-preview="true"] .accent-preview-metric strong span {
+  color: #ffb454;
+}
+
+.accent-live-preview[data-rainbow-preview="true"] .accent-preview-current-color {
+  background: var(--rainbow);
+  box-shadow: none;
 }
