@@ -309,6 +309,7 @@ function SettingsPageComponent(props: Props) {
   const hexLabelRef = useRef<HTMLElement>(null);
   const rgbLabelRef = useRef<HTMLElement>(null);
   const pickerCurrentHexRef = useRef<HTMLElement>(null);
+  const brightnessValueRef = useRef<HTMLElement>(null);
   const previewCaptionRef = useRef<HTMLSpanElement>(null);
 
   const syncPickerPosition = (color: HsvColor, hex: string) => {
@@ -325,6 +326,7 @@ function SettingsPageComponent(props: Props) {
     if (hexLabelRef.current) hexLabelRef.current.textContent = hex.toUpperCase();
     if (rgbLabelRef.current) rgbLabelRef.current.textContent = hexToRgbText(hex);
     if (pickerCurrentHexRef.current) pickerCurrentHexRef.current.textContent = hex.toUpperCase();
+    if (brightnessValueRef.current) brightnessValueRef.current.textContent = `${Math.round(color.v * 100)}%`;
     brightnessThumbRef.current?.parentElement?.style.setProperty("--picker-hue", `hsl(${color.h} 100% 50%)`);
   };
 
@@ -738,7 +740,7 @@ function SettingsPageComponent(props: Props) {
                     <div className="accent-brightness-control">
                       <div className="accent-brightness-label">
                         <span>ЯРКОСТЬ</span>
-                        <strong>{Math.round(pickerColor.v * 100)}%</strong>
+                        <strong ref={brightnessValueRef}>{Math.round(pickerColor.v * 100)}%</strong>
                       </div>
                       <div
                         className="accent-brightness-track"
@@ -779,7 +781,7 @@ function SettingsPageComponent(props: Props) {
                     </div>
 
                     <div className="accent-wheel-current">
-                      <span className="accent-wheel-current-dot" style={{ background: previewAccent }} />
+                      <span className="accent-wheel-current-dot" style={{ background: "var(--accent)" }} />
                       <div>
                         <span>ТЕКУЩИЙ ОТТЕНОК</span>
                         <strong ref={pickerCurrentHexRef}>{previewAccent.toUpperCase()}</strong>
