@@ -742,6 +742,7 @@ function SettingsPageComponent(props: Props) {
                       </div>
                       <div
                         className="accent-brightness-track"
+                        style={{ "--picker-hue": `hsl(${pickerColor.h} 100% 50%)` } as CSSProperties}
                         role="slider"
                         aria-label="Яркость выбранного цвета"
                         aria-valuemin={0}
