@@ -308,6 +308,7 @@ function SettingsPageComponent(props: Props) {
   const brightnessThumbRef = useRef<HTMLSpanElement>(null);
   const hexLabelRef = useRef<HTMLElement>(null);
   const rgbLabelRef = useRef<HTMLElement>(null);
+  const pickerCurrentHexRef = useRef<HTMLElement>(null);
   const previewCaptionRef = useRef<HTMLSpanElement>(null);
 
   const syncPickerPosition = (color: HsvColor, hex: string) => {
@@ -323,6 +324,8 @@ function SettingsPageComponent(props: Props) {
     brightnessThumbRef.current?.style.setProperty("left", `${color.v * 100}%`);
     if (hexLabelRef.current) hexLabelRef.current.textContent = hex.toUpperCase();
     if (rgbLabelRef.current) rgbLabelRef.current.textContent = hexToRgbText(hex);
+    if (pickerCurrentHexRef.current) pickerCurrentHexRef.current.textContent = hex.toUpperCase();
+    brightnessThumbRef.current?.parentElement?.style.setProperty("--picker-hue", `hsl(${color.h} 100% 50%)`);
   };
 
   const syncPickerColor = (hex: string) => {
@@ -778,7 +781,7 @@ function SettingsPageComponent(props: Props) {
                       <span className="accent-wheel-current-dot" style={{ background: previewAccent }} />
                       <div>
                         <span>ТЕКУЩИЙ ОТТЕНОК</span>
-                        <strong>{previewAccent.toUpperCase()}</strong>
+                        <strong ref={pickerCurrentHexRef}>{previewAccent.toUpperCase()}</strong>
                       </div>
                     </div>
                   </div>
