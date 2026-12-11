@@ -44,11 +44,13 @@
   overflow: hidden;
 }
 
-.monitoring-page .system-grid > .system-card.is-expanded {
-  /* Keep the same grid column and width before, during and after expansion. */
-  grid-column: auto !important;
+.monitoring-page .system-grid > .system-card.is-expanded,
+.monitoring-page .system-grid > .system-card.is-closing {
+  /* Keep a full-width details panel until the close animation has finished. */
+  grid-column: 1 / -1 !important;
   min-width: 0 !important;
   width: 100% !important;
+  max-width: 100% !important;
   min-height: 252px !important;
   height: auto !important;
   align-self: start !important;
@@ -198,9 +200,9 @@
 
 .monitoring-page .hardware-details {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: 10px 24px;
+  gap: 14px 28px;
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -235,27 +237,31 @@
 
 .monitoring-page .hardware-sensor-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(108px, max-content);
+  grid-template-columns: minmax(0, 1fr) max-content;
   align-items: start;
   justify-content: stretch;
   gap: 8px 14px;
   width: 100%;
   min-width: 0;
+  max-width: 100%;
   box-sizing: border-box;
   line-height: 1.45;
+  word-break: normal;
 }
 
 .monitoring-page .hardware-sensor-row > span {
   min-width: 0;
-  overflow-wrap: anywhere;
+  max-width: 100%;
+  overflow-wrap: break-word;
   word-break: normal;
+  white-space: normal;
 }
 
 .monitoring-page .hardware-sensor-row > b {
   min-width: 0;
   max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow-wrap: normal;
   word-break: normal;
   text-align: right;
 }
