@@ -317,6 +317,7 @@ function SettingsPageComponent(props: Props) {
     const left = 50 + Math.cos(angle) * radius;
     const top = 50 + Math.sin(angle) * radius;
     colorWheelRef.current?.style.setProperty("--picker-brightness", String(color.v));
+    colorWheelRef.current?.style.setProperty("--picker-hue", `hsl(${color.h} 100% 50%)`);
     wheelThumbRef.current?.style.setProperty("left", `${left}%`);
     wheelThumbRef.current?.style.setProperty("top", `${top}%`);
     brightnessThumbRef.current?.style.setProperty("left", `${color.v * 100}%`);
