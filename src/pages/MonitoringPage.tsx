@@ -262,7 +262,7 @@ export function MonitoringPage({
                   event.preventDefault();
                   toggleCard(card.short);
                 }
-              }} key={card.short}>
+              }}>
               <div className="system-card-top">
                 <div className="system-icon">
                   <Icon size={20} />
