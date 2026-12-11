@@ -1035,15 +1035,18 @@
 .accent-swatch-color {
   position: relative;
   display: grid;
-  width: 35px;
-  height: 35px;
-  flex: 0 0 35px;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   place-items: center;
-  border: 1px solid rgba(255,255,255,.16);
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 0;
   border-radius: 11px;
   background: var(--swatch-color, var(--accent));
+  background-clip: padding-box;
   color: #fff;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 3px 10px rgba(0,0,0,.12);
+  box-shadow: 0 2px 7px rgba(0,0,0,.2);
 }
 
 .accent-swatch-color svg {
@@ -1607,25 +1610,32 @@
 }
 
 .accent-picker-current-dot {
-  width: 26px;
-  height: 26px;
-  flex: 0 0 26px;
-  border: 2px solid rgba(255,255,255,.84);
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border: 0;
   border-radius: 9px;
-  box-shadow: 0 0 0 1px var(--border-strong), 0 3px 12px var(--accent-glow);
+  box-shadow: 0 2px 7px rgba(0,0,0,.18);
 }
 
 .accent-sv-field-wrap {
-  padding: 1px;
+  width: min(100%, 248px);
+  padding: 0;
+  margin: 0 auto;
+  box-sizing: border-box;
 }
 
 .accent-sv-field {
   position: relative;
+  display: block;
   width: 100%;
-  height: 178px;
+  max-width: 248px;
+  aspect-ratio: 1 / 1;
+  height: auto;
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,.15);
-  border-radius: 11px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 12px;
   background-color: var(--picker-hue, #ffb454);
   background-image:
     linear-gradient(to top, #000 0%, transparent 100%),
@@ -1633,7 +1643,7 @@
   cursor: crosshair;
   touch-action: none;
   user-select: none;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 4px 12px rgba(0,0,0,.1);
+  box-shadow: none;
 }
 
 .accent-sv-field:focus-visible,
@@ -1672,8 +1682,9 @@
 
 .accent-hue-track {
   position: relative;
-  height: 15px;
-  border: 1px solid rgba(255,255,255,.18);
+  width: 100%;
+  height: 14px;
+  border: 0;
   border-radius: 999px;
   background: linear-gradient(
     90deg,
@@ -1688,7 +1699,7 @@
   cursor: ew-resize;
   touch-action: none;
   user-select: none;
-  box-shadow: inset 0 1px 2px rgba(0,0,0,.2);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.24);
 }
 
 .accent-hue-thumb {
@@ -1744,11 +1755,13 @@
 }
 
 .accent-picker-color-chip {
-  align-self: stretch;
-  min-height: 43px;
-  border: 1px solid rgba(255,255,255,.2);
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border: 0;
   border-radius: 9px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 3px 10px rgba(0,0,0,.12);
+  box-shadow: 0 2px 7px rgba(0,0,0,.18);
 }
 
 .accent-picker-hint {
@@ -1760,7 +1773,13 @@
 
 @media (max-width: 620px) {
   .accent-custom-picker { padding: 11px; }
-  .accent-sv-field { height: 154px; }
+  .accent-sv-field,
+  .accent-sv-field-wrap { width: min(78vw, 248px); }
+  .accent-picker-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .accent-picker-tools { gap: 13px; }
   .accent-picker-readouts {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 34px;
     gap: 6px;
@@ -1778,11 +1797,34 @@
    ========================================================= */
 .accent-picker-layout {
   display: grid;
-  grid-template-columns: minmax(190px, 230px) minmax(0, 1fr);
+  grid-template-columns: minmax(200px, 248px) minmax(0, 1fr);
   align-items: center;
-  gap: 20px;
+  gap: 22px;
   min-width: 0;
-  padding: 8px 2px 3px;
+  padding: 8px 0 3px;
+}
+
+.accent-square-stage {
+  display: grid;
+  min-width: 0;
+  width: 100%;
+  place-items: center;
+  padding: 0;
+}
+
+.accent-hue-control {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.accent-hue-control > span {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: .56rem;
+  font-weight: 800;
+  letter-spacing: .1em;
 }
 
 .accent-wheel-stage {
@@ -1790,81 +1832,6 @@
   min-width: 0;
   place-items: center;
   padding: 5px;
-}
-
-.accent-color-wheel {
-  position: relative;
-  width: min(100%, 226px);
-  aspect-ratio: 1;
-  overflow: visible;
-  border: 1px solid rgba(255,255,255,.2);
-  border-radius: 50%;
-  background: conic-gradient(
-    from 0deg,
-    #ff3b30 0deg,
-    #ffcc00 60deg,
-    #34c759 120deg,
-    #00c7be 180deg,
-    #007aff 240deg,
-    #bf5af2 300deg,
-    #ff3b30 360deg
-  );
-  box-shadow:
-    0 0 0 5px var(--surface-2),
-    0 0 0 6px var(--border-strong),
-    0 12px 30px rgba(0,0,0,.2),
-    0 0 26px rgba(var(--accent-rgb), .12);
-  cursor: crosshair;
-  touch-action: none;
-  user-select: none;
-}
-
-.accent-color-wheel::before {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(circle, #fff 0%, rgba(255,255,255,.92) 8%, rgba(255,255,255,0) 74%);
-  content: "";
-  pointer-events: none;
-}
-
-.accent-color-wheel::after {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: inherit;
-  background: rgba(0,0,0, calc(1 - var(--picker-brightness, 1)));
-  content: "";
-  pointer-events: none;
-}
-
-.accent-wheel-thumb {
-  position: absolute;
-  z-index: 3;
-  top: 50%;
-  left: 50%;
-  width: 19px;
-  height: 19px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: 0 2px 7px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.25);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.accent-wheel-center {
-  position: absolute;
-  z-index: 2;
-  top: 50%;
-  left: 50%;
-  width: 7px;
-  height: 7px;
-  border: 1px solid rgba(255,255,255,.85);
-  border-radius: 50%;
-  background: rgba(15,15,20,.18);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
 }
 
 .accent-picker-tools {
@@ -1957,12 +1924,12 @@
 }
 
 .accent-wheel-current-dot {
-  width: 31px;
-  height: 31px;
-  flex: 0 0 31px;
-  border: 2px solid rgba(255,255,255,.85);
-  border-radius: 10px;
-  box-shadow: 0 0 0 1px var(--border-strong), 0 5px 12px rgba(0,0,0,.14);
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 0;
+  border-radius: 9px;
+  box-shadow: 0 2px 7px rgba(0,0,0,.2);
 }
 
 .accent-wheel-current > div {
@@ -1991,14 +1958,10 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 15px;
   }
-  .accent-color-wheel {
-    width: min(68vw, 220px);
-  }
   .accent-picker-tools {
     gap: 13px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .accent-color-wheel { transition: none; }
-}
+  }
