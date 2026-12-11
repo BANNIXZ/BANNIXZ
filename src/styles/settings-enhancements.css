@@ -1793,7 +1793,7 @@
 
 
 /* =========================================================
-   CIRCULAR COLOR STUDIO — replaces the classic Windows square
+   SQUARE COLOR STUDIO — saturation/value field plus hue spectrum
    ========================================================= */
 .accent-picker-layout {
   display: grid;
@@ -1965,3 +1965,23 @@
 
 @media (prefers-reduced-motion: reduce) {
   }
+
+
+/* Keep the square color field centered and full-size on narrow settings panes. */
+@media (max-width: 620px) {
+  .accent-picker-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .accent-square-stage,
+  .accent-sv-field-wrap,
+  .accent-sv-field {
+    width: min(78vw, 248px);
+    max-width: 100%;
+  }
+
+  .accent-picker-tools {
+    gap: 13px;
+  }
+}
