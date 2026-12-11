@@ -303,31 +303,25 @@ function SettingsPageComponent(props: Props) {
   });
   const [accentDraft, setAccentDraft] = useState<AccentDraft | null>(null);
   const [customPickerOpen, setCustomPickerOpen] = useState(false);
-  const colorWheelRef = useRef<HTMLDivElement>(null);
-  const wheelThumbRef = useRef<HTMLSpanElement>(null);
-  const brightnessThumbRef = useRef<HTMLSpanElement>(null);
+  const svFieldRef = useRef<HTMLDivElement>(null);
+  const svThumbRef = useRef<HTMLSpanElement>(null);
+  const hueThumbRef = useRef<HTMLSpanElement>(null);
   const hexLabelRef = useRef<HTMLElement>(null);
   const rgbLabelRef = useRef<HTMLElement>(null);
   const pickerCurrentHexRef = useRef<HTMLElement>(null);
-  const brightnessValueRef = useRef<HTMLElement>(null);
+  const hueValueRef = useRef<HTMLElement>(null);
   const previewCaptionRef = useRef<HTMLSpanElement>(null);
 
   const syncPickerPosition = (color: HsvColor, hex: string) => {
     pickerColorRef.current = color;
-    const angle = ((color.h - 90) * Math.PI) / 180;
-    const radius = color.s * 50;
-    const left = 50 + Math.cos(angle) * radius;
-    const top = 50 + Math.sin(angle) * radius;
-    colorWheelRef.current?.style.setProperty("--picker-brightness", String(color.v));
-    colorWheelRef.current?.style.setProperty("--picker-hue", `hsl(${color.h} 100% 50%)`);
-    wheelThumbRef.current?.style.setProperty("left", `${left}%`);
-    wheelThumbRef.current?.style.setProperty("top", `${top}%`);
-    brightnessThumbRef.current?.style.setProperty("left", `${color.v * 100}%`);
+    svFieldRef.current?.style.setProperty("--picker-hue", `hsl(${color.h} 100% 50%)`);
+    svThumbRef.current?.style.setProperty("left", `${color.s * 100}%`);
+    svThumbRef.current?.style.setProperty("top", `${(1 - color.v) * 100}%`);
+    hueThumbRef.current?.style.setProperty("left", `${(color.h / 360) * 100}%`);
     if (hexLabelRef.current) hexLabelRef.current.textContent = hex.toUpperCase();
     if (rgbLabelRef.current) rgbLabelRef.current.textContent = hexToRgbText(hex);
     if (pickerCurrentHexRef.current) pickerCurrentHexRef.current.textContent = hex.toUpperCase();
-    if (brightnessValueRef.current) brightnessValueRef.current.textContent = `${Math.round(color.v * 100)}%`;
-    brightnessThumbRef.current?.parentElement?.style.setProperty("--picker-hue", `hsl(${color.h} 100% 50%)`);
+    if (hueValueRef.current) hueValueRef.current.textContent = `${Math.round(color.h)}°`;
   };
 
   const syncPickerColor = (hex: string) => {
@@ -378,7 +372,7 @@ function SettingsPageComponent(props: Props) {
 
   const updatePickerFromPointer = (
     event: ReactPointerEvent<HTMLDivElement>,
-    mode: "wheel" | "brightness"
+    mode: "sv" | "hue"
   ) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     if (bounds.width <= 0 || bounds.height <= 0) return;
@@ -386,22 +380,13 @@ function SettingsPageComponent(props: Props) {
     const current = pickerColorRef.current;
     let next: HsvColor;
 
-    if (mode === "brightness") {
+    if (mode === "hue") {
       const horizontal = clamp01((event.clientX - bounds.left) / bounds.width);
-      next = { ...current, v: horizontal };
+      next = { ...current, h: horizontal * 360 };
     } else {
-      const centerX = bounds.left + bounds.width / 2;
-      const centerY = bounds.top + bounds.height / 2;
-      const dx = event.clientX - centerX;
-      const dy = event.clientY - centerY;
-      const radius = Math.max(1, Math.min(bounds.width, bounds.height) / 2);
-      const distance = Math.min(radius, Math.hypot(dx, dy));
-      const angle = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
-      next = {
-        ...current,
-        h: (angle + 360) % 360,
-        s: clamp01(distance / radius),
-      };
+      const saturation = clamp01((event.clientX - bounds.left) / bounds.width);
+      const value = 1 - clamp01((event.clientY - bounds.top) / bounds.height);
+      next = { ...current, s: saturation, v: value };
     }
 
     const hex = hsvToHex(next);
@@ -416,7 +401,7 @@ function SettingsPageComponent(props: Props) {
 
   const beginPickerPointer = (
     event: ReactPointerEvent<HTMLDivElement>,
-    mode: "wheel" | "brightness"
+    mode: "sv" | "hue"
   ) => {
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -427,7 +412,7 @@ function SettingsPageComponent(props: Props) {
 
   const movePickerPointer = (
     event: ReactPointerEvent<HTMLDivElement>,
-    mode: "wheel" | "brightness"
+    mode: "sv" | "hue"
   ) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
     updatePickerFromPointer(event, mode);
@@ -685,82 +670,29 @@ function SettingsPageComponent(props: Props) {
                 </div>
 
                 <div className="accent-picker-layout">
-                  <div className="accent-wheel-stage">
-                    <div
-                      ref={colorWheelRef}
-                      className="accent-color-wheel"
-                      style={{ "--picker-brightness": pickerColor.v } as CSSProperties}
-                      role="slider"
-                      aria-label="Цветовой круг: оттенок и насыщенность"
-                      aria-valuetext={previewAccent.toUpperCase()}
-                      tabIndex={0}
-                      onPointerDown={(event) => beginPickerPointer(event, "wheel")}
-                      onPointerMove={(event) => movePickerPointer(event, "wheel")}
-                      onPointerUp={endPickerPointer}
-                      onPointerCancel={endPickerPointer}
-                      onKeyDown={(event) => {
-                        if (event.key === "ArrowLeft" || event.key === "ArrowRight" ||
-                            event.key === "ArrowUp" || event.key === "ArrowDown") {
-                          event.preventDefault();
-                          const current = pickerColorRef.current;
-                          const step = event.shiftKey ? 0.1 : 0.025;
-                          const next = {
-                            ...current,
-                            h: (current.h + (event.key === "ArrowRight" ? 3 : event.key === "ArrowLeft" ? 357 : 0)) % 360,
-                            s: clamp01(current.s + (event.key === "ArrowDown" ? -step : event.key === "ArrowUp" ? step : 0)),
-                          };
-                          const hex = hsvToHex(next);
-                          draftAccentRef.current = { value: hex, rainbow: false };
-                          setAccentDraft({ value: hex, rainbow: false });
-                          setPickerColor(next);
-                          applyAccentPreview(hex, false);
-                          syncPickerPosition(next, hex);
-                          if (previewCaptionRef.current) previewCaptionRef.current.textContent = `Выбранный оттенок · ${hex.toUpperCase()}`;
-                        }
-                      }}
-                    >
-                      <span
-                        ref={wheelThumbRef}
-                        className="accent-wheel-thumb"
-                        style={{
-                          left: `${50 + Math.cos(((pickerColor.h - 90) * Math.PI) / 180) * pickerColor.s * 50}%`,
-                          top: `${50 + Math.sin(((pickerColor.h - 90) * Math.PI) / 180) * pickerColor.s * 50}%`,
-                        }}
-                      />
-                      <span className="accent-wheel-center" />
-                    </div>
-                  </div>
-
-                  <div className="accent-picker-tools">
-                    <div className="accent-wheel-legend">
-                      <span>ЦВЕТОВОЕ КОЛЕСО</span>
-                      <strong>Оттенок · Насыщенность</strong>
-                    </div>
-
-                    <div className="accent-brightness-control">
-                      <div className="accent-brightness-label">
-                        <span>ЯРКОСТЬ</span>
-                        <strong ref={brightnessValueRef}>{Math.round(pickerColor.v * 100)}%</strong>
-                      </div>
+                  <div className="accent-square-stage">
+                    <div className="accent-sv-field-wrap">
                       <div
-                        className="accent-brightness-track"
+                        ref={svFieldRef}
+                        className="accent-sv-field"
                         style={{ "--picker-hue": `hsl(${pickerColor.h} 100% 50%)` } as CSSProperties}
                         role="slider"
-                        aria-label="Яркость выбранного цвета"
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-valuenow={Math.round(pickerColor.v * 100)}
+                        aria-label="Выбор насыщенности и яркости"
+                        aria-valuetext={previewAccent.toUpperCase()}
                         tabIndex={0}
-                        onPointerDown={(event) => beginPickerPointer(event, "brightness")}
-                        onPointerMove={(event) => movePickerPointer(event, "brightness")}
+                        onPointerDown={(event) => beginPickerPointer(event, "sv")}
+                        onPointerMove={(event) => movePickerPointer(event, "sv")}
                         onPointerUp={endPickerPointer}
                         onPointerCancel={endPickerPointer}
                         onKeyDown={(event) => {
-                          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                          if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
                             event.preventDefault();
+                            const current = pickerColorRef.current;
+                            const step = event.shiftKey ? 0.1 : 0.025;
                             const next = {
-                              ...pickerColorRef.current,
-                              v: clamp01(pickerColorRef.current.v + (event.key === "ArrowRight" ? 0.04 : -0.04)),
+                              ...current,
+                              s: clamp01(current.s + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0)),
+                              v: clamp01(current.v + (event.key === "ArrowUp" ? step : event.key === "ArrowDown" ? -step : 0)),
                             };
                             const hex = hsvToHex(next);
                             draftAccentRef.current = { value: hex, rainbow: false };
@@ -773,15 +705,68 @@ function SettingsPageComponent(props: Props) {
                         }}
                       >
                         <span
-                          ref={brightnessThumbRef}
-                          className="accent-brightness-thumb"
-                          style={{ left: `${pickerColor.v * 100}%` }}
+                          ref={svThumbRef}
+                          className="accent-sv-thumb"
+                          style={{
+                            left: `${pickerColor.s * 100}%`,
+                            top: `${(1 - pickerColor.v) * 100}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="accent-picker-tools">
+                    <div className="accent-wheel-legend">
+                      <span>ПОЛЕ ЦВЕТА</span>
+                      <strong>Насыщенность · Яркость</strong>
+                    </div>
+
+                    <div className="accent-hue-control">
+                      <div className="accent-brightness-label">
+                        <span>СПЕКТР ОТТЕНКА</span>
+                        <strong ref={hueValueRef}>{Math.round(pickerColor.h)}°</strong>
+                      </div>
+                      <div
+                        className="accent-hue-track"
+                        role="slider"
+                        aria-label="Спектр оттенка"
+                        aria-valuemin={0}
+                        aria-valuemax={360}
+                        aria-valuenow={Math.round(pickerColor.h)}
+                        tabIndex={0}
+                        onPointerDown={(event) => beginPickerPointer(event, "hue")}
+                        onPointerMove={(event) => movePickerPointer(event, "hue")}
+                        onPointerUp={endPickerPointer}
+                        onPointerCancel={endPickerPointer}
+                        onKeyDown={(event) => {
+                          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                            event.preventDefault();
+                            const amount = event.shiftKey ? 10 : 3;
+                            const next = {
+                              ...pickerColorRef.current,
+                              h: (pickerColorRef.current.h + (event.key === "ArrowRight" ? amount : 360 - amount)) % 360,
+                            };
+                            const hex = hsvToHex(next);
+                            draftAccentRef.current = { value: hex, rainbow: false };
+                            setAccentDraft({ value: hex, rainbow: false });
+                            setPickerColor(next);
+                            applyAccentPreview(hex, false);
+                            syncPickerPosition(next, hex);
+                            if (previewCaptionRef.current) previewCaptionRef.current.textContent = `Выбранный оттенок · ${hex.toUpperCase()}`;
+                          }
+                        }}
+                      >
+                        <span
+                          ref={hueThumbRef}
+                          className="accent-hue-thumb"
+                          style={{ left: `${(pickerColor.h / 360) * 100}%` }}
                         />
                       </div>
                     </div>
 
                     <div className="accent-wheel-current">
-                      <span className="accent-wheel-current-dot" style={{ background: "var(--accent)" }} />
+                      <span className="accent-wheel-current-dot" style={{ background: previewAccent }} />
                       <div>
                         <span>ТЕКУЩИЙ ОТТЕНОК</span>
                         <strong ref={pickerCurrentHexRef}>{previewAccent.toUpperCase()}</strong>
