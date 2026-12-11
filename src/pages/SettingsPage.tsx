@@ -411,8 +411,8 @@ function SettingsPageComponent(props: Props) {
           <div>
             <h2>Внешний вид</h2>
             <p>
-              Настрой атмосферу XEON HUB. Изменения применяются сразу
-              и сохраняются автоматически.
+              Настрой атмосферу XEON HUB. Цвет можно посмотреть вживую
+              и сохранить только после подтверждения.
             </p>
           </div>
           <span className="settings-live"><i /> АКТИВНО</span>
@@ -465,7 +465,7 @@ function SettingsPageComponent(props: Props) {
 
         <div className="settings-subheading accent-heading">
           <strong>Акцентный цвет</strong>
-          <span>ПЕРСОНАЛИЗАЦИЯ</span>
+          <span>LIVE PREVIEW · APPLY TO SAVE</span>
         </div>
 
         <div className="accent-workbench">
