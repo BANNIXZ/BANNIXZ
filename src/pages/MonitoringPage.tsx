@@ -28,28 +28,18 @@ export function MonitoringPage({
   performanceMode,
   motionStyle,
 }: Props) {
-  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
-  const [closingCards, setClosingCards] = useState<Record<string, boolean>>({});
+  const [expandedCard, setExpandedCard] = useState<string | null>(null);
+  const [closingCard, setClosingCard] = useState<string | null>(null);
 
   const toggleCard = (short: string) => {
-    const willExpand = !expandedCards[short];
+    if (expandedCard === short) {
+      setExpandedCard(null);
+      setClosingCard(short);
+      return;
+    }
 
-    setExpandedCards((current) => ({ ...current, [short]: willExpand }));
-    setClosingCards((current) => {
-      const next = { ...current };
-      if (willExpand) delete next[short];
-      else next[short] = true;
-      return next;
-    });
-  };
-
-  const finishCardCollapse = (short: string) => {
-    setClosingCards((current) => {
-      if (!current[short]) return current;
-      const next = { ...current };
-      delete next[short];
-      return next;
-    });
+    setExpandedCard(short);
+    setClosingCard(null);
   };
 
   const expandDuration =
@@ -103,6 +93,10 @@ export function MonitoringPage({
     Number.isFinite(metrics.gpu_temperature_celsius)
       ? metrics.gpu_temperature_celsius
       : null;
+
+  const detailsCardShort = expandedCard ?? closingCard;
+  const detailsCard = systemCards.find((card) => card.short === detailsCardShort);
+  const detailsVisible = expandedCard !== null;
 
   return (
     <section className="monitoring-page" aria-label="Системный мониторинг">
@@ -231,13 +225,11 @@ export function MonitoringPage({
               : isGpu
                 ? gpuTemperature
                 : null;
-          const isCardExpanded = Boolean(expandedCards[card.short]);
-          const isCardClosing = Boolean(closingCards[card.short]);
-          const keepExpandedLayout = isCardExpanded || isCardClosing;
+          const isCardExpanded = expandedCard === card.short;
 
           return (
             <div
-              className={`system-card ${keepExpandedLayout ? "is-expanded" : ""} ${isCardClosing ? "is-closing" : ""}`}
+              className={`system-card ${isCardExpanded ? "is-expanded" : ""}`}
               role="button"
               tabIndex={0}
               aria-expanded={isCardExpanded}
@@ -297,47 +289,66 @@ export function MonitoringPage({
                 </div>
               )}
 
-              <motion.div
-                id={`sensor-details-${card.short.toLowerCase()}`}
-                className="system-card-expanded-shell"
-                initial={false}
-                animate={{
-                  height: isCardExpanded ? "auto" : 0,
-                  opacity: isCardExpanded ? 1 : 0,
-                  marginTop: isCardExpanded ? 12 : 0,
-                }}
-                transition={{
-                  height: { duration: expandDuration, ease: expandEase },
-                  opacity: { duration: expandDuration ? Math.min(expandDuration, 0.17) : 0, ease: "easeOut" },
-                  marginTop: { duration: expandDuration, ease: expandEase },
-                }}
-                style={{
-                  display: "block",
-                  width: "100%",
-                  minWidth: 0,
-                  flex: "0 0 auto",
-                  minHeight: 0,
-                  overflow: "hidden",
-                  pointerEvents: isCardExpanded ? "auto" : "none",
-                }}
-                aria-hidden={!isCardExpanded}
-                onAnimationComplete={() => {
-                  if (!isCardExpanded && isCardClosing) finishCardCollapse(card.short);
-                }}
-              >
-                <div className="system-card-expanded-clip">
-                  <div className="system-card-expanded">
-                    <HardwareDetails
-                      kind={card.short as "CPU" | "RAM" | "GPU" | "DISK" | "NET" | "BOARD"}
-                      metrics={metrics}
-                    />
-                  </div>
-                </div>
-              </motion.div>
+
             </div>
           );
         })}
       </div>
+
+
+      {detailsCard && (
+        <motion.section
+          key={detailsCard.short}
+          id={`sensor-details-${detailsCard.short.toLowerCase()}`}
+          className="monitoring-details-panel"
+          initial={false}
+          animate={{
+            height: detailsVisible ? "auto" : 0,
+            opacity: detailsVisible ? 1 : 0,
+            marginTop: detailsVisible ? 16 : 0,
+          }}
+          transition={{
+            height: { duration: expandDuration, ease: expandEase },
+            opacity: { duration: expandDuration ? Math.min(expandDuration, 0.17) : 0, ease: "easeOut" },
+            marginTop: { duration: expandDuration, ease: expandEase },
+          }}
+          style={{
+            display: "block",
+            width: "100%",
+            minWidth: 0,
+            maxWidth: "100%",
+            overflow: "hidden",
+            pointerEvents: detailsVisible ? "auto" : "none",
+          }}
+          aria-hidden={!detailsVisible}
+          onAnimationComplete={() => {
+            if (!detailsVisible) {
+              setClosingCard((current) => current === detailsCard.short ? null : current);
+            }
+          }}
+        >
+          <div className="monitoring-details-panel-inner">
+            <div className="monitoring-details-panel-heading">
+              <div>
+                <span>ПОДРОБНОСТИ ДАТЧИКОВ</span>
+                <strong>{detailsCard.name}</strong>
+              </div>
+              <button
+                type="button"
+                onClick={() => toggleCard(detailsCard.short)}
+                aria-label="Свернуть подробности датчика"
+              >
+                <ChevronDown size={15} />
+                Свернуть
+              </button>
+            </div>
+            <HardwareDetails
+              kind={detailsCard.short as "CPU" | "RAM" | "GPU" | "DISK" | "NET" | "BOARD"}
+              metrics={metrics}
+            />
+          </div>
+        </motion.section>
+      )}
 
       <div className={`monitoring-status ${metricsError ? "is-error" : ""}`}>
         <span className="monitoring-status-dot" />
