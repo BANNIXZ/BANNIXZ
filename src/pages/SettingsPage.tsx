@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { motion } from "framer-motion";
 import {
@@ -23,16 +23,31 @@ import type { MetricsRefreshMode } from "../hooks/useSystemMetrics";
 import type { InterfaceDensity, MotionStyle } from "../hooks/useAppearance";
 import type { PerformanceMode } from "../App";
 
-function applyAccentPreview(value: string) {
+type AccentDraft = {
+  value: string;
+  rainbow: boolean;
+};
+
+function applyAccentPreview(value: string, rainbow = false) {
+  const root = document.documentElement;
+
+  if (rainbow) {
+    root.dataset.accent = "rainbow";
+    root.dataset.accentMode = "rainbow";
+    root.style.removeProperty("--accent");
+    root.style.removeProperty("--accent-rgb");
+    return;
+  }
+
   if (!/^#[0-9a-f]{6}$/i.test(value)) return;
 
   const normalized = value.toLowerCase();
   const red = parseInt(normalized.slice(1, 3), 16);
   const green = parseInt(normalized.slice(3, 5), 16);
   const blue = parseInt(normalized.slice(5, 7), 16);
-  const root = document.documentElement;
+  const preset = accents.find((item) => item.value.toLowerCase() === normalized);
 
-  root.dataset.accent = "custom";
+  root.dataset.accent = preset?.id ?? "custom";
   root.dataset.accentMode = "solid";
   root.style.setProperty("--accent", normalized);
   root.style.setProperty("--accent-rgb", `${red}, ${green}, ${blue}`);
@@ -214,49 +229,95 @@ function SettingsPageComponent(props: Props) {
   } = props;
 
   const customAccentInputRef = useRef<HTMLInputElement>(null);
-  const pendingAccentValueRef = useRef<string | null>(null);
+  const draftAccentRef = useRef<AccentDraft | null>(null);
+  const committedAccentRef = useRef<AccentDraft>({
+    value: accent,
+    rainbow: rainbowAccent,
+  });
+  const [accentDraft, setAccentDraft] = useState<AccentDraft | null>(null);
+
+  const updateAccentDraft = (draft: AccentDraft) => {
+    draftAccentRef.current = draft;
+    setAccentDraft(draft);
+    applyAccentPreview(draft.value, draft.rainbow);
+  };
+
+  const cancelAccentDraft = () => {
+    draftAccentRef.current = null;
+    setAccentDraft(null);
+    applyAccentPreview(accent, rainbowAccent);
+  };
+
+  const applyAccentDraft = () => {
+    const draft = draftAccentRef.current;
+    if (!draft) return;
+
+    committedAccentRef.current = draft;
+    draftAccentRef.current = null;
+    setAccent(draft.value);
+    setRainbowAccent(draft.rainbow);
+    setAccentDraft(null);
+    applyAccentPreview(draft.value, draft.rainbow);
+  };
+
+  useEffect(() => {
+    committedAccentRef.current = { value: accent, rainbow: rainbowAccent };
+  }, [accent, rainbowAccent]);
+
+  // A draft is only a visual override. Leaving Settings without applying it
+  // always restores the last committed accent.
+  useEffect(() => {
+    return () => {
+      const committed = committedAccentRef.current;
+      applyAccentPreview(committed.value, committed.rainbow);
+    };
+  }, []);
 
   useEffect(() => {
     const input = customAccentInputRef.current;
     if (!input) return;
 
-    const commitAccent = () => {
+    const previewInput = () => {
       const value = input.value;
-      pendingAccentValueRef.current = null;
       if (!/^#[0-9a-f]{6}$/i.test(value)) return;
-      if (value.toLowerCase() === accent.toLowerCase()) return;
 
-      applyAccentPreview(value);
-      setAccent(value);
-      setRainbowAccent(false);
+      const draft = { value, rainbow: false };
+      draftAccentRef.current = draft;
+      applyAccentPreview(value, false);
     };
 
-    const rememberPreview = () => {
-      // Keep only a plain string while the native picker is moving.
-      // No React render and no CSS recalculation happen per color sample.
-      pendingAccentValueRef.current = input.value;
+    const commitInput = () => {
+      const value = input.value;
+      if (!/^#[0-9a-f]{6}$/i.test(value)) return;
+      updateAccentDraft({ value, rainbow: false });
     };
 
-    const commitOnBlur = () => {
-      if (pendingAccentValueRef.current !== null) commitAccent();
-    };
-
-    input.addEventListener("input", rememberPreview);
-    input.addEventListener("change", commitAccent);
-    input.addEventListener("blur", commitOnBlur);
+    // Preview directly in CSS while the native picker moves. React only
+    // receives one update after the user closes/commits the picker.
+    input.addEventListener("input", previewInput);
+    input.addEventListener("change", commitInput);
+    input.addEventListener("blur", commitInput);
 
     return () => {
-      input.removeEventListener("input", rememberPreview);
-      input.removeEventListener("change", commitAccent);
-      input.removeEventListener("blur", commitOnBlur);
+      input.removeEventListener("input", previewInput);
+      input.removeEventListener("change", commitInput);
+      input.removeEventListener("blur", commitInput);
     };
-  }, [accent, setAccent, setRainbowAccent]);
+  }, [accent, rainbowAccent]);
 
   useEffect(() => {
     const input = customAccentInputRef.current;
     if (!input || document.activeElement === input) return;
-    input.value = /^#[0-9a-f]{6}$/i.test(accent) ? accent : "#ffb454";
-  }, [accent]);
+    const value = accentDraft?.value ?? accent;
+    input.value = /^#[0-9a-f]{6}$/i.test(value) ? value : "#ffb454";
+  }, [accent, accentDraft]);
+
+  const previewAccent = accentDraft?.value ?? accent;
+  const previewRainbow = accentDraft?.rainbow ?? rainbowAccent;
+  const accentDraftDirty =
+    accentDraft !== null &&
+    (accentDraft.rainbow !== rainbowAccent ||
+      (!accentDraft.rainbow && accentDraft.value.toLowerCase() !== accent.toLowerCase()));
 
   const activeProfile =
     metricsProfiles.find((profile) => profile.id === metricsRefreshMode) ??
@@ -273,6 +334,11 @@ function SettingsPageComponent(props: Props) {
     );
     if (!confirmed) return;
 
+    const resetAccent = { value: "#ffb454", rainbow: false };
+    committedAccentRef.current = resetAccent;
+    draftAccentRef.current = null;
+    setAccentDraft(null);
+    applyAccentPreview(resetAccent.value, false);
     setTheme("violet");
     setAccent("#ffb454");
     setFont("inter");
@@ -365,6 +431,11 @@ function SettingsPageComponent(props: Props) {
               className={`theme-option ${theme === item.id ? "selected" : ""}`}
               aria-pressed={theme === item.id}
               onClick={() => {
+                const nextAccent = { value: item.colors[2], rainbow: false };
+                committedAccentRef.current = nextAccent;
+                draftAccentRef.current = null;
+                setAccentDraft(null);
+                applyAccentPreview(nextAccent.value, false);
                 setTheme(item.id);
                 setAccent(item.colors[2]);
                 setRainbowAccent(false);
@@ -397,44 +468,147 @@ function SettingsPageComponent(props: Props) {
           <span>ПЕРСОНАЛИЗАЦИЯ</span>
         </div>
 
-        <div className="accent-picker">
-          {accents.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`accent-option ${!rainbowAccent && accent.toLowerCase() === item.value.toLowerCase() ? "selected" : ""}`}
-              aria-pressed={!rainbowAccent && accent.toLowerCase() === item.value.toLowerCase()}
-              onClick={() => {
-                setAccent(item.value);
-                setRainbowAccent(false);
-              }}
-            >
-              <span style={{ "--swatch": item.value } as CSSProperties} />
-              {item.name}
-              {!rainbowAccent && accent.toLowerCase() === item.value.toLowerCase() && <Check size={14} />}
-            </button>
-          ))}
-          <button
-            type="button"
-            className={`accent-option ${rainbowAccent ? "selected" : ""}`}
-            aria-pressed={rainbowAccent}
-            onClick={() => setRainbowAccent(true)}
-          >
-            <span className="settings-rainbow-swatch" />
-            Радужный
-            {rainbowAccent && <Check size={14} />}
-          </button>
-          <label className="settings-custom-accent" htmlFor="settings-custom-accent">
-            <input
-              ref={customAccentInputRef}
-              id="settings-custom-accent"
-              type="color"
-              defaultValue={/^#[0-9a-f]{6}$/i.test(accent) ? accent : "#ffb454"}
-              aria-label="Выбрать собственный акцентный цвет"
-            />
-            <span>Свой цвет</span>
-            <code>{/^#[0-9a-f]{6}$/i.test(accent) ? accent.toUpperCase() : "#FFB454"}</code>
-          </label>
+        <div className="accent-workbench">
+          <div className="accent-workbench-controls">
+            <div className="accent-palette-grid">
+              {accents.map((item) => {
+                const selected =
+                  !previewRainbow &&
+                  previewAccent.toLowerCase() === item.value.toLowerCase();
+
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`accent-swatch-card ${selected ? "is-selected" : ""}`}
+                    aria-pressed={selected}
+                    onClick={() => updateAccentDraft({ value: item.value, rainbow: false })}
+                  >
+                    <span
+                      className="accent-swatch-color"
+                      style={{ "--swatch-color": item.value } as CSSProperties}
+                    >
+                      {selected && <Check size={16} />}
+                    </span>
+                    <span className="accent-swatch-label">{item.name}</span>
+                    <code>{item.value.toUpperCase()}</code>
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                className={`accent-swatch-card accent-swatch-rainbow ${previewRainbow ? "is-selected" : ""}`}
+                aria-pressed={previewRainbow}
+                onClick={() => updateAccentDraft({ value: previewAccent, rainbow: true })}
+              >
+                <span className="accent-swatch-color settings-rainbow-swatch">
+                  {previewRainbow && <Check size={16} />}
+                </span>
+                <span className="accent-swatch-label">Спектр</span>
+                <code>RAINBOW</code>
+              </button>
+
+              <label className="accent-swatch-card accent-swatch-custom" htmlFor="settings-custom-accent">
+                <span
+                  className="accent-swatch-color"
+                  style={{ "--swatch-color": previewAccent } as CSSProperties}
+                >
+                  <Palette size={17} />
+                </span>
+                <span className="accent-swatch-label">Свой цвет</span>
+                <code>{previewRainbow ? "HEX / RGB" : previewAccent.toUpperCase()}</code>
+                <input
+                  ref={customAccentInputRef}
+                  id="settings-custom-accent"
+                  type="color"
+                  defaultValue={/^#[0-9a-f]{6}$/i.test(accent) ? accent : "#ffb454"}
+                  aria-label="Выбрать собственный акцентный цвет"
+                />
+              </label>
+            </div>
+
+            <div className="accent-draft-actions">
+              <div className="accent-draft-status">
+                <span className={`accent-draft-indicator ${accentDraftDirty ? "is-pending" : ""}`} />
+                <span>{accentDraftDirty ? "Есть несохранённые изменения" : "Текущий цвет применён"}</span>
+              </div>
+              <div className="accent-draft-buttons">
+                <button
+                  type="button"
+                  className="accent-cancel-button"
+                  onClick={cancelAccentDraft}
+                  disabled={!accentDraftDirty}
+                >
+                  Отменить
+                </button>
+                <button
+                  type="button"
+                  className="accent-apply-button"
+                  onClick={applyAccentDraft}
+                  disabled={!accentDraftDirty}
+                >
+                  <Check size={15} />
+                  Применить
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <aside className="accent-live-preview" aria-label="Предпросмотр интерфейса XEON HUB">
+            <div className="accent-preview-heading">
+              <div>
+                <span>LIVE PREVIEW</span>
+                <strong>Так будет выглядеть XEON HUB</strong>
+              </div>
+              <span className="accent-preview-live"><i /> LIVE</span>
+            </div>
+
+            <div className="accent-preview-window">
+              <div className="accent-preview-sidebar">
+                <span className="accent-preview-mark">X</span>
+                <span className="accent-preview-nav is-active"><i /> Обзор</span>
+                <span className="accent-preview-nav"><i /> Мониторинг</span>
+                <span className="accent-preview-nav"><i /> Настройки</span>
+                <span className="accent-preview-sidebar-foot">LOCAL CORE</span>
+              </div>
+
+              <div className="accent-preview-content">
+                <div className="accent-preview-topbar">
+                  <div>
+                    <span>РАБОЧЕЕ ПРОСТРАНСТВО</span>
+                    <strong>Состояние системы</strong>
+                  </div>
+                  <span className="accent-preview-avatar">X</span>
+                </div>
+
+                <div className="accent-preview-metrics">
+                  <div className="accent-preview-metric">
+                    <span className="accent-preview-metric-icon"><Activity size={13} /></span>
+                    <small>ПРОЦЕССОР</small>
+                    <strong>24.8<span>%</span></strong>
+                    <i><b style={{ width: "42%" }} /></i>
+                  </div>
+                  <div className="accent-preview-metric">
+                    <span className="accent-preview-metric-icon"><Monitor size={13} /></span>
+                    <small>ВИДЕОКАРТА</small>
+                    <strong>38.2<span>%</span></strong>
+                    <i><b style={{ width: "63%" }} /></i>
+                  </div>
+                </div>
+
+                <div className="accent-preview-footer">
+                  <span><i /> СИСТЕМА АКТИВНА</span>
+                  <button type="button" tabIndex={-1}>Открыть мониторинг <span>↗</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div className="accent-preview-caption">
+              <span className="accent-preview-current-color" />
+              <span>{previewRainbow ? "Динамический спектр" : `Выбранный оттенок · ${previewAccent.toUpperCase()}`}</span>
+            </div>
+          </aside>
         </div>
       </section>
 
