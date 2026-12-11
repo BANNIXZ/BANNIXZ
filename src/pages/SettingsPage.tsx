@@ -93,22 +93,6 @@ function hexToRgbText(hex: string) {
   ].join(", ");
 }
 
-function setAccentVariables(element: HTMLElement, value: string) {
-  if (!/^#[0-9a-f]{6}$/i.test(value)) return;
-
-  const normalized = value.toLowerCase();
-  const red = parseInt(normalized.slice(1, 3), 16);
-  const green = parseInt(normalized.slice(3, 5), 16);
-  const blue = parseInt(normalized.slice(5, 7), 16);
-  const rgb = `${red}, ${green}, ${blue}`;
-
-  element.style.setProperty("--accent", normalized);
-  element.style.setProperty("--accent-rgb", rgb);
-  element.style.setProperty("--accent-soft", `rgba(${rgb}, .12)`);
-  element.style.setProperty("--accent-border", `rgba(${rgb}, .3)`);
-  element.style.setProperty("--accent-glow", `rgba(${rgb}, .25)`);
-}
-
 function applyAccentPreview(value: string, rainbow = false) {
   const root = document.documentElement;
 
@@ -117,20 +101,21 @@ function applyAccentPreview(value: string, rainbow = false) {
     root.dataset.accentMode = "rainbow";
     root.style.removeProperty("--accent");
     root.style.removeProperty("--accent-rgb");
-    root.style.removeProperty("--accent-soft");
-    root.style.removeProperty("--accent-border");
-    root.style.removeProperty("--accent-glow");
     return;
   }
 
   if (!/^#[0-9a-f]{6}$/i.test(value)) return;
 
   const normalized = value.toLowerCase();
+  const red = parseInt(normalized.slice(1, 3), 16);
+  const green = parseInt(normalized.slice(3, 5), 16);
+  const blue = parseInt(normalized.slice(5, 7), 16);
   const preset = accents.find((item) => item.value.toLowerCase() === normalized);
 
   root.dataset.accent = preset?.id ?? "custom";
   root.dataset.accentMode = "solid";
-  setAccentVariables(root, normalized);
+  root.style.setProperty("--accent", normalized);
+  root.style.setProperty("--accent-rgb", `${red}, ${green}, ${blue}`);
 }
 
 type Props = {
@@ -326,15 +311,6 @@ function SettingsPageComponent(props: Props) {
   const pickerCurrentHexRef = useRef<HTMLElement>(null);
   const brightnessValueRef = useRef<HTMLElement>(null);
   const previewCaptionRef = useRef<HTMLSpanElement>(null);
-  const previewPanelRef = useRef<HTMLElement>(null);
-
-  const syncAccentPreviewPanel = (draft: AccentDraft) => {
-    const panel = previewPanelRef.current;
-    if (!panel) return;
-
-    panel.dataset.rainbowPreview = draft.rainbow ? "true" : "false";
-    setAccentVariables(panel, draft.rainbow ? "#ffb454" : draft.value);
-  };
 
   const syncPickerPosition = (color: HsvColor, hex: string) => {
     pickerColorRef.current = color;
@@ -364,7 +340,6 @@ function SettingsPageComponent(props: Props) {
     draftAccentRef.current = draft;
     setAccentDraft(draft);
     applyAccentPreview(draft.value, draft.rainbow);
-    syncAccentPreviewPanel(draft);
 
     if (!draft.rainbow) {
       syncPickerColor(draft.value);
@@ -380,7 +355,6 @@ function SettingsPageComponent(props: Props) {
     draftAccentRef.current = null;
     setAccentDraft(null);
     applyAccentPreview(accent, rainbowAccent);
-    syncAccentPreviewPanel({ value: accent, rainbow: rainbowAccent });
     syncPickerColor(accent);
     if (previewCaptionRef.current) {
       previewCaptionRef.current.textContent = rainbowAccent
@@ -399,7 +373,6 @@ function SettingsPageComponent(props: Props) {
     setRainbowAccent(draft.rainbow);
     setAccentDraft(null);
     applyAccentPreview(draft.value, draft.rainbow);
-    syncAccentPreviewPanel(draft);
     setCustomPickerOpen(false);
   };
 
@@ -434,7 +407,6 @@ function SettingsPageComponent(props: Props) {
     const hex = hsvToHex(next);
     draftAccentRef.current = { value: hex, rainbow: false };
     applyAccentPreview(hex, false);
-    syncAccentPreviewPanel({ value: hex, rainbow: false });
     syncPickerPosition(next, hex);
 
     if (previewCaptionRef.current) {
@@ -484,15 +456,6 @@ function SettingsPageComponent(props: Props) {
 
   const previewAccent = accentDraft?.value ?? accent;
   const previewRainbow = accentDraft?.rainbow ?? rainbowAccent;
-  const previewPanelColor = previewRainbow ? "#ffb454" : previewAccent;
-  const previewPanelRgb = hexToRgbText(previewPanelColor);
-  const previewPanelStyle = {
-    "--accent": previewPanelColor,
-    "--accent-rgb": previewPanelRgb,
-    "--accent-soft": `rgba(${previewPanelRgb}, .12)`,
-    "--accent-border": `rgba(${previewPanelRgb}, .3)`,
-    "--accent-glow": `rgba(${previewPanelRgb}, .25)`,
-  } as CSSProperties;
   const accentDraftDirty =
     accentDraft !== null &&
     (accentDraft.rainbow !== rainbowAccent ||
@@ -518,7 +481,6 @@ function SettingsPageComponent(props: Props) {
     draftAccentRef.current = null;
     setAccentDraft(null);
     applyAccentPreview(resetAccent.value, false);
-    syncAccentPreviewPanel(resetAccent);
     syncPickerColor(resetAccent.value);
     setTheme("violet");
     setAccent("#ffb454");
@@ -617,7 +579,6 @@ function SettingsPageComponent(props: Props) {
                 draftAccentRef.current = null;
                 setAccentDraft(null);
                 applyAccentPreview(nextAccent.value, false);
-                syncAccentPreviewPanel(nextAccent);
                 syncPickerColor(nextAccent.value);
                 setTheme(item.id);
                 setAccent(item.colors[2]);
@@ -720,7 +681,7 @@ function SettingsPageComponent(props: Props) {
                     <span>ПОЛЬЗОВАТЕЛЬСКИЙ ОТТЕНОК</span>
                     <strong>Точная настройка цвета</strong>
                   </div>
-                  <span className="accent-picker-current-dot" style={{ background: previewRainbow ? "var(--rainbow)" : previewAccent }} />
+                  <span className="accent-picker-current-dot" style={{ background: "var(--accent)" }} />
                 </div>
 
                 <div className="accent-picker-layout">
@@ -753,7 +714,6 @@ function SettingsPageComponent(props: Props) {
                           setAccentDraft({ value: hex, rainbow: false });
                           setPickerColor(next);
                           applyAccentPreview(hex, false);
-    syncAccentPreviewPanel({ value: hex, rainbow: false });
                           syncPickerPosition(next, hex);
                           if (previewCaptionRef.current) previewCaptionRef.current.textContent = `Выбранный оттенок · ${hex.toUpperCase()}`;
                         }
@@ -807,7 +767,6 @@ function SettingsPageComponent(props: Props) {
                             setAccentDraft({ value: hex, rainbow: false });
                             setPickerColor(next);
                             applyAccentPreview(hex, false);
-    syncAccentPreviewPanel({ value: hex, rainbow: false });
                             syncPickerPosition(next, hex);
                             if (previewCaptionRef.current) previewCaptionRef.current.textContent = `Выбранный оттенок · ${hex.toUpperCase()}`;
                           }
@@ -822,7 +781,7 @@ function SettingsPageComponent(props: Props) {
                     </div>
 
                     <div className="accent-wheel-current">
-                      <span className="accent-wheel-current-dot" style={{ background: previewRainbow ? "var(--rainbow)" : previewAccent }} />
+                      <span className="accent-wheel-current-dot" style={{ background: "var(--accent)" }} />
                       <div>
                         <span>ТЕКУЩИЙ ОТТЕНОК</span>
                         <strong ref={pickerCurrentHexRef}>{previewAccent.toUpperCase()}</strong>
@@ -840,7 +799,7 @@ function SettingsPageComponent(props: Props) {
                     <span>RGB</span>
                     <strong ref={rgbLabelRef}>{hexToRgbText(previewAccent)}</strong>
                   </div>
-                  <div className="accent-picker-color-chip" style={{ background: previewRainbow ? "var(--rainbow)" : previewAccent }} />
+                  <div className="accent-picker-color-chip" style={{ background: "var(--accent)" }} />
                 </div>
                 <p className="accent-picker-hint">Выбери оттенок по кругу, насыщенность — ближе к краю, а яркость настрой отдельным ползунком.</p>
               </div>
@@ -873,7 +832,7 @@ function SettingsPageComponent(props: Props) {
             </div>
           </div>
 
-          <aside ref={previewPanelRef} data-rainbow-preview={previewRainbow ? "true" : "false"} style={previewPanelStyle} className="accent-live-preview" aria-label="Предпросмотр интерфейса XEON HUB">
+          <aside className="accent-live-preview" aria-label="Предпросмотр интерфейса XEON HUB">
             <div className="accent-preview-heading">
               <div>
                 <span>LIVE PREVIEW</span>
