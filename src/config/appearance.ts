@@ -47,14 +47,14 @@ export const accents = [
 ];
 
 export const fonts: { id: FontId; name: string; family: string }[] = [
-  { id: "inter", name: "Inter", family: "'Inter', sans-serif" },
-  { id: "geist", name: "Geist", family: "'Geist', sans-serif" },
-  { id: "manrope", name: "Manrope", family: "'Manrope', sans-serif" },
-  { id: "space", name: "Space Grotesk", family: "'Space Grotesk', sans-serif" },
-  { id: "outfit", name: "Outfit", family: "'Outfit', sans-serif" },
-  { id: "rubik", name: "Rubik", family: "'Rubik', sans-serif" },
-  { id: "sora", name: "Sora", family: "'Sora', sans-serif" },
-  { id: "mono", name: "JetBrains Mono", family: "'JetBrains Mono', monospace" },
+  { id: "inter", name: "Segoe UI", family: "'Segoe UI', sans-serif" },
+  { id: "geist", name: "Segoe UI Variable", family: "'Segoe UI Variable', 'Segoe UI', sans-serif" },
+  { id: "manrope", name: "Arial", family: "'Arial', sans-serif" },
+  { id: "space", name: "Trebuchet MS", family: "'Trebuchet MS', sans-serif" },
+  { id: "outfit", name: "Arial Narrow", family: "'Arial Narrow', Arial, sans-serif" },
+  { id: "rubik", name: "Tahoma", family: "'Tahoma', sans-serif" },
+  { id: "sora", name: "Verdana", family: "'Verdana', sans-serif" },
+  { id: "mono", name: "Consolas", family: "'Consolas', monospace" },
 ];
 
 export const textScales = [
