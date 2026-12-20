@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Cpu } from "lucide-react";
+import { Cpu, ShieldCheck } from "lucide-react";
 import type { PerformanceMode } from "../../App";
 
 type Props = {
@@ -7,14 +7,11 @@ type Props = {
   onComplete: () => void;
 };
 
-const splashTimings: Record<
-  PerformanceMode,
-  { visibleMs: number; exitMs: number }
-> = {
-  ultra: { visibleMs: 2600, exitMs: 360 },
-  high: { visibleMs: 2100, exitMs: 320 },
-  balanced: { visibleMs: 1200, exitMs: 180 },
-  low: { visibleMs: 900, exitMs: 0 },
+const splashTimings: Record<PerformanceMode, { visibleMs: number; exitMs: number }> = {
+  ultra: { visibleMs: 1250, exitMs: 180 },
+  high: { visibleMs: 950, exitMs: 150 },
+  balanced: { visibleMs: 650, exitMs: 100 },
+  low: { visibleMs: 400, exitMs: 0 },
 };
 
 export function SplashScreen({ mode, onComplete }: Props) {
@@ -22,17 +19,9 @@ export function SplashScreen({ mode, onComplete }: Props) {
 
   useEffect(() => {
     setLeaving(false);
-
     const timing = splashTimings[mode];
-    const fadeTimer = window.setTimeout(
-      () => setLeaving(true),
-      timing.visibleMs
-    );
-    const closeTimer = window.setTimeout(
-      onComplete,
-      timing.visibleMs + timing.exitMs
-    );
-
+    const fadeTimer = window.setTimeout(() => setLeaving(true), timing.visibleMs);
+    const closeTimer = window.setTimeout(onComplete, timing.visibleMs + timing.exitMs);
     return () => {
       window.clearTimeout(fadeTimer);
       window.clearTimeout(closeTimer);
@@ -41,19 +30,18 @@ export function SplashScreen({ mode, onComplete }: Props) {
 
   return (
     <div
-      className={`startup-splash startup-splash-${mode} ${leaving ? "startup-splash-leaving" : ""}`}
-      aria-label="XEON HUB запускается"
+      className={`v3-startup-splash ${leaving ? "is-leaving" : ""}`}
+      data-mode={mode}
       role="status"
+      aria-label="XEON HUB запускается"
     >
-      <div className="startup-splash-content">
-        <div className="startup-splash-mark">
-          <Cpu size={34} strokeWidth={1.6} />
-        </div>
-        <div className="startup-splash-title">XEON HUB</div>
-        <div className="startup-splash-caption">SYSTEM CONTROL</div>
-        <div className="startup-splash-progress" aria-hidden="true">
-          <span />
-        </div>
+      <div className="v3-startup-grid" />
+      <div className="v3-startup-content">
+        <div className="v3-startup-mark"><Cpu size={31} strokeWidth={1.6} /><span>X</span></div>
+        <strong>XEON HUB</strong>
+        <small>LOCAL SYSTEM CONTROL</small>
+        <div className="v3-startup-progress"><i /></div>
+        <div className="v3-startup-status"><ShieldCheck size={12} /> ЗАПУСК ЛОКАЛЬНОГО ЯДРА</div>
       </div>
     </div>
   );
