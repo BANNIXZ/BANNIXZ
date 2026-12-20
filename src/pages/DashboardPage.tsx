@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, Cpu, Database, HardDrive, MemoryStick, Monitor, Network, Server, Thermometer, Zap } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, Cpu, Database, HardDrive, MemoryStick, Monitor, Network, Server, Zap } from "lucide-react";
 import { quickModules } from "../config/modules";
 import type { PageId } from "../types";
 import type { SystemMetrics } from "../hooks/useSystemMetrics";
