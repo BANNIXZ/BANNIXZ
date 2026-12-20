@@ -4,7 +4,7 @@ import {
   Activity, Check, ChevronDown, Clock3, Code2, Cpu, Database, Gauge, History,
   Rocket, ShieldCheck, Sparkles, Wrench,
 } from "lucide-react";
-import { APP_CODENAME, APP_VERSION, releases } from "../config/releases";
+import { APP_VERSION, releases } from "../config/releases";
 
 const statusLabels = {
   released: "ВЫПУЩЕНО",
@@ -31,7 +31,7 @@ function ReleaseNotesPageComponent() {
           <p>Версии и изменения XEON HUB.</p>
           <div className="release-current">
             <span className="release-current-version">v{APP_VERSION}</span>
-            <span><strong>{APP_CODENAME}</strong><small>ТЕКУЩАЯ СБОРКА</small></span>
+            <span className="release-current-label">ТЕКУЩАЯ СБОРКА</span>
           </div>
         </div>
         <div className="release-hero-watermark">XH</div>
@@ -68,7 +68,6 @@ function ReleaseNotesPageComponent() {
                 <div className="release-entry-top">
                   <div className="release-version-block">
                     <span className="release-version">v{release.version}</span>
-                    <span className="release-codename">{release.codename}</span>
                   </div>
                   <span className={`release-status release-status-${release.status}`}>
                     <i /> {statusLabels[release.status]}
@@ -105,7 +104,6 @@ function ReleaseNotesPageComponent() {
                             <div className="release-entry-top">
                               <div className="release-version-block">
                                 <span className="release-version">v{patch.version}</span>
-                                <span className="release-codename">{patch.codename}</span>
                               </div>
                               <span className={`release-status release-status-${patch.status}`}>
                                 <i /> {statusLabels[patch.status]}
@@ -147,7 +145,7 @@ function ReleaseNotesPageComponent() {
 
       <div className="release-roadmap-note">
         <div><Database size={18} /></div>
-        <p><strong>Версии</strong><span>Исправления выпускаются внутри основной версии: например, v2.1.1 находится в группе v2.1. Следующие этапы — 2.2, 2.3, 2.4 и 3.0.</span></p>
+        <p><strong>Версии</strong><span>Исправления получают третий номер: V3.0.1. Новые функции — второй: V3.1. Следующее поколение начинается с V4.0.</span></p>
       </div>
     </div>
   );
