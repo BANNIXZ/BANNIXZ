@@ -60,7 +60,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
   const cpu = metrics?.cpu_usage_percent;
   const gpu = metrics?.gpu_usage_valid ? metrics.gpu_usage_percent : null;
   const ram = metrics?.ram_usage_percent;
-  const gpuName = metrics?.gpu_name?.replace(/^NVIDIA\\s+/i, "") || "Видеокарта не определена";
+  const gpuName = metrics?.gpu_name?.replace(/^NVIDIA\s+/i, "") || "Видеокарта не определена";
   const ramText = metrics && metrics.ram_total_bytes > 0
     ? `${gb(metrics.ram_used_bytes)} / ${gb(metrics.ram_total_bytes)} ГБ занято`
     : "Данные памяти недоступны";
@@ -80,7 +80,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
       <section className="v3-dashboard-banner">
         <div className="v3-banner-grid" aria-hidden="true" />
         <div className="v3-banner-copy">
-          <div className="v3-live-label"><i /> СИСТЕМА В СЕТИ</div>
+          <div className="v3-live-label"><i /> СИСТЕМА АКТИВНА</div>
           <div className="v3-banner-overline">ОБЗОР РАБОЧЕЙ СТАНЦИИ</div>
           <h2>Всё под <em>контролем.</em></h2>
           <p>Текущее состояние оборудования, ресурсы и системные инструменты — в одном рабочем пространстве.</p>
