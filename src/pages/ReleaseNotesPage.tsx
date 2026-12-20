@@ -30,7 +30,7 @@ function ReleaseNotesPageComponent() {
           <h2>История обновлений</h2>
           <p>Версии и изменения XEON HUB.</p>
           <div className="release-current">
-            <span className="release-current-version">v{APP_VERSION}</span>
+            <span className="release-current-version">V{APP_VERSION}</span>
             <span className="release-current-label">ТЕКУЩАЯ СБОРКА</span>
           </div>
         </div>
@@ -67,7 +67,7 @@ function ReleaseNotesPageComponent() {
               <div className={`release-entry-card ${currentPatch ? "release-entry-has-current-patch" : ""}`}>
                 <div className="release-entry-top">
                   <div className="release-version-block">
-                    <span className="release-version">v{release.version}</span>
+                    <span className="release-version">V{release.version}</span>
                   </div>
                   <span className={`release-status release-status-${release.status}`}>
                     <i /> {statusLabels[release.status]}
@@ -103,7 +103,7 @@ function ReleaseNotesPageComponent() {
                           >
                             <div className="release-entry-top">
                               <div className="release-version-block">
-                                <span className="release-version">v{patch.version}</span>
+                                <span className="release-version">V{patch.version}</span>
                               </div>
                               <span className={`release-status release-status-${patch.status}`}>
                                 <i /> {statusLabels[patch.status]}
