@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { CircleHelp, History, ShieldCheck } from "lucide-react";
-import { APP_CODENAME, APP_VERSION } from "../config/releases";
+import { APP_VERSION } from "../config/releases";
 
 function HelpPageComponent() {
   return (
@@ -19,14 +19,14 @@ function HelpPageComponent() {
 
       <div className="placeholder-status">
         <span />
-        {APP_CODENAME} · В РАЗРАБОТКЕ
+        V{APP_VERSION} · НОВЫЙ РЕЛИЗ
       </div>
 
       <div className="release-roadmap-note" style={{ marginTop: 24, textAlign: "left" }}>
         <div><History size={18} /></div>
         <p>
           <strong>История версий</strong>
-          <span>Открой «Журнал обновлений», чтобы посмотреть выпуски, кодовые имена и план развития XEON HUB.</span>
+          <span>Открой «Журнал обновлений», чтобы посмотреть историю версий и список изменений XEON HUB.</span>
         </p>
       </div>
 
