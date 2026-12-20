@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Activity, Check, ChevronDown, Clock3, Code2, Cpu, Database, Gauge, History, Rocket, ShieldCheck, Sparkles, Wrench } from "lucide-react";
+import { Activity, Check, ChevronDown, Clock3, Cpu, Database, Gauge, History, Rocket, ShieldCheck, Sparkles, Wrench } from "lucide-react";
 import { APP_VERSION, releases as releaseData } from "../config/releases";
 
 const statusLabels = {
