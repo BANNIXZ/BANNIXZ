@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import {
-  Activity, Cpu, Database, Fan, HardDrive, MemoryStick,
-  Monitor, Network, Server, Thermometer, Zap,
+  Cpu, HardDrive, MemoryStick,
+  Monitor, Network, Server, Thermometer,
 } from "lucide-react";
 import { systemCards } from "../config/modules";
 import type { SystemMetrics } from "../hooks/useSystemMetrics";
@@ -86,7 +86,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
   }, [metrics, cpuTemp, gpuTemp, diskTemp]);
 
   const selectedCard = systemCards.find((card) => card.short === selected);
-  const selectedIcon = icons[selected];
+  const SelectedIcon = icons[selected];
   const selectedValue = values[selected];
   const progress = selectedValue.progress == null ? null : Math.max(0, Math.min(100, selectedValue.progress));
 
@@ -143,7 +143,7 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
       <section className="v3-sensor-workbench">
         <div className="v3-sensor-workbench-header">
           <div className="v3-sensor-title-wrap">
-            <span className="v3-sensor-selected-icon"><selectedIcon size={19} /></span>
+            <span className="v3-sensor-selected-icon"><SelectedIcon size={19} /></span>
             <div><span className="v3-section-overline">COMPONENT INSPECTOR</span><h3>{selectedCard?.name || selected}</h3></div>
           </div>
           <div className="v3-sensor-selected-state"><span className="v3-pulse" /> {selectedValue.status}</div>
