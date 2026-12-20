@@ -66,115 +66,83 @@ export function PageContent({
   metrics,
   metricsError,
 }: Props) {
-  const initial =
-    performanceMode === "low"
-      ? false
+  const reduceMotion = performanceMode === "low" || appearance.motionStyle === "reduced";
+  const transition = reduceMotion
+    ? { duration: 0 }
+    : appearance.motionStyle === "precise"
+      ? { duration: 0.12, ease: [0.2, 0.7, 0.2, 1] as const }
       : performanceMode === "balanced"
-        ? { opacity: 0 }
-        : {
-            opacity: 0,
-            y: performanceMode === "ultra" ? 6 : 4,
-          };
+        ? { duration: 0.14, ease: [0.2, 0.7, 0.2, 1] as const }
+        : { duration: 0.18, ease: [0.2, 0.7, 0.2, 1] as const };
 
-  const animate =
-    performanceMode === "balanced"
-      ? { opacity: 1 }
-      : { opacity: 1, y: 0 };
-
-  const transition =
-    performanceMode === "low" || appearance.motionStyle === "reduced"
-      ? { duration: 0 }
-      : appearance.motionStyle === "precise"
-        ? { duration: 0.16, ease: [0.22, 1, 0.36, 1] as const }
-        : performanceMode === "balanced"
-          ? { duration: 0.20, ease: [0.22, 1, 0.36, 1] as const }
-          : {
-              duration: performanceMode === "ultra" ? 0.30 : 0.26,
-              ease: [0.22, 1, 0.36, 1] as const,
-            };
+  const PageIcon = activePageIcon;
 
   return (
-    <div className="page-content">
+    <div className="v3-page-content" data-performance={performanceMode}>
       <motion.div
         key={activePage}
-        className={`page-transition page-transition-${performanceMode}`}
-        initial={initial}
-        animate={animate}
+        className="v3-page-transition"
+        initial={reduceMotion ? false : { opacity: 0, y: 5 }}
+        animate={{ opacity: 1, y: 0 }}
         transition={transition}
       >
-        <div className="page-heading">
-          <div>
-            <div className="eyebrow">
-              <span className="eyebrow-line" />
-              {currentPage.eyebrow}
-              <span className="eyebrow-dot">•</span>
-              V{APP_VERSION}
-            </div>
-
-            <h1>
-              {currentPage.title}
-            </h1>
-
-            <p className="page-subtitle">{currentPage.subtitle}</p>
-          </div>
-
-          <div className="heading-meta">
-            <div className="meta-icon">
-              <Clock3 size={16} />
-            </div>
+        <section className="v3-page-heading">
+          <div className="v3-page-heading-main">
+            <div className="v3-page-icon"><PageIcon size={21} strokeWidth={1.7} /></div>
             <div>
-              <span>СЕАНС</span>
-              <strong>ЛОКАЛЬНЫЙ РЕЖИМ</strong>
+              <div className="v3-page-kicker">
+                <span>{currentPage.eyebrow}</span>
+                <i />
+                <span>XEON HUB V{APP_VERSION}</span>
+              </div>
+              <h1>{currentPage.title}</h1>
+              <p>{currentPage.subtitle}</p>
             </div>
           </div>
+          <div className="v3-session-mark">
+            <span className="v3-session-mark-icon"><Clock3 size={15} /></span>
+            <span><strong>СЕАНС АКТИВЕН</strong><small>ЛОКАЛЬНОЕ УСТРОЙСТВО</small></span>
+            <i />
+          </div>
+        </section>
+
+        <div className="v3-page-body">
+          {activePage === "updates" && <ReleaseNotesPage />}
+
+          {activePage === "dashboard" && (
+            <DashboardPage onNavigate={onNavigate} metrics={metrics} />
+          )}
+
+          {activePage === "monitoring" && (
+            <MonitoringPage
+              metrics={metrics}
+              metricsError={metricsError}
+              performanceMode={performanceMode}
+              motionStyle={appearance.motionStyle}
+            />
+          )}
+
+          {activePage === "windows" && <WindowsPage />}
+
+          {activePage === "settings" && <SettingsPage {...appearance} />}
+
+          {activePage === "help" && <HelpPage />}
+
+          {[
+            "gaming",
+            "ai",
+            "files",
+            "network",
+            "audio",
+            "automation",
+          ].includes(activePage) && (
+            <PlaceholderPage title={currentPage.title} Icon={activePageIcon} />
+          )}
         </div>
 
-        {activePage === "updates" && <ReleaseNotesPage />}
-
-        {activePage === "dashboard" && (
-          <DashboardPage
-            onNavigate={onNavigate}
-            metrics={metrics}
-          />
-        )}
-
-        {activePage === "monitoring" && (
-          <MonitoringPage
-            metrics={metrics}
-            metricsError={metricsError}
-            performanceMode={performanceMode}
-            motionStyle={appearance.motionStyle}
-          />
-        )}
-
-        {activePage === "windows" && <WindowsPage />}
-
-        {activePage === "settings" && (
-          <SettingsPage {...appearance} />
-        )}
-
-        {activePage === "help" && <HelpPage />}
-
-        {[
-          "gaming",
-          "ai",
-          "files",
-          "network",
-          "audio",
-          "automation",
-        ].includes(activePage) && (
-          <PlaceholderPage
-            title={currentPage.title}
-            Icon={activePageIcon}
-          />
-        )}
-
-        <footer className="page-footer">
-          <span className="footer-brand">
-            XEON HUB V{APP_VERSION}
-          </span>
-          <span className="footer-center">СИСТЕМНЫЙ ЦЕНТР</span>
-          <span className="footer-status">ЛОКАЛЬНАЯ СЕССИЯ</span>
+        <footer className="v3-page-footer">
+          <span><b>XEON HUB</b> V{APP_VERSION}</span>
+          <span>ЛОКАЛЬНАЯ СЕССИЯ <i /> НИКАКОЙ ОБЛАЧНОЙ СИНХРОНИЗАЦИИ</span>
         </footer>
       </motion.div>
     </div>
