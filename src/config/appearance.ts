@@ -58,11 +58,11 @@ export const fonts: { id: FontId; name: string; family: string }[] = [
 ];
 
 export const textScales = [
-  { id: "xs", name: "Очень мелкий" },
-  { id: "sm", name: "Мелкий" },
-  { id: "md", name: "Стандартный" },
-  { id: "lg", name: "Крупный" },
-  { id: "xl", name: "Очень крупный" },
+  { id: "xs", name: "Очень мелкий · 82%" },
+  { id: "sm", name: "Мелкий · 88%" },
+  { id: "md", name: "Стандартный · 94%" },
+  { id: "lg", name: "Крупный · 102%" },
+  { id: "xl", name: "Очень крупный · 110%" },
 ];
 
 
