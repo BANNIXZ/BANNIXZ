@@ -1,5 +1,6 @@
 import { memo } from "react";
 import { Bell, ChevronRight, Search } from "lucide-react";
+import { APP_VERSION } from "../../config/releases";
 
 type TopbarProps = {
   title: string;
@@ -43,7 +44,7 @@ function TopbarComponent({ title, notificationsOpen, onSearchClick, onNotificati
 
             <div className="build-pill">
               <span />
-              ПРЕДПРОСМОТР
+              V{APP_VERSION}
             </div>
           </div>
         </header>
