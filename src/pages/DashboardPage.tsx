@@ -12,6 +12,7 @@ import { quickModules, systemCards } from "../config/modules";
 import type { PageId } from "../types";
 import type { SystemMetrics } from "../hooks/useSystemMetrics";
 import { HardwareDetails } from "../components/HardwareDetails";
+import { APP_VERSION } from "../config/releases";
 
 type Props = {
   onNavigate: (page: PageId) => void;
@@ -34,14 +35,26 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
 
   return (
     <>
-      <section className="welcome-banner">
+      <section className="welcome-banner dashboard-hero">
         <div className="banner-content">
-          <h2>Обзор компьютера</h2>
-          <p>Нагрузка и температуры основных компонентов.</p>
+          <span className="banner-tag">
+            <i className="dashboard-live-dot" />
+            SYSTEM OVERVIEW
+          </span>
+          <h2>Всё о системе.<br /><span>В одном месте.</span></h2>
+          <p>Сводка компонентов, загрузка ресурсов и быстрый переход к подробным показателям.</p>
           <button className="primary-button" onClick={() => onNavigate("monitoring")}>
             Открыть мониторинг
-            <ArrowUpRight size={18} />
+            <ArrowUpRight size={17} />
           </button>
+        </div>
+        <div className="dashboard-hero-mark" aria-hidden="true">
+          <div className="dashboard-hero-grid" />
+          <span className="dashboard-hero-x">X</span>
+          <div className="dashboard-hero-version">
+            <small>APP VERSION</small>
+            <strong>V{APP_VERSION}</strong>
+          </div>
         </div>
       </section>
 
