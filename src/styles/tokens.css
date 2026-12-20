@@ -6,7 +6,8 @@
   --font-body: "Inter", sans-serif;
   --font-display: "Geist", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
-  --text-scale: 1;
+  --text-scale: .94;
+  --ui-scale: .94;
 
   --bg: #08090d; 
   --bg-elevated: #0c0e14; 
@@ -49,15 +50,15 @@
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --transition: all 0.3s var(--ease);
 
-  font-size: calc(16px * var(--text-scale)) !important;
+  font-size: 16px !important;
 }
 
 /* Масштабирование текста */
-:root[data-text-scale="xs"] { --text-scale: .88; }
-:root[data-text-scale="sm"] { --text-scale: .95; }
-:root[data-text-scale="md"] { --text-scale: 1; }
-:root[data-text-scale="lg"] { --text-scale: 1.1; }
-:root[data-text-scale="xl"] { --text-scale: 1.2; }
+:root[data-text-scale="xs"] { --text-scale: .82; --ui-scale: .82; }
+:root[data-text-scale="sm"] { --text-scale: .88; --ui-scale: .88; }
+:root[data-text-scale="md"] { --text-scale: .94; --ui-scale: .94; }
+:root[data-text-scale="lg"] { --text-scale: 1.02; --ui-scale: 1.02; }
+:root[data-text-scale="xl"] { --text-scale: 1.10; --ui-scale: 1.10; }
 
 /* Шрифты */
 :root[data-font="inter"] { --font-body: "Segoe UI",sans-serif; --font-display: "Segoe UI",sans-serif; }
@@ -174,7 +175,7 @@ html {
   min-height: 100%;
   background: var(--bg);
   scroll-behavior: smooth;
-  font-size: calc(16px * var(--text-scale)) !important;
+  font-size: 16px !important;
 }
 
 body {
