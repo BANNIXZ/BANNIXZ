@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, Cpu, Database, HardDrive, MemoryStick, Monitor, Network, Server, Zap } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, Activity, Cpu, HardDrive, MemoryStick, Monitor, Network, Server, Zap } from "lucide-react";
 import { quickModules } from "../config/modules";
 import type { PageId } from "../types";
 import type { SystemMetrics } from "../hooks/useSystemMetrics";
@@ -86,7 +86,7 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
           <p>Текущее состояние оборудования, ресурсы и системные инструменты — в одном рабочем пространстве.</p>
           <div className="v3-banner-actions">
             <button type="button" className="v3-button-primary" onClick={() => onNavigate("monitoring")}>
-              <ActivityIcon /> Открыть телеметрию <ArrowUpRight size={15} />
+              <Activity size={15} /> Открыть телеметрию <ArrowUpRight size={15} />
             </button>
             <span className="v3-banner-local"><Server size={14} /> ОБРАБОТКА НА ЭТОМ ПК</span>
           </div>
@@ -175,9 +175,3 @@ export function DashboardPage({ onNavigate, metrics }: Props) {
   );
 }
 
-function ActivityIcon() {
-  return <ActivitySymbol />;
-}
-function ActivitySymbol() {
-  return <Database size={15} />;
-}
