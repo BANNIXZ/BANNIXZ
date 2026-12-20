@@ -22,6 +22,7 @@ on:
       - chore/remove-ram-temperature-experiments
       - fix/monitoring-temperatures-card-layout
       - fix/xeon-hub-monitoring-layout-sensors
+      - work/xeon-hub-v3-redesign
     paths:
       - "src/**"
       - "package.json"
