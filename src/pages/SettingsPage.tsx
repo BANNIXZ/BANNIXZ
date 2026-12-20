@@ -1,6 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { motion } from "framer-motion";
 import {
   Activity,
   Check,
@@ -631,7 +630,7 @@ function SettingsPageComponent(props: Props) {
 
         <div className="theme-grid">
           {themes.map((item) => (
-            <motion.button
+            <button
               key={item.id}
               type="button"
               className={`theme-option ${theme === item.id ? "selected" : ""}`}
@@ -647,8 +646,6 @@ function SettingsPageComponent(props: Props) {
                 setAccent(item.colors[2]);
                 setRainbowAccent(false);
               }}
-              whileHover={{ y: -3 }}
-              whileTap={{ scale: 0.985 }}
             >
               <div className={`theme-preview theme-preview-${item.id}`}>
                 <div className="theme-preview-sidebar" />
@@ -666,7 +663,7 @@ function SettingsPageComponent(props: Props) {
                 <strong>{item.name}</strong>
                 <small>{item.description}</small>
               </span>
-            </motion.button>
+            </button>
           ))}
         </div>
 
@@ -1160,21 +1157,19 @@ function SettingsPageComponent(props: Props) {
             const selected = metricsRefreshMode === profile.id;
             const Icon = profile.Icon;
             return (
-              <motion.button
+              <button
                 key={profile.id}
                 type="button"
                 className={`metrics-profile-card ${selected ? "metrics-profile-card-active" : ""}`}
                 aria-pressed={selected}
                 onClick={() => setMetricsRefreshMode(profile.id as MetricsRefreshMode)}
-                whileHover={{ y: -3 }}
-                whileTap={{ scale: 0.98 }}
               >
                 <div className="metrics-profile-icon"><Icon size={22} /></div>
                 <strong className="metrics-profile-title">{profile.name}</strong>
                 <span className="metrics-profile-time">{profile.interval}</span>
                 <span className="metrics-profile-description">{profile.description}</span>
                 {selected && <span className="metrics-profile-check"><Check size={15} /></span>}
-              </motion.button>
+              </button>
             );
           })}
         </div>
