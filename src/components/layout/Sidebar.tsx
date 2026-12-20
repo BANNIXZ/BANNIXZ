@@ -56,8 +56,8 @@ function SidebarComponent({ activePage, sidebarCompact, onToggleCompact, onNavig
             <Command size={17} />
           </div>
           <div className="workspace-text">
-            <strong>Личное пространство</strong>
-            <span>Рабочая область</span>
+            <strong>Этот компьютер</strong>
+            <span>Локальный режим</span>
           </div>
           <ChevronDown size={14} className="muted-icon" />
         </button>
@@ -103,9 +103,9 @@ function SidebarComponent({ activePage, sidebarCompact, onToggleCompact, onNavig
               <span>ВЕРСИЯ {APP_VERSION}</span>
             </div>
 
-            <strong>Мониторинг компьютера</strong>
+            <strong>Системный центр</strong>
 
-            <p>CPU, память, накопители и сеть в одном окне.</p>
+            <p>Показатели оборудования и инструменты Windows.</p>
           </div>
 
           <button
@@ -133,8 +133,8 @@ function SidebarComponent({ activePage, sidebarCompact, onToggleCompact, onNavig
           <div className="profile">
             <div className="profile-avatar">X</div>
             <div className="profile-info">
-              <strong>Локальный профиль</strong>
-              <span>Пользователь</span>
+              <strong>Этот компьютер</strong>
+              <span>Локальный доступ</span>
             </div>
             <div className="profile-status" />
           </div>
