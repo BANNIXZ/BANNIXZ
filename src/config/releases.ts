@@ -2,7 +2,6 @@ export type ReleaseStatus = "released" | "in-development" | "planned";
 
 export type ReleaseEntry = {
   version: string;
-  codename: string;
   date: string;
   status: ReleaseStatus;
   summary: string;
@@ -11,12 +10,10 @@ export type ReleaseEntry = {
 };
 
 export const APP_VERSION = "3.0";
-export const APP_CODENAME = "PRECISION CONSOLE";
 
 export const releases: ReleaseEntry[] = [
   {
     version: "3.0",
-    codename: "",
     date: "В разработке",
     status: "in-development",
     summary: "Полностью новый интерфейс XEON HUB с сохранением существующих системных функций.",
@@ -29,7 +26,6 @@ export const releases: ReleaseEntry[] = [
   },
   {
     version: "2.1",
-    codename: "",
     date: "03.12.2026",
     status: "released",
     summary: "Базовый мониторинг оборудования и системное ядро XEON HUB.",
@@ -42,7 +38,6 @@ export const releases: ReleaseEntry[] = [
     patches: [
       {
         version: "2.1.1",
-        codename: "",
         date: "04.12.2026",
         status: "released",
         summary: "Улучшения стабильности, стартовый экран и профили производительности.",
@@ -57,7 +52,6 @@ export const releases: ReleaseEntry[] = [
   },
   {
     version: "2.0",
-    codename: "",
     date: "Базовый этап",
     status: "released",
     summary: "Переход XEON HUB на настольную архитектуру Tauri и модульную структуру.",
