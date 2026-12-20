@@ -21,7 +21,7 @@ export const systemCards = [
     name: "Процессор",
     short: "CPU",
     icon: Cpu,
-    detail: "Ожидает подключения датчиков",
+    detail: "Ожидание данных датчиков",
   },
   {
     name: "Материнская плата",
@@ -39,7 +39,7 @@ export const systemCards = [
     name: "Оперативная память",
     short: "RAM",
     icon: MemoryStick,
-    detail: "Системный модуль не подключён",
+    detail: "Данные пока недоступны",
   },
   {
     name: "Накопители",
@@ -51,7 +51,7 @@ export const systemCards = [
     name: "Сеть",
     short: "NET",
     icon: Network,
-    detail: "Ожидает подключения сетевого адаптера",
+    detail: "Ожидание сетевой статистики",
   },
 ];
 
@@ -59,7 +59,7 @@ export const quickModules = [
   {
     id: "gaming" as const,
     name: "Игровой центр",
-    desc: "Игры и игровые профили",
+    desc: "Библиотека игр и профили производительности",
     icon: Gamepad2,
     color: "violet",
     state: "В разработке",
@@ -67,7 +67,7 @@ export const quickModules = [
   {
     id: "ai" as const,
     name: "AI-помощник",
-    desc: "Персональный интеллектуальный помощник",
+    desc: "Интеллектуальные инструменты XEON HUB",
     icon: Sparkles,
     color: "blue",
     state: "В разработке",
@@ -75,7 +75,7 @@ export const quickModules = [
   {
     id: "files" as const,
     name: "Файловый центр",
-    desc: "Файлы и хранилища",
+    desc: "Файлы, накопители и доступное пространство",
     icon: FolderOpen,
     color: "orange",
     state: "В разработке",
@@ -83,7 +83,7 @@ export const quickModules = [
   {
     id: "automation" as const,
     name: "Автоматизация",
-    desc: "Сценарии и задачи",
+    desc: "Автоматизация повторяющихся действий",
     icon: WandSparkles,
     color: "green",
     state: "В разработке",
@@ -93,25 +93,25 @@ export const quickModules = [
 export const windowsTools = [
   {
     title: "Очистка системы",
-    description: "Временные файлы, кэш и освобождение места",
+    description: "Проверка временных файлов и освобождение места",
     icon: Database,
     status: "СКОРО",
   },
   {
     title: "Автозагрузка",
-    description: "Управление программами при запуске Windows",
+    description: "Контроль приложений, запускаемых вместе с Windows",
     icon: Zap,
     status: "В РАЗРАБОТКЕ",
   },
   {
     title: "Службы Windows",
-    description: "Просмотр и управление системными службами",
+    description: "Список системных служб и параметры запуска",
     icon: Settings2,
     status: "СКОРО",
   },
   {
     title: "Реестр и твики",
-    description: "Настройки и оптимизация операционной системы",
+    description: "Дополнительные параметры Windows и системные настройки",
     icon: Terminal,
     status: "В РАЗРАБОТКЕ",
   },
