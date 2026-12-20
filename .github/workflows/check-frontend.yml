@@ -23,6 +23,7 @@ on:
       - fix/monitoring-temperatures-card-layout
       - fix/xeon-hub-monitoring-layout-sensors
       - work/xeon-hub-v3-redesign
+      - work/xeon-hub-v3-stabilization
     paths:
       - "src/**"
       - "package.json"
