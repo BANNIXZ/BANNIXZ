@@ -1,4 +1,4 @@
-import { ShieldCheck, Database, Zap, Settings2, Terminal, LockKeyhole } from "lucide-react";
+import { ShieldCheck, LockKeyhole } from "lucide-react";
 import { windowsTools } from "../config/modules";
 
 export function WindowsPage() {
