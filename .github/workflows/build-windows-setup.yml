@@ -60,7 +60,7 @@ jobs:
       - name: Upload setup build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: XEON-HUB-v2.1.1-Windows-Setup
+          name: XEON-HUB-v3.0-Windows-Setup
           path: |
             src-tauri/target/release/bundle/nsis/*-setup.exe
             SHA256SUMS.txt
