@@ -6,8 +6,8 @@
   --font-body: "Inter", sans-serif;
   --font-display: "Geist", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
-  --text-scale: .94;
-  --ui-scale: .94;
+  --text-scale: .90;
+  --ui-scale: .90;
 
   --bg: #08090d; 
   --bg-elevated: #0c0e14; 
@@ -54,11 +54,11 @@
 }
 
 /* Масштабирование текста */
-:root[data-text-scale="xs"] { --text-scale: .82; --ui-scale: .82; }
-:root[data-text-scale="sm"] { --text-scale: .88; --ui-scale: .88; }
-:root[data-text-scale="md"] { --text-scale: .94; --ui-scale: .94; }
-:root[data-text-scale="lg"] { --text-scale: 1.02; --ui-scale: 1.02; }
-:root[data-text-scale="xl"] { --text-scale: 1.10; --ui-scale: 1.10; }
+:root[data-text-scale="xs"] { --text-scale: .78; --ui-scale: .78; }
+:root[data-text-scale="sm"] { --text-scale: .84; --ui-scale: .84; }
+:root[data-text-scale="md"] { --text-scale: .90; --ui-scale: .90; }
+:root[data-text-scale="lg"] { --text-scale: .98; --ui-scale: .98; }
+:root[data-text-scale="xl"] { --text-scale: 1.06; --ui-scale: 1.06; }
 
 /* Шрифты */
 :root[data-font="inter"] { --font-body: "Segoe UI",sans-serif; --font-display: "Segoe UI",sans-serif; }
