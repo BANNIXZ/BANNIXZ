@@ -173,8 +173,8 @@ export function PageContent({
           <span className="footer-brand">
             XEON HUB V{APP_VERSION}
           </span>
-          <span className="footer-center">SYSTEM CONTROL</span>
-          <span className="footer-status">LOCAL BUILD</span>
+          <span className="footer-center">СИСТЕМНЫЙ ЦЕНТР</span>
+          <span className="footer-status">ЛОКАЛЬНАЯ СЕССИЯ</span>
         </footer>
       </motion.div>
     </div>
