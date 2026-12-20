@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700&family=Sora:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700&family=Sora:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 
 /* =========================================================
    ПЕРЕМЕННЫЕ И БАЗОВЫЕ НАСТРОЙКИ
@@ -62,14 +62,14 @@
 :root[data-text-scale="xl"] { --text-scale: 1.2; }
 
 /* Шрифты */
-:root[data-font="inter"] { --font-body: "Inter",sans-serif; --font-display: "Inter",sans-serif; }
-:root[data-font="geist"] { --font-body: "Geist",sans-serif; --font-display: "Geist",sans-serif; }
-:root[data-font="mono"] { --font-body: "JetBrains Mono",monospace; --font-display: "JetBrains Mono",monospace; }
-:root[data-font="manrope"] { --font-body: "Manrope",sans-serif; --font-display: "Manrope",sans-serif; }
-:root[data-font="space"] { --font-body: "Space Grotesk",sans-serif; --font-display: "Space Grotesk",sans-serif; }
-:root[data-font="outfit"] { --font-body: "Outfit",sans-serif; --font-display: "Outfit",sans-serif; }
-:root[data-font="rubik"] { --font-body: "Rubik",sans-serif; --font-display: "Rubik",sans-serif; }
-:root[data-font="sora"] { --font-body: "Sora",sans-serif; --font-display: "Sora",sans-serif; }
+:root[data-font="inter"] { --font-body: "Segoe UI",sans-serif; --font-display: "Segoe UI",sans-serif; }
+:root[data-font="geist"] { --font-body: "Segoe UI Variable","Segoe UI",sans-serif; --font-display: "Segoe UI Variable","Segoe UI",sans-serif; }
+:root[data-font="mono"] { --font-body: "Consolas",monospace; --font-display: "Consolas",monospace; }
+:root[data-font="manrope"] { --font-body: "Arial",sans-serif; --font-display: "Arial",sans-serif; }
+:root[data-font="space"] { --font-body: "Trebuchet MS",sans-serif; --font-display: "Trebuchet MS",sans-serif; }
+:root[data-font="outfit"] { --font-body: "Arial",sans-serif; --font-display: "Arial",sans-serif; }
+:root[data-font="rubik"] { --font-body: "Tahoma",sans-serif; --font-display: "Tahoma",sans-serif; }
+:root[data-font="sora"] { --font-body: "Verdana",sans-serif; --font-display: "Verdana",sans-serif; }
 
 /* Темы */
 :root[data-theme="violet"] { --bg: #09090f; --bg-elevated: #0d0e16; --surface: #12131d; --surface-2: #181a27; --surface-3: #202234; --surface-hover: #282b40; --border: rgba(255,255,255,.08); --border-strong: rgba(255,255,255,.15); --text: #f2f0fa; --text-secondary: #a5a2b5; --text-muted: #8f8c9e; }
