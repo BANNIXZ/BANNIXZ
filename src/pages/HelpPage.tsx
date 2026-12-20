@@ -19,7 +19,7 @@ function HelpPageComponent() {
 
       <div className="placeholder-status">
         <span />
-        V{APP_VERSION} · НОВЫЙ РЕЛИЗ
+        V{APP_VERSION} · В РАЗРАБОТКЕ
       </div>
 
       <div className="release-roadmap-note" style={{ marginTop: 24, textAlign: "left" }}>
