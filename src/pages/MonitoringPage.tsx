@@ -88,7 +88,6 @@ export function MonitoringPage({ metrics, metricsError }: Props) {
   const selectedCard = systemCards.find((card) => card.short === selected);
   const SelectedIcon = icons[selected];
   const selectedValue = values[selected];
-  const progress = selectedValue.progress == null ? null : Math.max(0, Math.min(100, selectedValue.progress));
 
   return (
     <div className="v3-monitoring">
