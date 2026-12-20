@@ -100,7 +100,7 @@ function SidebarComponent({ activePage, sidebarCompact, onToggleCompact, onNavig
               <span className="promo-icon">
                 <Zap size={16} />
               </span>
-              <span>ВЕРСИЯ {APP_VERSION}</span>
+              <span>ВЕРСИЯ V{APP_VERSION}</span>
             </div>
 
             <strong>Системный центр</strong>
