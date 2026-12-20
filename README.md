@@ -2,7 +2,7 @@
 
 ![Version](https://img.shields.io/badge/version-v3.0-ffb454?style=for-the-badge&logo=windows&logoColor=111111)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-70b8ff?style=for-the-badge&logo=windows&logoColor=111111)
-![Status](https://img.shields.io/badge/status-IRON%20CORE-70d9a1?style=for-the-badge)
+![Status](https://img.shields.io/badge/status-V3.0%20DEVELOPMENT-70d9a1?style=for-the-badge)
 ![Architecture](https://img.shields.io/badge/stack-React%20%7C%20Rust%20%7C%20C%2B%2B-a98aff?style=for-the-badge)
 
 **XEON HUB** — настольное приложение для Windows, объединяющее мониторинг оборудования и настройки интерфейса в одной панели.
