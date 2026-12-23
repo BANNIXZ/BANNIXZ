@@ -24,6 +24,7 @@ on:
       - fix/xeon-hub-monitoring-layout-sensors
       - work/xeon-hub-v3-redesign
       - work/xeon-hub-v3-stabilization
+      - work/xeon-hub-nebula-redesign
     paths:
       - "src/**"
       - "package.json"
