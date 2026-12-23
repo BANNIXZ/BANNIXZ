@@ -16,94 +16,45 @@ type Props = {
 };
 
 function SearchAndNotificationsComponent({
-  searchOpen,
-  searchQuery,
-  searchResults,
-  notificationsOpen,
-  onQueryChange,
-  onSearchKeyDown,
-  onNavigate,
-  onCloseSearch,
+  searchOpen, searchQuery, searchResults, notificationsOpen,
+  onQueryChange, onSearchKeyDown, onNavigate, onCloseSearch,
 }: Props) {
   return (
     <AnimatePresence>
       {searchOpen && (
-        <motion.div
-          className="v3-overlay-backdrop"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) onCloseSearch();
-          }}
-        >
-          <motion.section
-            className="v3-command-window"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Быстрый поиск XEON HUB"
-            initial={{ opacity: 0, y: -9 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -7 }}
-            transition={{ duration: 0.12 }}
-          >
-            <div className="v3-command-window-top">
-              <span className="v3-command-window-icon"><Command size={17} /></span>
-              <div><strong>Командная панель</strong><small>ПЕРЕХОД ПО РАЗДЕЛАМ И ИНСТРУМЕНТАМ</small></div>
-              <button type="button" className="v3-close-button" onClick={onCloseSearch} aria-label="Закрыть"><X size={17} /></button>
+        <motion.div className="nebula-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          onMouseDown={(event) => { if (event.target === event.currentTarget) onCloseSearch(); }}>
+          <motion.section className="nebula-command-dialog" role="dialog" aria-modal="true" aria-label="Быстрый поиск XEON HUB"
+            initial={{ opacity: 0, y: -10, scale: .985 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: .99 }} transition={{ duration: .14 }}>
+            <div className="nebula-command-head">
+              <span className="nebula-command-mark"><Command size={18} /></span>
+              <div><strong>Быстрый поиск</strong><small>ПЕРЕХОД ПО РАЗДЕЛАМ И КОМПОНЕНТАМ</small></div>
+              <button type="button" className="nebula-close-button" onClick={onCloseSearch} aria-label="Закрыть"><X size={17} /></button>
             </div>
-            <label className="v3-command-input">
-              <Search size={18} />
-              <input
-                autoFocus
-                value={searchQuery}
-                onChange={(event) => onQueryChange(event.target.value)}
-                onKeyDown={onSearchKeyDown}
-                placeholder="Что нужно открыть?"
-              />
-              <kbd>ESC</kbd>
-            </label>
-            <div className="v3-command-caption"><span>ДОСТУПНЫЕ РАЗДЕЛЫ</span><span>{searchResults.length.toString().padStart(2, "0")} РЕЗУЛЬТАТОВ</span></div>
-            <div className="v3-command-results">
-              {searchResults.length > 0 ? searchResults.map((item, index) => {
+            <label className="nebula-command-input"><Search size={18} /><input autoFocus value={searchQuery}
+              onChange={(event) => onQueryChange(event.target.value)} onKeyDown={onSearchKeyDown}
+              placeholder="Что нужно открыть?" /><kbd>ESC</kbd></label>
+            <div className="nebula-command-meta"><span>ДОСТУПНЫЕ РАЗДЕЛЫ</span><span>{searchResults.length.toString().padStart(2, "0")} РЕЗУЛЬТАТОВ</span></div>
+            <div className="nebula-command-list">
+              {searchResults.length ? searchResults.map((item, index) => {
                 const Icon = item.icon;
-                return (
-                  <button type="button" className="v3-command-result" key={item.id} onClick={() => onNavigate(item.id)}>
-                    <span className="v3-command-result-icon"><Icon size={17} /></span>
-                    <span className="v3-command-result-copy"><strong>{item.label}</strong><small>{item.description}</small></span>
-                    <span className="v3-command-result-key">{index < 9 ? `0${index + 1}` : "↵"}</span>
-                    <ArrowUpRight size={15} className="v3-command-result-arrow" />
-                  </button>
-                );
-              }) : (
-                <div className="v3-command-empty"><Search size={22} /><strong>Ничего не найдено</strong><span>Измени запрос или попробуй другое название.</span></div>
-              )}
+                return <button type="button" className="nebula-command-result" key={item.id} onClick={() => onNavigate(item.id)}>
+                  <span className="nebula-command-result-icon"><Icon size={17} /></span>
+                  <span><strong>{item.label}</strong><small>{item.description}</small></span>
+                  <kbd>{index < 9 ? `0${index + 1}` : "↵"}</kbd><ArrowUpRight size={15} />
+                </button>;
+              }) : <div className="nebula-command-empty"><Search size={23} /><strong>Ничего не найдено</strong><small>Измени запрос или попробуй другое название.</small></div>}
             </div>
-            <div className="v3-command-footer"><span><kbd>ENTER</kbd> открыть первый результат</span><span><kbd>CTRL K</kbd> вызвать поиск</span></div>
+            <div className="nebula-command-foot"><span><kbd>ENTER</kbd> открыть первый результат</span><span><kbd>CTRL K</kbd> быстрый поиск</span></div>
           </motion.section>
         </motion.div>
       )}
-
       {notificationsOpen && (
-        <motion.aside
-          className="v3-notification-drawer"
-          initial={{ opacity: 0, y: -7 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -7 }}
-          transition={{ duration: 0.12 }}
-          aria-label="Уведомления"
-        >
-          <div className="v3-notification-header">
-            <span className="v3-notification-icon"><Bell size={17} /></span>
-            <div><strong>Системные события</strong><small>ЦЕНТР УВЕДОМЛЕНИЙ</small></div>
-            <span className="v3-notification-counter">00</span>
-          </div>
-          <div className="v3-notification-empty">
-            <span><ShieldCheck size={24} /></span>
-            <strong>Событий пока нет</strong>
-            <p>Здесь появятся предупреждения оборудования, системные сообщения и события модулей XEON HUB.</p>
-          </div>
-          <div className="v3-notification-footer">ЛОКАЛЬНАЯ СЕССИЯ · ОБНОВЛЯЕТСЯ ВМЕСТЕ С ПРИЛОЖЕНИЕМ</div>
+        <motion.aside className="nebula-notification-panel" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: .13 }} aria-label="Уведомления">
+          <div className="nebula-notification-head"><span><Bell size={17} /></span><div><strong>Системные события</strong><small>ЦЕНТР УВЕДОМЛЕНИЙ</small></div><b>00</b></div>
+          <div className="nebula-notification-empty"><span><ShieldCheck size={25} /></span><strong>Пока всё спокойно</strong><p>Здесь появятся предупреждения оборудования, системные сообщения и события модулей XEON HUB.</p></div>
+          <div className="nebula-notification-foot">ЛОКАЛЬНАЯ СЕССИЯ · XEON HUB V3.0</div>
         </motion.aside>
       )}
     </AnimatePresence>
