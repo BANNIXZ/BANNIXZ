@@ -54,7 +54,7 @@ function App() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [sidebarCompact, setSidebarCompact] = useState(() => {
     try {
-      return localStorage.getItem("xeon-sidebar-compact") === "true";
+      return localStorage.getItem("xeon-nebula-v2-sidebar-compact") === "true";
     } catch {
       return false;
     }
@@ -125,7 +125,7 @@ function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("xeon-sidebar-compact", String(sidebarCompact));
+      localStorage.setItem("xeon-nebula-v2-sidebar-compact", String(sidebarCompact));
     } catch {
       // Продолжаем работу, даже если локальное хранилище недоступно.
     }
