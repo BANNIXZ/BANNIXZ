@@ -25,6 +25,7 @@ on:
       - work/xeon-hub-v3-redesign
       - work/xeon-hub-v3-stabilization
       - work/xeon-hub-nebula-redesign
+      - work/xeon-hub-nebula-v2
     paths:
       - "src/**"
       - "package.json"
