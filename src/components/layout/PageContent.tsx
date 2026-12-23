@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Activity, CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import type { PageId, PageInfo, ThemeId, FontId } from "../../types";
 import type { LucideIcon } from "lucide-react";
 import type { SystemMetrics, MetricsRefreshMode } from "../../hooks/useSystemMetrics";
