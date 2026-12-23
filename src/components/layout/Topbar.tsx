@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Bell, ChevronRight, Search, ShieldCheck } from "lucide-react";
+import { Bell, ChevronRight, Command, Search, ShieldCheck, Sparkles } from "lucide-react";
 import { APP_VERSION } from "../../config/releases";
 
 type TopbarProps = {
@@ -9,45 +9,21 @@ type TopbarProps = {
   onNotificationsToggle: () => void;
 };
 
-function TopbarComponent({
-  title,
-  notificationsOpen,
-  onSearchClick,
-  onNotificationsToggle,
-}: TopbarProps) {
+function TopbarComponent({ title, notificationsOpen, onSearchClick, onNotificationsToggle }: TopbarProps) {
   return (
-    <header className="v3-topbar">
-      <div className="v3-topbar-context">
-        <div className="v3-topbar-crumb">
-          <span>WORKSPACE</span>
-          <ChevronRight size={13} />
-          <strong>{title}</strong>
-        </div>
-        <div className="v3-topbar-subline">ЛОКАЛЬНЫЙ РЕЖИМ <i /> ДАННЫЕ НЕ ПОКИДАЮТ УСТРОЙСТВО</div>
+    <header className="nebula-topbar">
+      <div className="nebula-breadcrumbs">
+        <span>XEON HUB</span><ChevronRight size={14} /><strong>{title}</strong>
       </div>
-
-      <div className="v3-topbar-actions">
-        <button type="button" className="v3-search-trigger" onClick={onSearchClick}>
-          <Search size={16} />
-          <span>Поиск по разделам</span>
-          <kbd>CTRL K</kbd>
+      <div className="nebula-topbar-actions">
+        <button type="button" className="nebula-search-button" onClick={onSearchClick}>
+          <Search size={17} /><span>Поиск по разделам и компонентам...</span><kbd><Command size={10} /> K</kbd>
         </button>
-        <button
-          type="button"
-          className={`v3-header-icon ${notificationsOpen ? "is-active" : ""}`}
-          onClick={onNotificationsToggle}
-          title="Уведомления"
-          aria-label="Уведомления"
-          aria-pressed={notificationsOpen}
-        >
-          <Bell size={17} />
-          <i className="v3-header-indicator" />
+        <button type="button" className={`nebula-topbar-icon ${notificationsOpen ? "is-active" : ""}`} onClick={onNotificationsToggle} title="Уведомления" aria-label="Уведомления" aria-pressed={notificationsOpen}>
+          <Bell size={18} /><i />
         </button>
-        <div className="v3-header-divider" />
-        <div className="v3-trust-status">
-          <span><ShieldCheck size={14} /></span>
-          <div><strong>LOCAL</strong><small>V{APP_VERSION}</small></div>
-        </div>
+        <span className="nebula-topbar-divider" />
+        <div className="nebula-version-pill"><span><ShieldCheck size={14} /></span><div><strong>LOCAL</strong><small>V{APP_VERSION}</small></div></div>
       </div>
     </header>
   );
