@@ -1,4 +1,4 @@
-/* XEON HUB V3.0 — Nebula-only style entry.
+/* XEON HUB V3.0 — Nebula v2 clean style entry.
    Legacy V2/V3 page styles are intentionally not loaded. */
 @import "./styles/tokens.css";
 @import "./styles/performance.css";
