@@ -1,75 +1,59 @@
+import { fonts, themes, textScales } from "../config/appearance";
 import type { FontId, ThemeId } from "../types";
 
-export const themes: {
-  id: ThemeId;
-  name: string;
-  description: string;
-  colors: string[];
-}[] = [
-  {
-    id: "violet",
-    name: "Янтарное ядро",
-    description: "Фирменная тёмная тема с янтарным акцентом",
-    colors: ["#0b0a11", "#171321", "#ffb454"],
-  },
-  {
-    id: "acid",
-    name: "Кислотный импульс",
-    description: "Кислотный неон на графитовом фоне",
-    colors: ["#090d0b", "#142019", "#b7ff3c"],
-  },
-  {
-    id: "light",
-    name: "Арктический свет",
-    description: "Чистая светлая тема",
-    colors: ["#edf0f6", "#ffffff", "#6650c8"],
-  },
-  {
-    id: "graphite",
-    name: "Чистый графит",
-    description: "Строгая чёрно-белая тема",
-    colors: ["#050505", "#171717", "#dedede"],
-  },
-  {
-    id: "ocean",
-    name: "Глубокий океан",
-    description: "Холодные синие и бирюзовые оттенки",
-    colors: ["#071016", "#10212a", "#55d6e8"],
-  },
-];
+export function readSavedTheme(): ThemeId {
+  try {
+    const saved = localStorage.getItem("xeon-theme");
+    return themes.some((item) => item.id === saved)
+      ? (saved as ThemeId)
+      : "violet";
+  } catch {
+    return "violet";
+  }
+}
 
-export const accents = [
-  { id: "violet", name: "Фиолетовый", value: "#a98aff" },
-  { id: "icy", name: "Ледяной", value: "#55d6e8" },
-  { id: "acid", name: "Кислотный", value: "#b7ff3c" },
-  { id: "pink", name: "Розовый", value: "#ff78b7" },
-  { id: "amber", name: "Янтарный", value: "#ffb454" },
-];
+export function readSavedAccent(): string {
+  try {
+    return localStorage.getItem("xeon-accent") || "#ffb454";
+  } catch {
+    return "#ffb454";
+  }
+}
 
-export const fonts: { id: FontId; name: string; family: string }[] = [
-  { id: "inter", name: "Segoe UI", family: "'Segoe UI', sans-serif" },
-  { id: "geist", name: "Segoe UI Variable", family: "'Segoe UI Variable', 'Segoe UI', sans-serif" },
-  { id: "manrope", name: "Arial", family: "'Arial', sans-serif" },
-  { id: "space", name: "Trebuchet MS", family: "'Trebuchet MS', sans-serif" },
-  { id: "outfit", name: "Arial Narrow", family: "'Arial Narrow', Arial, sans-serif" },
-  { id: "rubik", name: "Tahoma", family: "'Tahoma', sans-serif" },
-  { id: "sora", name: "Verdana", family: "'Verdana', sans-serif" },
-  { id: "mono", name: "Consolas", family: "'Consolas', monospace" },
-];
+export function readSavedFont(): FontId {
+  try {
+    const saved = localStorage.getItem("xeon-font");
+    return fonts.some((item) => item.id === saved)
+      ? (saved as FontId)
+      : "inter";
+  } catch {
+    return "inter";
+  }
+}
 
-export const textScales = [
-  { id: "xs", name: "Очень мелкий · 78%" },
-  { id: "sm", name: "Мелкий · 84%" },
-  { id: "md", name: "Стандартный · 90%" },
-  { id: "lg", name: "Крупный · 98%" },
-  { id: "xl", name: "Очень крупный · 106%" },
-];
+export function readSavedScale(): string {
+  try {
+    const saved = localStorage.getItem("xeon-text-scale");
+    return textScales.some((item) => item.id === saved)
+      ? saved!
+      : "md";
+  } catch {
+    return "md";
+  }
+}
 
+/* =========================================================
+   ХЕЛПЕРЫ
+   ========================================================= */
+export function hexToRgb(hex: string): string | null {
+  const clean = hex.replace("#", "").trim();
+  if (!/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(clean)) return null;
 
-export const themeColors: Record<ThemeId, string> = {
-  violet: "#09090f",
-  acid: "#080d0a",
-  light: "#eef0f5",
-  graphite: "#050505",
-  ocean: "#071016",
-};
+  const full =
+    clean.length === 3
+      ? clean.split("").map((c) => c + c).join("")
+      : clean;
+
+  const num = parseInt(full, 16);
+  return `${(num >> 16) & 255},${(num >> 8) & 255},${num & 255}`;
+}
