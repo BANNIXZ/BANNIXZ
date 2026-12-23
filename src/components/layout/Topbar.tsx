@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { Bell, ChevronRight, Command, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { Bell, ChevronRight, Command, Search, ShieldCheck } from "lucide-react";
 import { APP_VERSION } from "../../config/releases";
 
 type TopbarProps = {
