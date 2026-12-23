@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  Activity, Cpu, HardDrive, MemoryStick, Monitor, Network, Server, Thermometer,
+  Cpu, HardDrive, MemoryStick, Monitor, Network, Server, Thermometer,
 } from "lucide-react";
 import { systemCards } from "../config/modules";
 import type { SystemMetrics } from "../hooks/useSystemMetrics";
