@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, CheckCircle2,
-  Cpu, HardDrive, MemoryStick, Monitor, Network, Server, Thermometer,
+  Cpu, HardDrive, MemoryStick, Monitor, Network, Thermometer,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { quickModules } from "../config/modules";
