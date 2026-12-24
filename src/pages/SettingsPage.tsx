@@ -38,7 +38,7 @@ function clamp01(value: number) {
 }
 
 function hexToHsv(hex: string): HsvColor {
-  const safeHex = /^#[0-9a-f]{6}$/i.test(hex) ? hex : "#ffb454";
+  const safeHex = /^#[0-9a-f]{6}$/i.test(hex) ? hex : "#38bdf8";
   const red = parseInt(safeHex.slice(1, 3), 16) / 255;
   const green = parseInt(safeHex.slice(3, 5), 16) / 255;
   const blue = parseInt(safeHex.slice(5, 7), 16) / 255;
@@ -84,7 +84,7 @@ function hsvToHex({ h, s, v }: HsvColor): string {
 }
 
 function hexToRgbText(hex: string) {
-  if (!/^#[0-9a-f]{6}$/i.test(hex)) return "255, 180, 84";
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return "56, 189, 248";
   return [
     parseInt(hex.slice(1, 3), 16),
     parseInt(hex.slice(3, 5), 16),
@@ -208,20 +208,20 @@ const motionProfiles: {
     title: "Плавный",
     tag: "FLUID",
     description: "Мягкие появления и выразительные переходы",
-    preview: "0,40 с",
+    preview: "0,35 с",
   },
   {
     id: "precise",
     title: "Быстрый",
     tag: "PRECISE",
     description: "Короткие отклики без долгих перелётов",
-    preview: "0,18 с",
+    preview: "0,16 с",
   },
   {
     id: "reduced",
     title: "Минимальный",
     tag: "REDUCED",
-    description: "Практически без движения, комфортнее для глаз",
+    description: "Без лишнего движения, максимальная четкость",
     preview: "0 с",
   },
 ];
@@ -234,7 +234,7 @@ const densityProfiles: {
   {
     id: "comfortable",
     title: "Свободный",
-    description: "Больше воздуха между блоками",
+    description: "Больше воздуха между карточками",
   },
   {
     id: "compact",
@@ -507,8 +507,6 @@ function SettingsPageComponent(props: Props) {
     };
   }, []);
 
-  // A draft is only a visual override. Leaving Settings without applying it
-  // always restores the last committed accent.
   useEffect(() => {
     return () => {
       const committed = committedAccentRef.current;
@@ -534,18 +532,18 @@ function SettingsPageComponent(props: Props) {
 
   const resetSettings = () => {
     const confirmed = window.confirm(
-      "Вернуть все параметры XEON HUB к исходным значениям? Это изменит оформление, анимации и профили мониторинга."
+      "Вернуть все параметры BANNIXZ HUB к исходным значениям? Это изменит оформление, анимации и профили мониторинга."
     );
     if (!confirmed) return;
 
-    const resetAccent = { value: "#ffb454", rainbow: false };
+    const resetAccent = { value: "#38bdf8", rainbow: false };
     committedAccentRef.current = resetAccent;
     draftAccentRef.current = null;
     setAccentDraft(null);
     applyAccentPreview(resetAccent.value, false);
     syncPickerColor(resetAccent.value);
     setTheme("violet");
-    setAccent("#ffb454");
+    setAccent("#38bdf8");
     setFont("inter");
     setTextScale("md");
     setRainbowAccent(false);
@@ -564,7 +562,7 @@ function SettingsPageComponent(props: Props) {
       <header className="settings-overview">
         <div className="settings-overview-copy">
           <span className="settings-overview-kicker">ЦЕНТР ПЕРСОНАЛИЗАЦИИ</span>
-          <h2>Настрой XEON HUB под себя</h2>
+          <h2>Настрой BANNIXZ HUB под себя</h2>
           <p>
             Внешний вид, поведение интерфейса и частота мониторинга.
             Изменения применяются сразу и сохраняются локально.
@@ -585,7 +583,7 @@ function SettingsPageComponent(props: Props) {
           <span>АКЦЕНТ</span>
           <strong className="settings-current-accent">
             <i style={{ background: rainbowAccent ? "var(--rainbow)" : accent }} />
-            {rainbowAccent ? "Радужный" : accent.toUpperCase()}
+            {rainbowAccent ? "Спектр" : accent.toUpperCase()}
           </strong>
         </div>
         <div className="settings-current-chip">
@@ -616,8 +614,8 @@ function SettingsPageComponent(props: Props) {
           <div>
             <h2>Внешний вид</h2>
             <p>
-              Настрой атмосферу XEON HUB. Цвет можно посмотреть вживую
-              и сохранить только после подтверждения.
+              Настрой атмосферу BANNIXZ HUB. Выбирай светлый жемчужный стиль M HUB
+              или глубокое матовое стекло.
             </p>
           </div>
           <span className="settings-live"><i /> АКТИВНО</span>
@@ -636,14 +634,14 @@ function SettingsPageComponent(props: Props) {
               className={`theme-option ${theme === item.id ? "selected" : ""}`}
               aria-pressed={theme === item.id}
               onClick={() => {
-                const nextAccent = { value: item.colors[2], rainbow: false };
+                const nextAccent = { value: item.colors[2] || "#38bdf8", rainbow: false };
                 committedAccentRef.current = nextAccent;
                 draftAccentRef.current = null;
                 setAccentDraft(null);
                 applyAccentPreview(nextAccent.value, false);
                 syncPickerColor(nextAccent.value);
                 setTheme(item.id);
-                setAccent(item.colors[2]);
+                setAccent(nextAccent.value);
                 setRainbowAccent(false);
               }}
             >
@@ -659,10 +657,10 @@ function SettingsPageComponent(props: Props) {
                   <span className="theme-check"><Check size={14} /></span>
                 )}
               </div>
-              <span className="theme-option-copy">
+              <div className="theme-option-copy">
                 <strong>{item.name}</strong>
                 <small>{item.description}</small>
-              </span>
+              </div>
             </button>
           ))}
         </div>
@@ -759,25 +757,6 @@ function SettingsPageComponent(props: Props) {
                         onPointerMove={(event) => movePickerPointer(event, "sv")}
                         onPointerUp={endPickerPointer}
                         onPointerCancel={endPickerPointer}
-                        onKeyDown={(event) => {
-                          if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
-                            event.preventDefault();
-                            const current = pickerColorRef.current;
-                            const step = event.shiftKey ? 0.1 : 0.025;
-                            const next = {
-                              ...current,
-                              s: clamp01(current.s + (event.key === "ArrowRight" ? step : event.key === "ArrowLeft" ? -step : 0)),
-                              v: clamp01(current.v + (event.key === "ArrowUp" ? step : event.key === "ArrowDown" ? -step : 0)),
-                            };
-                            const hex = hsvToHex(next);
-                            draftAccentRef.current = { value: hex, rainbow: false };
-                            setAccentDraft({ value: hex, rainbow: false });
-                            setPickerColor(next);
-                            applyAccentPreview(hex, false);
-                            syncPickerPosition(next, hex);
-                            if (previewCaptionRef.current) previewCaptionRef.current.textContent = `Выбранный оттенок · ${hex.toUpperCase()}`;
-                          }
-                        }}
                       >
                         <span
                           ref={svThumbRef}
@@ -814,23 +793,6 @@ function SettingsPageComponent(props: Props) {
                         onPointerMove={(event) => movePickerPointer(event, "hue")}
                         onPointerUp={endPickerPointer}
                         onPointerCancel={endPickerPointer}
-                        onKeyDown={(event) => {
-                          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-                            event.preventDefault();
-                            const amount = event.shiftKey ? 10 : 3;
-                            const next = {
-                              ...pickerColorRef.current,
-                              h: (pickerColorRef.current.h + (event.key === "ArrowRight" ? amount : 360 - amount)) % 360,
-                            };
-                            const hex = hsvToHex(next);
-                            draftAccentRef.current = { value: hex, rainbow: false };
-                            setAccentDraft({ value: hex, rainbow: false });
-                            setPickerColor(next);
-                            applyAccentPreview(hex, false);
-                            syncPickerPosition(next, hex);
-                            if (previewCaptionRef.current) previewCaptionRef.current.textContent = `Выбранный оттенок · ${hex.toUpperCase()}`;
-                          }
-                        }}
                       >
                         <span
                           ref={hueThumbRef}
@@ -861,7 +823,6 @@ function SettingsPageComponent(props: Props) {
                   </div>
                   <div className="accent-picker-color-chip" style={{ background: "var(--accent)" }} />
                 </div>
-                <p className="accent-picker-hint">Выбери оттенок по кругу, насыщенность — ближе к краю, а яркость настрой отдельным ползунком.</p>
               </div>
             )}
 
@@ -892,22 +853,22 @@ function SettingsPageComponent(props: Props) {
             </div>
           </div>
 
-          <aside className="accent-live-preview" aria-label="Предпросмотр интерфейса XEON HUB">
+          <aside className="accent-live-preview" aria-label="Предпросмотр интерфейса BANNIXZ HUB">
             <div className="accent-preview-heading">
               <div>
                 <span>LIVE PREVIEW</span>
-                <strong>Так будет выглядеть XEON HUB</strong>
+                <strong>Так будет выглядеть BANNIXZ HUB</strong>
               </div>
               <span className="accent-preview-live"><i /> LIVE</span>
             </div>
 
             <div className="accent-preview-window">
               <div className="accent-preview-sidebar">
-                <span className="accent-preview-mark">X</span>
+                <span className="accent-preview-mark">B</span>
                 <span className="accent-preview-nav is-active"><i /> Обзор</span>
                 <span className="accent-preview-nav"><i /> Мониторинг</span>
                 <span className="accent-preview-nav"><i /> Настройки</span>
-                <span className="accent-preview-sidebar-foot">LOCAL CORE</span>
+                <span className="accent-preview-sidebar-foot">BANNIXZ CORE</span>
               </div>
 
               <div className="accent-preview-content">
@@ -916,7 +877,7 @@ function SettingsPageComponent(props: Props) {
                     <span>РАБОЧЕЕ ПРОСТРАНСТВО</span>
                     <strong>Состояние системы</strong>
                   </div>
-                  <span className="accent-preview-avatar">X</span>
+                  <span className="accent-preview-avatar">B</span>
                 </div>
 
                 <div className="accent-preview-metrics">
@@ -943,7 +904,9 @@ function SettingsPageComponent(props: Props) {
 
             <div className="accent-preview-caption">
               <span className="accent-preview-current-color" />
-              <span ref={previewCaptionRef}>{previewRainbow ? "Динамический спектр" : `Выбранный оттенок · ${previewAccent.toUpperCase()}`}</span>
+              <span ref={previewCaptionRef}>
+                {previewRainbow ? "Динамический спектр" : `Выбранный оттенок · ${previewAccent.toUpperCase()}`}
+              </span>
             </div>
           </aside>
         </div>
@@ -1004,8 +967,7 @@ function SettingsPageComponent(props: Props) {
           <div>
             <h2>Производительность интерфейса</h2>
             <p>
-              Общая нагрузка от визуальных эффектов. Выбери профиль
-              под возможности компьютера.
+              Общая нагрузка от визуальных эффектов. Режим Low полностью отключает blur и снежинки для экономии ресурсов.
             </p>
           </div>
           <span className="settings-live"><i /> АКТИВНО</span>
@@ -1016,10 +978,10 @@ function SettingsPageComponent(props: Props) {
         </div>
         <div className="performance-profiles-grid">
           {([
-            { id: "ultra", title: "Максимальный", tag: "ULTRA", description: "Полные анимации, свечение и размытие" },
-            { id: "high", title: "Высокий", tag: "HIGH", description: "Плавные переходы без тяжёлого blur" },
-            { id: "balanced", title: "Средний", tag: "BALANCED", description: "Короткое появление и быстрые fade" },
-            { id: "low", title: "Низкий", tag: "POTATO", description: "Без анимаций, теней и размытия" },
+            { id: "ultra", title: "Максимальный", tag: "ULTRA", description: "Полные анимации, глубокое матовое стекло" },
+            { id: "high", title: "Высокий", tag: "HIGH", description: "Плавные переходы, легкий blur" },
+            { id: "balanced", title: "Средний", tag: "BALANCED", description: "Короткие переходы и быстрое появление" },
+            { id: "low", title: "Низкий", tag: "LOW", description: "Без размытия, снежинок и тяжелых эффектов" },
           ] as const).map((profile) => (
             <button
               key={profile.id}
@@ -1043,8 +1005,7 @@ function SettingsPageComponent(props: Props) {
           <div>
             <h2>Анимации и поведение</h2>
             <p>
-              Управляй характером переходов, плотностью интерфейса,
-              декоративными эффектами и стартовым экраном.
+              Управляй характером переходов, плотностью интерфейса и стартовым экраном.
             </p>
           </div>
         </div>
@@ -1069,7 +1030,6 @@ function SettingsPageComponent(props: Props) {
               <strong>{profile.title}</strong>
               <span>{profile.description}</span>
               <small>{profile.preview} · длительность перехода</small>
-              <i className={`settings-motion-preview settings-motion-preview-${profile.id}`} />
             </button>
           ))}
         </div>
@@ -1102,7 +1062,7 @@ function SettingsPageComponent(props: Props) {
         <div className="settings-preference-list">
           <PreferenceSwitch
             title="Атмосферные эффекты"
-            description="Пульсация логотипа, мягкое свечение и декоративные переливы"
+            description="Световые размытые сферы и переливы на заднем плане"
             checked={ambientEffects}
             onChange={setAmbientEffects}
           >
@@ -1110,7 +1070,7 @@ function SettingsPageComponent(props: Props) {
           </PreferenceSwitch>
           <PreferenceSwitch
             title="Стартовая заставка"
-            description="Показывать анимированный экран XEON HUB при следующем запуске"
+            description="Показывать анимированный экран BANNIXZ HUB при запуске"
             checked={showStartupScreen}
             onChange={setShowStartupScreen}
           >
@@ -1118,7 +1078,7 @@ function SettingsPageComponent(props: Props) {
           </PreferenceSwitch>
           <PreferenceSwitch
             title="Запоминать последний раздел"
-            description="При следующем запуске открывать страницу, на которой ты закончил работу"
+            description="При следующем запуске открывать вкладку, на которой ты закончил работу"
             checked={rememberLastPage}
             onChange={setRememberLastPage}
           >
@@ -1126,7 +1086,7 @@ function SettingsPageComponent(props: Props) {
           </PreferenceSwitch>
           <PreferenceSwitch
             title="Компактная боковая панель"
-            description="Сворачивать меню до иконок и запоминать выбранное состояние"
+            description="Сворачивать меню до иконок и запоминать состояние"
             checked={sidebarCompact}
             onChange={setSidebarCompact}
           >
@@ -1141,8 +1101,7 @@ function SettingsPageComponent(props: Props) {
           <div>
             <h2>Мониторинг системы</h2>
             <p>
-              Выбери профиль обновления показателей оборудования.
-              Частота влияет на период опроса датчиков.
+              Выбери профиль частоты опроса датчиков оборудования.
             </p>
           </div>
           <span className="settings-live"><i /> АКТИВНО</span>
@@ -1182,13 +1141,6 @@ function SettingsPageComponent(props: Props) {
           </div>
           <div className="settings-profile-summary-value">{activeProfile.interval}</div>
         </div>
-        <div className="settings-card">
-          <div>
-            <strong>Сохранение профиля</strong>
-            <span>Выбранный режим автоматически сохраняется на этом компьютере</span>
-          </div>
-          <span className="settings-tag settings-tag-ready">АВТО</span>
-        </div>
       </section>
 
       <section className="settings-section settings-secondary" id="settings-application">
@@ -1196,7 +1148,7 @@ function SettingsPageComponent(props: Props) {
           <div className="settings-card-icon"><LayoutGrid size={20} /></div>
           <div>
             <h2>Управление приложением</h2>
-            <p>Горячие клавиши и локальные параметры XEON HUB</p>
+            <p>Горячие клавиши и параметры BANNIXZ HUB</p>
           </div>
         </div>
 
@@ -1210,35 +1162,21 @@ function SettingsPageComponent(props: Props) {
         <div className="settings-card">
           <div>
             <strong>Закрытие окон и панелей</strong>
-            <span>Нажми Escape, чтобы закрыть поиск или панель уведомлений</span>
+            <span>Нажми Escape, чтобы закрыть поиск или уведомления</span>
           </div>
           <kbd>ESC</kbd>
         </div>
         <div className="settings-card">
           <div>
             <strong>Открыть настройки</strong>
-            <span>Быстрый переход к параметрам приложения из любого раздела</span>
+            <span>Быстрый переход к параметрам приложения</span>
           </div>
           <kbd>CTRL ,</kbd>
-        </div>
-        <div className="settings-card">
-          <div>
-            <strong>Сохранение оформления</strong>
-            <span>Тема, цвет, шрифт, масштаб и эффекты хранятся локально</span>
-          </div>
-          <span className="settings-tag settings-tag-ready">АКТИВНО</span>
-        </div>
-        <div className="settings-card">
-          <div>
-            <strong>Хранилище данных</strong>
-            <span>Локальная база, резервные копии и пути — отдельный этап разработки</span>
-          </div>
-          <span className="settings-tag">В РАЗРАБОТКЕ</span>
         </div>
         <div className="settings-reset-row">
           <div>
             <strong>Сбросить параметры</strong>
-            <span>Вернуть оформление, эффекты, плотность и частоту мониторинга к исходному профилю</span>
+            <span>Вернуть оформление, анимации и частоту мониторинга к исходным настройкам</span>
           </div>
           <button type="button" className="settings-reset-button" onClick={resetSettings}>
             <RotateCcw size={15} />

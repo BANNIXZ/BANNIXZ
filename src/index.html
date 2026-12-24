@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#09090f" />
+    <meta name="theme-color" content="#05070d" />
     <meta name="color-scheme" content="dark light" />
-    <meta name="description" content="XEON HUB — персональный центр управления, мониторинга и настройки Windows." />
-    
-    <title>XEON HUB — System Control</title>
+    <meta name="description" content="BANNIXZ HUB — персональный центр управления, мониторинга и настройки Windows." />
+
+    <title>BANNIXZ HUB — System Control</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -22,38 +22,42 @@
           var root = document.documentElement;
 
           var theme = localStorage.getItem("xeon-theme") || "violet";
-          var accent = localStorage.getItem("xeon-accent") || "#ffb454";
+          var accent = localStorage.getItem("xeon-accent") || "#38bdf8";
           var accentMode = localStorage.getItem("xeon-accent-mode") || "solid";
           var font = localStorage.getItem("xeon-font") || "inter";
           var textScale = localStorage.getItem("xeon-text-scale") || "md";
+          var perfMode = localStorage.getItem("xeon-performance-mode") || "high";
+          if (["ultra", "high", "balanced", "low"].indexOf(perfMode) === -1) perfMode = "high";
 
           var themesBg = {
-            violet: "#09090f",
-            acid: "#080d0a",
-            light: "#eef0f5",
-            graphite: "#050505",
-            ocean: "#071016"
+            violet: "#05070d",
+            acid: "#051511",
+            light: "#E8ECEF",
+            graphite: "#090b10",
+            ocean: "#041221"
           };
           var themesText = {
-            violet: "#f2f0fa",
-            acid: "#eff8ed",
-            light: "#191b27",
-            graphite: "#f4f4f4",
-            ocean: "#eef9fb"
+            violet: "#fafafa",
+            acid: "#dcf7eb",
+            light: "#111113",
+            graphite: "#f5f7ff",
+            ocean: "#d7effa"
           };
           var accentsMap = {
-            "#a98aff": "violet",
+            "#0284c7": "icy",
+            "#38bdf8": "icy",
             "#55d6e8": "icy",
             "#b7ff3c": "acid",
-            "#ff78b7": "pink",
-            "#ffb454": "amber"
+            "#f43f5e": "pink",
+            "#f59e0b": "amber"
           };
 
           var bg = themesBg[theme] || themesBg.violet;
           var text = themesText[theme] || themesText.violet;
           var isRainbow = accentMode === "rainbow";
-          var accentId = accentsMap[(accent || "").toLowerCase()] || "amber";
+          var accentId = accentsMap[(accent || "").toLowerCase()] || "icy";
 
+          root.dataset.perf = perfMode;
           root.dataset.theme = theme;
           root.dataset.font = font;
           root.dataset.textScale = textScale;
@@ -64,7 +68,7 @@
           root.style.setProperty("--initial-text", text);
           root.style.setProperty(
             "--initial-accent",
-            isRainbow ? "#a98aff" : accent
+            isRainbow ? "#38bdf8" : accent
           );
 
           if (!isRainbow) {
@@ -74,14 +78,14 @@
           var meta = document.querySelector('meta[name="theme-color"]');
           if (meta) meta.setAttribute("content", bg);
         } catch (e) {
-          // localStorage недоступен — дефолт
+          // localStorage недоступен — используем значения по умолчанию
         }
       })();
     </script>
 
     <style>
-      *, 
-      *::before, 
+      *,
+      *::before,
       *::after {
         box-sizing: border-box;
       }
@@ -89,7 +93,7 @@
       html {
         min-width: 320px;
         min-height: 100%;
-        background: var(--initial-bg, #09090f);
+        background: var(--initial-bg, #05070d);
         color-scheme: dark;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
@@ -101,14 +105,14 @@
         min-height: 100vh;
         margin: 0;
         overflow-x: hidden;
-        background: var(--initial-bg, #09090f);
+        background: var(--initial-bg, #05070d);
         font-family: "Inter", sans-serif;
-        color: var(--initial-text, #f2f3f8);
+        color: var(--initial-text, #fafafa);
       }
 
-      button, 
-      input, 
-      textarea, 
+      button,
+      input,
+      textarea,
       select {
         font: inherit;
         color: inherit;
@@ -120,28 +124,12 @@
       }
 
       ::selection {
-        color: var(--initial-bg, #09090f);
-        background: var(--initial-accent, #ffb454);
+        color: var(--initial-bg, #05070d);
+        background: var(--initial-accent, #38bdf8);
       }
 
-      #root:empty::before {
-        content: "XEON HUB";
-        position: fixed;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        color: var(--initial-accent, #ffb454);
-        background: var(--initial-bg, #09090f);
-        font-family: "Geist", sans-serif;
-        font-size: 14px;
-        font-weight: 800;
-        letter-spacing: 0.3em;
-        animation: pulse 1.5s ease-in-out infinite;
-      }
-
-      @keyframes pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.4; }
+      #root:empty {
+        background: var(--initial-bg, #05070d);
       }
     </style>
   </head>

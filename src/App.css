@@ -1,6 +1,7 @@
-/* XEON HUB V3.0 — Nebula v2 clean style entry.
-   Legacy V2/V3 page styles are intentionally not loaded. */
+/* BANNIXZ HUB — Pure M HUB Glassmorphism & Token System */
 @import "./styles/tokens.css";
 @import "./styles/performance.css";
-@import "./styles/settings-enhancements.css";
 @import "./styles/nebula-ui.css";
+
+@tailwind components;
+@tailwind utilities;

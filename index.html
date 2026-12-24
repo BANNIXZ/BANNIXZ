@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#09090f" />
+    <meta name="theme-color" content="#060a1b" />
     <meta name="color-scheme" content="dark light" />
     <meta name="description" content="XEON HUB — персональный центр управления, мониторинга и настройки Windows." />
     
@@ -30,18 +30,18 @@
           if (["ultra", "high", "balanced", "low"].indexOf(perfMode) === -1) perfMode = "high";
 
           var themesBg = {
-            violet: "#09090f",
-            acid: "#080d0a",
-            light: "#eef0f5",
-            graphite: "#050505",
-            ocean: "#071016"
+            violet: "#060a1b",
+            acid: "#051511",
+            light: "#E8ECEF",
+            graphite: "#090b10",
+            ocean: "#041221"
           };
           var themesText = {
-            violet: "#f2f0fa",
-            acid: "#eff8ed",
-            light: "#191b27",
-            graphite: "#f4f4f4",
-            ocean: "#eef9fb"
+            violet: "#f8fafc",
+            acid: "#dcf7eb",
+            light: "#18181B",
+            graphite: "#f5f7ff",
+            ocean: "#d7effa"
           };
           var accentsMap = {
             "#a98aff": "violet",
@@ -92,7 +92,7 @@
       html {
         min-width: 320px;
         min-height: 100%;
-        background: var(--initial-bg, #09090f);
+        background: var(--initial-bg, #060a1b);
         color-scheme: dark;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
@@ -104,9 +104,9 @@
         min-height: 100vh;
         margin: 0;
         overflow-x: hidden;
-        background: var(--initial-bg, #09090f);
+        background: var(--initial-bg, #060a1b);
         font-family: "Inter", sans-serif;
-        color: var(--initial-text, #f2f3f8);
+        color: var(--initial-text, #f8fafc);
       }
 
       button, 
@@ -123,14 +123,14 @@
       }
 
       ::selection {
-        color: var(--initial-bg, #09090f);
+        color: var(--initial-bg, #060a1b);
         background: var(--initial-accent, #ffb454);
       }
 
       /* До монтирования React оставляем чистый фон.
          Единственная приветственная анимация — SplashScreen приложения. */
       #root:empty {
-        background: var(--initial-bg, #09090f);
+        background: var(--initial-bg, #060a1b);
       }
     </style>
   </head>
